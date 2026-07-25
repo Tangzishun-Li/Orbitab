@@ -1,0 +1,15 @@
+{
+  "name": "star-reader-nas",
+  "version": "2.0.0",
+  "description": "Star Reader NAS service: bookmark sync + link health check + screenshot cache",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "puppeteer": "^22.6.0",
+    "cors": "^2.8.5"
+  }
+}

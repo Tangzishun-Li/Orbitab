@@ -1,0 +1,26 @@
+services:
+  star-reader-nas:
+    build: .
+    container_name: star-reader-nas
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3721}:3721"
+    volumes:
+      - star-reader-data:/data
+    environment:
+      - PORT=3721
+      - DATA_DIR=/data
+      - API_KEY=${API_KEY:-}
+      - CHECK_TIMEOUT=${CHECK_TIMEOUT:-12000}
+      - CONCURRENCY=${CONCURRENCY:-3}
+      - SCREENSHOT_TTL=${SCREENSHOT_TTL:-604800000}
+    shm_size: "256mb"
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+volumes:
+  star-reader-data:

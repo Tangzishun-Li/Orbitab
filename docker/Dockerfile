@@ -1,0 +1,35 @@
+FROM node:20-slim
+
+# Chromium + CJK fonts for Puppeteer screenshots
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    chromium \
+    fonts-noto-cjk \
+    fonts-noto-color-emoji \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
+WORKDIR /app
+COPY package.json ./
+RUN npm install --omit=dev
+
+COPY server.js ./
+
+# Persistent data directory
+RUN mkdir -p /data/screenshots
+VOLUME ["/data"]
+
+ENV PORT=3721
+ENV DATA_DIR=/data
+ENV CHECK_TIMEOUT=12000
+ENV CONCURRENCY=3
+ENV SCREENSHOT_TTL=604800000
+
+EXPOSE 3721
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD node -e "fetch('http://localhost:3721/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+
+CMD ["node", "server.js"]
