@@ -399,35 +399,73 @@
     }
   }
 
+
+  /* ===== View Helper Functions (for inline onclick) ===== */
+  function openTagManagerView(){closeCmdPalette();$("#tagManagerView").classList.remove("hidden");if(window.TagManager)TagManager.render(DB,"tagManagerContent");}
+  function closeTagManagerView(){$("#tagManagerView").classList.add("hidden");}
+  function openReadingListView(){closeCmdPalette();$("#readingListView").classList.remove("hidden");if(window.ReadingList)ReadingList.render(DB,"readingListContent");}
+  function closeReadingListView(){$("#readingListView").classList.add("hidden");}
+  function openTimelineView(){closeCmdPalette();$("#timelineView").classList.remove("hidden");renderTimelineView("month");}
+  function closeTimelineView(){$("#timelineView").classList.add("hidden");}
+  function renderTimelineView(mode){
+    var c=document.getElementById("timelineContent");if(!c)return;
+    var months={},bms=Object.values(DB.bookmarks);
+    bms.forEach(function(b){
+      var d=new Date(b.createdAt);
+      var key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+      (months[key]=months[key]||[]).push(b);
+    });
+    var keys=Object.keys(months).sort().reverse();
+    if(mode==="day"){
+      var days={};
+      bms.forEach(function(b){
+        var d=new Date(b.createdAt);
+        var key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+        (days[key]=days[key]||[]).push(b);
+      });
+      keys=Object.keys(days).sort().reverse();
+      c.innerHTML=keys.slice(0,60).map(function(k){
+        return '<div style="margin-bottom:18px;"><div style="font-weight:600;color:var(--ink2);margin-bottom:6px;">'+k+'</div>'+
+          days[k].map(function(b){return '<div style="padding:4px 0;border-bottom:1px solid var(--line);font-size:13px;">'+esc(b.title||b.url)+'</div>';}).join('')+'</div>';
+      }).join('')||'<div style="color:var(--ink3);">暂无数据</div>';
+    } else {
+      c.innerHTML=keys.map(function(k){
+        return '<div style="margin-bottom:18px;"><div style="font-weight:600;color:var(--ink2);margin-bottom:6px;">'+k+' ('+months[k].length+')</div>'+
+          months[k].map(function(b){return '<div style="padding:3px 0;font-size:13px;color:var(--ink3);">• '+esc(b.title||b.url)+'</div>';}).join('')+'</div>';
+      }).join('')||'<div style="color:var(--ink3);">暂无数据</div>';
+    }
+    var seg=$("#timelineView .seg");if(seg)seg.querySelectorAll("button").forEach(function(b){b.classList.toggle("active",b.dataset.timelineMode===mode);});
+  }
+
   /* ===== Expose functions for inline onclick ===== */
-  window.openOcrModal = openOcrModal;
-  window.openGraphView = openGraphView;
-  window.closeGraphView = closeGraphView;
-  window.refreshGraph = refreshGraph;
-  window.openRssView = openRssView;
-  window.openRssAdd = openRssAdd;
-  window.openDashboard = openDashboard;
-  window.closeDashboard = closeDashboard;
-  window.refreshDashboard = refreshDashboard;
-  window.openVersionHistory = openVersionHistory;
-  window.closeVersionHistory = closeVersionHistory;
-  window.openCommitDialog = openCommitDialog;
-  window.openReaderList = openReaderList;
-  window.closeReaderView = closeReaderView;
-  window.readerFetchContent = readerFetchContent;
-  window.readerToggleRead = readerToggleRead;
-  window.readerSummarize = readerSummarize;
-  window.openTagManagerView = openTagManagerView;
-  window.closeTagManagerView = closeTagManagerView;
-  window.openReadingListView = openReadingListView;
-  window.closeReadingListView = closeReadingListView;
-  window.openTimelineView = openTimelineView;
-  window.closeTimelineView = closeTimelineView;
-  window.renderTimelineView = renderTimelineView;
-  window.renderRatingStars = renderRatingStars;
-  window.updateTagCount = updateTagCount;
-  window.updateReadingListCount = updateReadingListCount;
-  window.updateRssUnreadCount = updateRssUnreadCount;
+  try{window.openOcrModal=openOcrModal;}catch(e){console.warn("[SR] openOcrModal not defined");}
+  try{window.openGraphView=openGraphView;}catch(e){console.warn("[SR] openGraphView not defined");}
+  try{window.closeGraphView=closeGraphView;}catch(e){console.warn("[SR] closeGraphView not defined");}
+  try{window.refreshGraph=refreshGraph;}catch(e){console.warn("[SR] refreshGraph not defined");}
+  try{window.openRssView=openRssView;}catch(e){console.warn("[SR] openRssView not defined");}
+  try{window.openRssAdd=openRssAdd;}catch(e){console.warn("[SR] openRssAdd not defined");}
+  try{window.openDashboard=openDashboard;}catch(e){console.warn("[SR] openDashboard not defined");}
+  try{window.closeDashboard=closeDashboard;}catch(e){console.warn("[SR] closeDashboard not defined");}
+  try{window.refreshDashboard=refreshDashboard;}catch(e){console.warn("[SR] refreshDashboard not defined");}
+  try{window.openVersionHistory=openVersionHistory;}catch(e){console.warn("[SR] openVersionHistory not defined");}
+  try{window.closeVersionHistory=closeVersionHistory;}catch(e){console.warn("[SR] closeVersionHistory not defined");}
+  try{window.openCommitDialog=openCommitDialog;}catch(e){console.warn("[SR] openCommitDialog not defined");}
+  try{window.openReaderList=openReaderList;}catch(e){console.warn("[SR] openReaderList not defined");}
+  try{window.closeReaderView=closeReaderView;}catch(e){console.warn("[SR] closeReaderView not defined");}
+  try{window.readerFetchContent=readerFetchContent;}catch(e){console.warn("[SR] readerFetchContent not defined");}
+  try{window.readerToggleRead=readerToggleRead;}catch(e){console.warn("[SR] readerToggleRead not defined");}
+  try{window.readerSummarize=readerSummarize;}catch(e){console.warn("[SR] readerSummarize not defined");}
+  try{window.openTagManagerView=openTagManagerView;}catch(e){console.warn("[SR] openTagManagerView not defined");}
+  try{window.closeTagManagerView=closeTagManagerView;}catch(e){console.warn("[SR] closeTagManagerView not defined");}
+  try{window.openReadingListView=openReadingListView;}catch(e){console.warn("[SR] openReadingListView not defined");}
+  try{window.closeReadingListView=closeReadingListView;}catch(e){console.warn("[SR] closeReadingListView not defined");}
+  try{window.openTimelineView=openTimelineView;}catch(e){console.warn("[SR] openTimelineView not defined");}
+  try{window.closeTimelineView=closeTimelineView;}catch(e){console.warn("[SR] closeTimelineView not defined");}
+  try{window.renderTimelineView=renderTimelineView;}catch(e){console.warn("[SR] renderTimelineView not defined");}
+  try{window.renderRatingStars=renderRatingStars;}catch(e){console.warn("[SR] renderRatingStars not defined");}
+  try{window.updateTagCount=updateTagCount;}catch(e){console.warn("[SR] updateTagCount not defined");}
+  try{window.updateReadingListCount=updateReadingListCount;}catch(e){console.warn("[SR] updateReadingListCount not defined");}
+  try{window.updateRssUnreadCount=updateRssUnreadCount;}catch(e){console.warn("[SR] updateRssUnreadCount not defined");}
 
 
   /* ===== Extension toolbar buttons (deferred) ===== */

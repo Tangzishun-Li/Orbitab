@@ -8,7 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_SKIP_DOWNLOAD=true
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 WORKDIR /app
@@ -33,9 +33,15 @@ ENV LLM_API_URL=
 ENV LLM_API_KEY=
 ENV LLM_MODEL=gpt-4o-mini
 
+# Create non-root user and set permissions
+RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin appuser \
+    && chown -R appuser:appuser /app /data
+
+USER appuser
+
 EXPOSE 3721
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD node -e "fetch(\'http://localhost:3721/api/health\').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://localhost:3721/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
 
 CMD ["node", "server.js"]
