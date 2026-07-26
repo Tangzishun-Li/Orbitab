@@ -364,4 +364,76 @@
   if(window.VersionControl){var origTouch=window.touch;window.touch=function(){origTouch();VersionControl.scheduleAutoCommit(DB,3000);};}
   if(settings.ui&&settings.ui.keyboardNav&&window.KeyboardNav){KeyboardNav.init();}
   console.log("[Star Reader Extensions] v3.0.0 loaded");
+
+  /* ===== New Feature UI Hooks ===== */
+  function renderRatingStars(bmId, container) {
+    if (!window.TagManager) return;
+    TagManager.renderRatingStars(bmId, container);
+  }
+  (function() {
+    setInterval(function() {
+      if (_readerStartTime && _readerBmId && window.ReadingStats) {
+        var elapsed = Math.floor((Date.now() - _readerStartTime) / 1000);
+        if (elapsed > 5) {
+          ReadingStats.trackReadingTime(_readerBmId, elapsed);
+          _readerStartTime = Date.now();
+        }
+      }
+    }, 5000);
+  })();
+  function updateTagCount() {
+    var el = document.getElementById("tagCount");
+    if (el && window.TagManager) el.textContent = TagManager.getAllTags(DB).length;
+  }
+  function updateReadingListCount() {
+    var el = document.getElementById("readingListCount");
+    if (el && window.ReadingList) el.textContent = ReadingList.getReadingList(DB).length;
+  }
+  function updateRssUnreadCount() {
+    var el = document.getElementById("rssUnreadCount");
+    if (el && window.RssReader) {
+      RssReader.getFeeds().then(function(feeds) {
+        var unread = feeds.reduce(function(s, f) { return s + (f.unreadCount || 0); }, 0);
+        el.textContent = unread > 0 ? unread : '';
+      });
+    }
+  }
+
+  /* ===== Expose functions for inline onclick ===== */
+  window.openOcrModal = openOcrModal;
+  window.openGraphView = openGraphView;
+  window.closeGraphView = closeGraphView;
+  window.refreshGraph = refreshGraph;
+  window.openRssView = openRssView;
+  window.openRssAdd = openRssAdd;
+  window.openDashboard = openDashboard;
+  window.closeDashboard = closeDashboard;
+  window.refreshDashboard = refreshDashboard;
+  window.openVersionHistory = openVersionHistory;
+  window.closeVersionHistory = closeVersionHistory;
+  window.openCommitDialog = openCommitDialog;
+  window.openReaderList = openReaderList;
+  window.closeReaderView = closeReaderView;
+  window.readerFetchContent = readerFetchContent;
+  window.readerToggleRead = readerToggleRead;
+  window.readerSummarize = readerSummarize;
+  window.openTagManagerView = openTagManagerView;
+  window.closeTagManagerView = closeTagManagerView;
+  window.openReadingListView = openReadingListView;
+  window.closeReadingListView = closeReadingListView;
+  window.openTimelineView = openTimelineView;
+  window.closeTimelineView = closeTimelineView;
+  window.renderTimelineView = renderTimelineView;
+  window.renderRatingStars = renderRatingStars;
+  window.updateTagCount = updateTagCount;
+  window.updateReadingListCount = updateReadingListCount;
+  window.updateRssUnreadCount = updateRssUnreadCount;
+
+
+  /* ===== Extension toolbar buttons (deferred) ===== */
+  if($('#btnOcr')) $('#btnOcr').onclick=openOcrModal;
+  if($('#btnOpenReader')) $('#btnOpenReader').onclick=function(){ openReaderList(); };
+  if($('#btnOpenGraph')) $('#btnOpenGraph').onclick=openGraphView;
+  if($('#btnOpenRss')) $('#btnOpenRss').onclick=openRssView;
+  if($('#btnOpenDashboard')) $('#btnOpenDashboard').onclick=openDashboard;
 })();
