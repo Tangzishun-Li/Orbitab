@@ -3,7 +3,7 @@
 > 你的书签值得被记住，而不是被埋葬。
 
 <p align="center">
-  <img src="screenshots/block8-01-main.png" width="800" alt="星轨书签主界面" />
+  <img src="https://cdn.jsdelivr.net/gh/Tangzishun-Li/Orbitab@main/screenshots/block8-01-main.png" width="800" alt="星轨书签主界面" />
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@
 - **导入导出** — 标准 Netscape HTML 格式，与浏览器互导无障碍
 
 <p align="center">
-  <img src="screenshots/b6-2-main.jpg" width="800" alt="发射台主界面" />
+  <img src="https://cdn.jsdelivr.net/gh/Tangzishun-Li/Orbitab@main/screenshots/b6-2-main.jpg" width="800" alt="发射台主界面" />
 </p>
 
 <p align="center">
