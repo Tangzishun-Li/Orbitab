@@ -2,7 +2,7 @@
    modules/tag-manager.js — Tag Manager & Rating System
    - Batch tag operations (rename, merge, delete)
    - 1-5 star rating with filter/sort
-   - Renders management UI and clickable star ratings
+   - Renders management UI with beautiful styling
    ================================================================ */
 
 (function (global) {
@@ -13,7 +13,6 @@
      ================================================================ */
 
   function _normalizeTags(bm) {
-    // Support both array and comma-separated string formats
     if (Array.isArray(bm.tags)) return bm.tags;
     if (typeof bm.tags === "string" && bm.tags.trim()) {
       return bm.tags.split(",").map(function (t) { return t.trim(); }).filter(Boolean);
@@ -25,15 +24,26 @@
     bm.tags = tags;
   }
 
+  function _getAllTags(DB) {
+    var tagMap = {};
+    for (var id in DB.bookmarks) {
+      var bm = DB.bookmarks[id];
+      var tags = _normalizeTags(bm);
+      for (var i = 0; i < tags.length; i++) {
+        tagMap[tags[i]] = (tagMap[tags[i]] || 0) + 1;
+      }
+    }
+    return Object.keys(tagMap).map(function (name) {
+      return { name: name, count: tagMap[name] };
+    }).sort(function (a, b) { return b.count - a.count; });
+  }
+
   /* ================================================================
      BATCH TAG OPERATIONS
      ================================================================ */
 
-  function renameTag(oldName, newName) {
-    var DB = global.DB;
-    if (!DB || !DB.bookmarks) return 0;
-    if (!oldName || !newName || oldName === newName) return 0;
-
+  function renameTag(DB, oldName, newName) {
+    if (!DB || !DB.bookmarks || !oldName || !newName || oldName === newName) return 0;
     var count = 0;
     for (var id in DB.bookmarks) {
       var bm = DB.bookmarks[id];
@@ -48,11 +58,8 @@
     return count;
   }
 
-  function mergeTags(sourceTag, targetTag) {
-    var DB = global.DB;
-    if (!DB || !DB.bookmarks) return 0;
-    if (!sourceTag || !targetTag || sourceTag === targetTag) return 0;
-
+  function mergeTags(DB, sourceTag, targetTag) {
+    if (!DB || !DB.bookmarks || !sourceTag || !targetTag || sourceTag === targetTag) return 0;
     var count = 0;
     for (var id in DB.bookmarks) {
       var bm = DB.bookmarks[id];
@@ -60,9 +67,7 @@
       var hasSource = tags.indexOf(sourceTag) !== -1;
       if (hasSource) {
         tags = tags.filter(function (t) { return t !== sourceTag; });
-        if (tags.indexOf(targetTag) === -1) {
-          tags.push(targetTag);
-        }
+        if (tags.indexOf(targetTag) === -1) tags.push(targetTag);
         _setTags(bm, tags);
         count++;
       }
@@ -70,10 +75,8 @@
     return count;
   }
 
-  function deleteTag(tagName) {
-    var DB = global.DB;
+  function deleteTag(DB, tagName) {
     if (!DB || !DB.bookmarks || !tagName) return 0;
-
     var count = 0;
     for (var id in DB.bookmarks) {
       var bm = DB.bookmarks[id];
@@ -88,394 +91,338 @@
     return count;
   }
 
-  function getAllTags() {
-    var DB = global.DB;
-    if (!DB || !DB.bookmarks) return [];
-
-    var counts = {};
+  function autoExtractTags(DB, rules) {
+    if (!DB || !rules || !rules.length) return 0;
+    var count = 0;
     for (var id in DB.bookmarks) {
       var bm = DB.bookmarks[id];
-      if (bm.archived) continue;
+      if (!bm.url) continue;
       var tags = _normalizeTags(bm);
-      for (var i = 0; i < tags.length; i++) {
-        var t = tags[i];
-        counts[t] = (counts[t] || 0) + 1;
+      for (var r = 0; r < rules.length; r++) {
+        var parts = rules[r].split("→").map(function (s) { return s.trim(); });
+        if (parts.length === 2 && bm.url.indexOf(parts[0]) !== -1) {
+          if (tags.indexOf(parts[1]) === -1) {
+            tags.push(parts[1]);
+            count++;
+          }
+        }
       }
+      _setTags(bm, tags);
     }
-
-    var result = [];
-    for (var name in counts) {
-      result.push({ name: name, count: counts[name] });
-    }
-    result.sort(function (a, b) { return b.count - a.count; });
-    return result;
+    return count;
   }
 
   /* ================================================================
-     RATING SYSTEM
-     ================================================================ */
+     RENDER TAG MANAGER — Beautiful UI
+   ================================================================ */
 
-  function setRating(bookmarkId, rating) {
-    var DB = global.DB;
-    if (!DB || !DB.bookmarks || !bookmarkId) return;
-    var bm = DB.bookmarks[bookmarkId];
-    if (!bm) return;
-
-    rating = Math.max(1, Math.min(5, parseInt(rating, 10) || 0));
-    bm.rating = rating;
-  }
-
-  function getRatingFilter(minRating) {
-    var DB = global.DB;
-    if (!DB || !DB.bookmarks) return [];
-    minRating = parseInt(minRating, 10) || 0;
-
-    var result = [];
-    for (var id in DB.bookmarks) {
-      var bm = DB.bookmarks[id];
-      if (bm.archived) continue;
-      if ((bm.rating || 0) >= minRating) {
-        result.push(bm);
-      }
-    }
-    return result;
-  }
-
-  function sortByRating(bookmarks, descending) {
-    descending = descending !== false;
-    return bookmarks.slice().sort(function (a, b) {
-      var ra = a.rating || 0;
-      var rb = b.rating || 0;
-      if (descending) return rb - ra;
-      return ra - rb;
-    });
-  }
-
-  function renderRatingStars(bookmarkId, container) {
+  function renderTagManager(container) {
     var DB = global.DB;
     if (!container) return;
-
-    var bm = DB && DB.bookmarks ? DB.bookmarks[bookmarkId] : null;
-    var currentRating = bm ? (bm.rating || 0) : 0;
-
     container.innerHTML = "";
 
-    if (container.className.indexOf("tm-rating") === -1) {
-      container.className = (container.className + " tm-rating").trim();
+    // Main wrapper
+    var wrap = document.createElement("div");
+    wrap.className = "tm-wrap";
+
+    // Header with stats
+    var tags = _getAllTags(DB);
+    var totalBms = Object.keys(DB.bookmarks).length;
+    var header = document.createElement("div");
+    header.className = "tm-header";
+    header.innerHTML =
+      \`<div class="tm-header-left">
+        <div class="tm-title">\${ic("tag")}标签管理</div>
+        <div class="tm-subtitle">\${tags.length} 个标签 · \${totalBms} 个书签</div>
+      </div>
+      <div class="tm-header-actions">
+        <button class="btn sm ghost" id="tm-btn-search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          筛选
+        </button>
+        <button class="btn sm primary" id="tm-btn-extract">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          自动提取
+        </button>
+      </div>\`;
+    wrap.appendChild(header);
+
+    // Search bar (hidden by default)
+    var searchBar = document.createElement("div");
+    searchBar.className = "tm-search-bar hidden";
+    searchBar.innerHTML = \`<input class="inp tm-search-input" placeholder="搜索标签..." type="text" id="tm-search-input">\`;
+    wrap.appendChild(searchBar);
+
+    // Batch action bar
+    var actionBar = document.createElement("div");
+    actionBar.className = "tm-action-bar";
+    actionBar.innerHTML =
+      \`<div class="tm-action-group">
+        <label class="tm-action-label">操作</label>
+        <select class="inp tm-mode-select" id="tm-mode">
+          <option value="rename">✎ 重命名</option>
+          <option value="merge">⇄ 合并</option>
+          <option value="delete">✕ 删除</option>
+        </select>
+        <input class="inp tm-source-input" placeholder="源标签..." id="tm-source" list="tm-tag-list">
+        <span class="tm-arrow">→</span>
+        <input class="inp tm-target-input" placeholder="目标标签..." id="tm-target" list="tm-tag-list">
+        <button class="btn primary tm-apply" id="tm-apply">执行</button>
+      </div>
+      <div class="tm-status" id="tm-status"></div>\`;
+
+    // Datalist for tag autocomplete
+    var dl = document.createElement("datalist");
+    dl.id = "tm-tag-list";
+    tags.forEach(function (t) {
+      var opt = document.createElement("option");
+      opt.value = t.name;
+      dl.appendChild(opt);
+    });
+    actionBar.appendChild(dl);
+    wrap.appendChild(actionBar);
+
+    // Tag cloud section
+    var cloudSection = document.createElement("div");
+    cloudSection.className = "tm-cloud-section";
+    cloudSection.innerHTML = `<div class="tm-section-title">标签云</div>`;
+
+    var cloud = document.createElement("div");
+    cloud.className = "tm-tag-cloud";
+    cloud.id = "tm-cloud";
+
+    var maxCount = tags.length > 0 ? tags[0].count : 1;
+    tags.forEach(function (tag) {
+      var pill = document.createElement("button");
+      pill.className = "tm-tag-pill";
+      pill.dataset.tag = tag.name;
+      // Size based on frequency
+      var ratio = tag.count / maxCount;
+      var size = 11 + Math.round(ratio * 5);
+      pill.style.fontSize = size + "px";
+      pill.innerHTML = \`<span class="tm-tag-name">\${esc(tag.name)}</span><span class="tm-tag-count">\${tag.count}</span>\`;
+      pill.onclick = function () {
+        var src = document.getElementById("tm-source");
+        if (src) {
+          src.value = tag.name;
+          // Visual feedback
+          document.querySelectorAll(".tm-tag-pill").forEach(function (p) {
+            p.classList.remove("selected");
+          });
+          pill.classList.add("selected");
+        }
+      };
+      cloud.appendChild(pill);
+    });
+    cloudSection.appendChild(cloud);
+    wrap.appendChild(cloudSection);
+
+    // Empty state for no tags
+    if (tags.length === 0) {
+      cloud.innerHTML = `<div class="tm-empty">
+        <div class="tm-empty-icon">🏷️</div>
+        <div class="tm-empty-text">还没有标签</div>
+        <div class="tm-empty-hint">在书签编辑中添加标签，或点击「自动提取」根据 URL 自动生成</div>
+      </div>`;
     }
 
+    // Tag details table
+    var tableSection = document.createElement("div");
+    tableSection.className = "tm-table-section";
+    tableSection.innerHTML = `<div class="tm-section-title">标签详情</div>`;
+
+    var table = document.createElement("div");
+    table.className = "tm-table";
+    if (tags.length > 0) {
+      var tableHTML = `<div class="tm-table-header"><span>标签</span><span>使用次数</span><span>操作</span></div>`;
+      tags.forEach(function (tag) {
+        tableHTML += `<div class="tm-table-row">
+          <span class="tm-table-tag">\${esc(tag.name)}</span>
+          <span class="tm-table-count">\${tag.count}</span>
+          <span class="tm-table-actions">
+            <button class="btn sm ghost tm-rename-btn" data-tag="\${esc(tag.name)}">重命名</button>
+            <button class="btn sm danger tm-delete-btn" data-tag="\${esc(tag.name)}">删除</button>
+          </span>
+        </div>`;
+      });
+      table.innerHTML = tableHTML;
+    } else {
+      table.innerHTML = "";
+    }
+    tableSection.appendChild(table);
+    wrap.appendChild(tableSection);
+
+    container.appendChild(wrap);
+
+    /* ---- Event wiring ---- */
+
+    // Search toggle
+    var searchBtn = document.getElementById("tm-btn-search");
+    var searchInput = document.getElementById("tm-search-input");
+    if (searchBtn && searchInput) {
+      searchBtn.onclick = function () {
+        searchBar.classList.toggle("hidden");
+        if (!searchBar.classList.contains("hidden")) searchInput.focus();
+      };
+      searchInput.oninput = function () {
+        var q = searchInput.value.toLowerCase();
+        document.querySelectorAll(".tm-tag-pill").forEach(function (p) {
+          var name = p.dataset.tag.toLowerCase();
+          p.style.display = name.indexOf(q) !== -1 ? "" : "none";
+        });
+      };
+    }
+
+    // Mode change
+    var modeSelect = document.getElementById("tm-mode");
+    var targetInput = document.getElementById("tm-target");
+    var arrow = actionBar.querySelector(".tm-arrow");
+    if (modeSelect && targetInput && arrow) {
+      modeSelect.onchange = function () {
+        var isDelete = modeSelect.value === "delete";
+        targetInput.style.display = isDelete ? "none" : "";
+        arrow.style.display = isDelete ? "none" : "";
+      };
+    }
+
+    // Apply button
+    var applyBtn = document.getElementById("tm-apply");
+    var statusEl = document.getElementById("tm-status");
+    if (applyBtn) {
+      applyBtn.onclick = function () {
+        var mode = modeSelect ? modeSelect.value : "rename";
+        var src = document.getElementById("tm-source");
+        var tgt = document.getElementById("tm-target");
+        var srcVal = src ? src.value.trim() : "";
+        var tgtVal = tgt ? tgt.value.trim() : "";
+
+        if (!srcVal) {
+          if (statusEl) { statusEl.textContent = "请输入源标签"; statusEl.className = "tm-status error"; }
+          return;
+        }
+        if (mode !== "delete" && !tgtVal) {
+          if (statusEl) { statusEl.textContent = "请输入目标标签"; statusEl.className = "tm-status error"; }
+          return;
+        }
+
+        var count = 0;
+        if (mode === "rename") count = renameTag(DB, srcVal, tgtVal);
+        else if (mode === "merge") count = mergeTags(DB, srcVal, tgtVal);
+        else if (mode === "delete") count = deleteTag(DB, srcVal);
+
+        if (statusEl) {
+          statusEl.textContent = "✓ 影响了 " + count + " 个书签";
+          statusEl.className = "tm-status success";
+        }
+        if (global.touch) global.touch();
+        renderTagManager(container);
+      };
+    }
+
+    // Table action buttons
+    container.querySelectorAll(".tm-rename-btn").forEach(function (btn) {
+      btn.onclick = function () {
+        var tag = btn.dataset.tag;
+        var newName = prompt("重命名标签: " + tag, tag);
+        if (newName && newName.trim() && newName.trim() !== tag) {
+          renameTag(DB, tag, newName.trim());
+          if (global.touch) global.touch();
+          renderTagManager(container);
+        }
+      };
+    });
+    container.querySelectorAll(".tm-delete-btn").forEach(function (btn) {
+      btn.onclick = function () {
+        var tag = btn.dataset.tag;
+        if (confirm("确定删除标签「" + tag + "」？")) {
+          deleteTag(DB, tag);
+          if (global.touch) global.touch();
+          renderTagManager(container);
+        }
+      };
+    });
+
+    // Auto-extract button
+    var extractBtn = document.getElementById("tm-btn-extract");
+    if (extractBtn) {
+      extractBtn.onclick = function () {
+        var rules = (global.settings && global.settings.tags && global.settings.tags.autoRules) || [];
+        if (!rules.length) {
+          alert("请在设置 → 智能 → 标签管理中配置自动标签规则");
+          return;
+        }
+        var count = autoExtractTags(DB, rules);
+        if (statusEl) { statusEl.textContent = "✓ 自动提取了 " + count + " 个标签"; statusEl.className = "tm-status success"; }
+        if (global.touch) global.touch();
+        renderTagManager(container);
+      };
+    }
+  }
+
+  /* ================================================================
+     RENDER RATING STARS
+   ================================================================ */
+
+  function renderRatingStars(bmId, container) {
+    if (!container) return;
+    var DB = global.DB;
+    var bm = DB.bookmarks[bmId];
+    if (!bm) return;
+
+    var currentRating = bm.rating || 0;
+    container.innerHTML = "";
+    container.className = "tm-rating";
+
     for (var i = 1; i <= 5; i++) {
-      var star = document.createElement("span");
+      var star = document.createElement("button");
       star.className = "tm-star" + (i <= currentRating ? " active" : "");
-      star.textContent = "\u2605";
-      star.setAttribute("data-value", i);
-      star.setAttribute("role", "button");
-      star.setAttribute("aria-label", i + " 星");
-      star.style.cursor = "pointer";
-      star.style.fontSize = "18px";
-      star.style.color = i <= currentRating ? "var(--gold)" : "var(--ink4)";
-      star.style.transition = "color .15s, transform .15s";
-      star.style.display = "inline-block";
-
-      (function (ratingVal, starEl) {
-        starEl.addEventListener("mouseenter", function () {
-          var siblings = container.querySelectorAll(".tm-star");
-          for (var j = 0; j < siblings.length; j++) {
-            if (j < ratingVal) {
-              siblings[j].style.color = "var(--gold)";
-              siblings[j].style.transform = "scale(1.2)";
-            } else {
-              siblings[j].style.color = "var(--ink4)";
-              siblings[j].style.transform = "scale(1)";
-            }
-          }
+      star.dataset.value = i;
+      star.title = i + " 星";
+      star.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="\${i <= currentRating ? 'var(--gold)' : 'none'}" stroke="var(--gold)" stroke-width="1.5"><path d="M12 2l2.4 6.2L21 10l-6.6 1.8L12 18l-2.4-6.2L3 10l6.6-1.8z"/></svg>`;
+      star.onclick = function () {
+        var val = +this.dataset.value;
+        bm.rating = val;
+        if (global.touch) global.touch();
+        renderRatingStars(bmId, container);
+      };
+      star.onmouseenter = function () {
+        var val = +this.dataset.value;
+        var stars = container.querySelectorAll(".tm-star");
+        stars.forEach(function (s, idx) {
+          s.classList.toggle("hover", idx < val);
         });
-
-        starEl.addEventListener("mouseleave", function () {
-          var cur = container.querySelectorAll(".tm-star");
-          for (var j = 0; j < cur.length; j++) {
-            var v = parseInt(cur[j].getAttribute("data-value"), 10);
-            if (v <= currentRating) {
-              cur[j].style.color = "var(--gold)";
-              cur[j].style.transform = "scale(1)";
-            } else {
-              cur[j].style.color = "var(--ink4)";
-              cur[j].style.transform = "scale(1)";
-            }
-          }
+      };
+      star.onmouseleave = function () {
+        container.querySelectorAll(".tm-star").forEach(function (s) {
+          s.classList.remove("hover");
         });
-
-        starEl.addEventListener("click", function () {
-          setRating(bookmarkId, ratingVal);
-          renderRatingStars(bookmarkId, container);
-          if (typeof global.onRatingChange === "function") {
-            global.onRatingChange(bookmarkId, ratingVal);
-          }
-        });
-      })(i, star);
-
+      };
       container.appendChild(star);
     }
   }
 
   /* ================================================================
-     TAG MANAGER UI
-     ================================================================ */
+     ESCAPE HTML
+   ================================================================ */
 
-  function _renderTagList(el, onSelect) {
-    el.innerHTML = "";
-    var tags = getAllTags();
-
-    if (tags.length === 0) {
-      var empty = document.createElement("span");
-      empty.textContent = "暂无标签";
-      empty.style.cssText = "color:var(--ink4);font-size:12px;padding:12px;";
-      el.appendChild(empty);
-      return;
-    }
-
-    var maxCount = tags[0].count;
-
-    for (var i = 0; i < tags.length; i++) {
-      var tag = tags[i];
-      var item = document.createElement("div");
-      item.className = "tm-tag-item";
-      var scale = 0.85 + (tag.count / maxCount) * 0.5;
-
-      item.style.cssText = [
-        "display:inline-flex;align-items:center;gap:6px;",
-        "padding:5px 12px;",
-        "background:rgba(242,193,122,.08);",
-        "border:1px solid rgba(242,193,122,.2);",
-        "border-radius:99px;",
-        "cursor:pointer;",
-        "transition:all .18s;",
-        "font-size:" + scale.toFixed(2) + "rem;",
-        "color:var(--ink)"
-      ].join(";");
-
-      var nameSpan = document.createElement("span");
-      nameSpan.textContent = tag.name;
-      item.appendChild(nameSpan);
-
-      var countSpan = document.createElement("span");
-      countSpan.textContent = tag.count;
-      countSpan.style.cssText = "font-size:10px;background:var(--gold-dim);color:var(--gold);padding:1px 7px;border-radius:99px;font-weight:600;";
-      item.appendChild(countSpan);
-
-      (function (tagName) {
-        item.addEventListener("click", function () {
-          if (typeof onSelect === "function") {
-            onSelect(tagName);
-          }
-        });
-        item.addEventListener("mouseenter", function () {
-          item.style.background = "rgba(242,193,122,.18)";
-          item.style.borderColor = "rgba(242,193,122,.4)";
-          item.style.transform = "translateY(-1px)";
-        });
-        item.addEventListener("mouseleave", function () {
-          item.style.background = "rgba(242,193,122,.08)";
-          item.style.borderColor = "rgba(242,193,122,.2)";
-          item.style.transform = "translateY(0)";
-        });
-      })(tag.name);
-
-      el.appendChild(item);
-    }
-  }
-
-  function renderTagManager(container) {
-    var DB = global.DB;
-    if (!container) return;
-
-    container.innerHTML = "";
-
-    if (container.className.indexOf("tm-container") === -1) {
-      container.className = (container.className + " tm-container").trim();
-    }
-
-    /* ---- Header ---- */
-    var header = document.createElement("div");
-    header.style.cssText = "display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;";
-    header.innerHTML =
-      '<h2 style="font-family:var(--disp);font-size:18px;color:var(--gold2);margin:0;">标签管理</h2>' +
-      '<span style="font-size:11px;color:var(--ink4);" class="tm-tag-total"></span>';
-    container.appendChild(header);
-
-    /* ---- Batch action bar ---- */
-    var actionBar = document.createElement("div");
-    actionBar.style.cssText = "display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;";
-
-    var modeLabel = document.createElement("span");
-    modeLabel.textContent = "操作:";
-    modeLabel.style.cssText = "font-size:12px;color:var(--ink3);";
-    actionBar.appendChild(modeLabel);
-
-    var modeSelect = document.createElement("select");
-    modeSelect.style.cssText = "background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:var(--r-sm);padding:5px 10px;font-size:12px;color:var(--ink);";
-    modeSelect.innerHTML =
-      '<option value="rename">重命名</option>' +
-      '<option value="merge">合并</option>' +
-      '<option value="delete">删除</option>';
-    actionBar.appendChild(modeSelect);
-
-    var sourceInput = document.createElement("input");
-    sourceInput.placeholder = "源标签";
-    sourceInput.style.cssText = "background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:var(--r-sm);padding:5px 10px;font-size:12px;color:var(--ink);min-width:120px;";
-    actionBar.appendChild(sourceInput);
-
-    var arrow = document.createElement("span");
-    arrow.textContent = "\u2192";
-    arrow.style.color = "var(--ink4)";
-    actionBar.appendChild(arrow);
-
-    var targetInput = document.createElement("input");
-    targetInput.placeholder = "目标标签";
-    targetInput.style.cssText = "background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:var(--r-sm);padding:5px 10px;font-size:12px;color:var(--ink);min-width:120px;";
-    actionBar.appendChild(targetInput);
-
-    var applyBtn = document.createElement("button");
-    applyBtn.textContent = "执行";
-    applyBtn.style.cssText = "background:var(--gold);color:#000;border:none;border-radius:var(--r-sm);padding:6px 16px;font-size:12px;font-weight:600;cursor:pointer;";
-    actionBar.appendChild(applyBtn);
-
-    var statusEl = document.createElement("span");
-    statusEl.style.cssText = "font-size:12px;color:var(--teal);margin-left:auto;";
-    actionBar.appendChild(statusEl);
-
-    function updateModeUI() {
-      var mode = modeSelect.value;
-      if (mode === "delete") {
-        targetInput.style.display = "none";
-        arrow.style.display = "none";
-      } else {
-        targetInput.style.display = "";
-        arrow.style.display = "";
-        targetInput.placeholder = mode === "rename" ? "新名称" : "合并到";
-      }
-    }
-    modeSelect.addEventListener("change", updateModeUI);
-    updateModeUI();
-
-    applyBtn.addEventListener("click", function () {
-      var mode = modeSelect.value;
-      var src = sourceInput.value.trim();
-      var tgt = targetInput.value.trim();
-
-      if (!src) {
-        statusEl.textContent = "请输入源标签";
-        statusEl.style.color = "var(--rose)";
-        return;
-      }
-
-      var affected = 0;
-      if (mode === "rename") {
-        if (!tgt) { statusEl.textContent = "请输入新名称"; statusEl.style.color = "var(--rose)"; return; }
-        affected = renameTag(src, tgt);
-      } else if (mode === "merge") {
-        if (!tgt) { statusEl.textContent = "请输入目标标签"; statusEl.style.color = "var(--rose)"; return; }
-        affected = mergeTags(src, tgt);
-      } else if (mode === "delete") {
-        affected = deleteTag(src);
-      }
-
-      statusEl.textContent = "已更新 " + affected + " 条书签";
-      statusEl.style.color = "var(--green)";
-      _renderTagList(tagListContainer, onTagSelect);
-      sourceInput.value = "";
-      targetInput.value = "";
-
-      var tags = getAllTags();
-      var total = header.querySelector(".tm-tag-total");
-      if (total) total.textContent = tags.length + " 个标签";
-    });
-
-    container.appendChild(actionBar);
-
-    /* ---- Tag list ---- */
-    var listLabel = document.createElement("div");
-    listLabel.textContent = "全部标签";
-    listLabel.style.cssText = "font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;border-bottom:1px solid var(--line);padding-bottom:4px;";
-    container.appendChild(listLabel);
-
-    var tagListContainer = document.createElement("div");
-    tagListContainer.className = "tm-tag-list";
-    tagListContainer.style.cssText = "max-height:380px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:8px;";
-    container.appendChild(tagListContainer);
-
-    function onTagSelect(tagName) {
-      sourceInput.value = tagName;
-      sourceInput.focus();
-    }
-
-    _renderTagList(tagListContainer, onTagSelect);
-
-    var tags = getAllTags();
-    var total = header.querySelector(".tm-tag-total");
-    if (total) total.textContent = tags.length + " 个标签";
-
-    /* ---- Rating summary section ---- */
-    var ratingLabel = document.createElement("div");
-    ratingLabel.textContent = "评分概览";
-    ratingLabel.style.cssText = "font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-top:20px;margin-bottom:8px;border-bottom:1px solid var(--line);padding-bottom:4px;";
-    container.appendChild(ratingLabel);
-
-    var ratingBar = document.createElement("div");
-    ratingBar.style.cssText = "display:flex;gap:6px;align-items:center;";
-
-    var dist = [0, 0, 0, 0, 0, 0];
-    var totalRated = 0;
-    if (DB && DB.bookmarks) {
-      for (var bid in DB.bookmarks) {
-        var b = DB.bookmarks[bid];
-        if (b.archived) continue;
-        var r = b.rating || 0;
-        if (r >= 1 && r <= 5) {
-          dist[r]++;
-          totalRated++;
-        }
-      }
-    }
-
-    for (var s = 5; s >= 1; s--) {
-      var barWrap = document.createElement("div");
-      barWrap.style.cssText = "flex:1;text-align:center;";
-
-      var barOuter = document.createElement("div");
-      barOuter.style.cssText = "height:60px;background:rgba(255,255,255,.03);border-radius:var(--r-sm);position:relative;display:flex;align-items:flex-end;overflow:hidden;";
-
-      var pct = totalRated > 0 ? (dist[s] / totalRated) * 100 : 0;
-      var barInner = document.createElement("div");
-      barInner.style.cssText = "width:100%;height:" + Math.max(pct, 4) + "%;background:linear-gradient(to top, var(--gold), var(--gold2));border-radius:var(--r-sm);transition:height .4s var(--ease);";
-      barOuter.appendChild(barInner);
-
-      var labelRow = document.createElement("div");
-      labelRow.style.cssText = "font-size:10px;color:var(--ink4);margin-top:4px;";
-      labelRow.textContent = s + " \u2605 " + dist[s];
-
-      barWrap.appendChild(barOuter);
-      barWrap.appendChild(labelRow);
-      ratingBar.appendChild(barWrap);
-    }
-
-    container.appendChild(ratingBar);
+  function esc(str) {
+    var div = document.createElement("div");
+    div.textContent = str || "";
+    return div.innerHTML;
   }
 
   /* ================================================================
      EXPORTS
-     ================================================================ */
+   ================================================================ */
 
   global.TagManager = {
+    renderTagManager: renderTagManager,
+    renderRatingStars: renderRatingStars,
     renameTag: renameTag,
     mergeTags: mergeTags,
     deleteTag: deleteTag,
-    getAllTags: getAllTags,
-    renderTagManager: renderTagManager,
-    setRating: setRating,
-    getRatingFilter: getRatingFilter,
-    sortByRating: sortByRating,
-    renderRatingStars: renderRatingStars
+    autoExtractTags: autoExtractTags,
+    getAllTags: _getAllTags,
   };
 
 })(window);

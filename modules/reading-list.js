@@ -1,27 +1,22 @@
 /* ================================================================
-   modules/reading-list.js — Reading List & Timeline View
+   modules/reading-list.js — Reading List, Timeline & Reading Mode
    - Manual reading queue with sequential reading mode
    - Timeline: bookmarks grouped by createdAt (monthly/daily)
-   - localStorage key: sr_reading_list
+   - Beautiful UI with proper CSS classes
    ================================================================ */
 
 (function (global) {
   "use strict";
 
-  /* ────────────────────────────────────────────────────────────────
-     Constants
-  ──────────────────────────────────────────────────────────────── */
   const STORAGE_KEY = "sr_reading_list";
+  const SESSION_KEY = "sr_reading_session";
 
   /* ────────────────────────────────────────────────────────────────
      Helpers
   ──────────────────────────────────────────────────────────────── */
   function _loadQueue() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-    } catch (_) {
-      return [];
-    }
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch (_) { return []; }
   }
 
   function _saveQueue(queue) {
@@ -33,415 +28,304 @@
   }
 
   function _escapeHtml(str) {
-    const div = document.createElement("div");
+    var div = document.createElement("div");
     div.textContent = str || "";
     return div.innerHTML;
   }
 
-  function _formatDate(ts, locale) {
-    const d = new Date(ts);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return { y, m, day, full: `${y}-${m}-${day}` };
+  function _getFaviconUrl(url) {
+    try {
+      var host = new URL(url).hostname;
+      return "https://www.google.com/s2/favicons?domain=" + host + "&sz=32";
+    } catch (e) { return ""; }
   }
 
-  function _truncate(str, n) {
-    str = str || "";
-    return str.length > n ? str.slice(0, n) + "…" : str;
+  function _formatDate(ts) {
+    var d = new Date(ts || Date.now());
+    return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日";
+  }
+
+  function _formatMonth(ts) {
+    var d = new Date(ts || Date.now());
+    return d.getFullYear() + "年" + (d.getMonth() + 1) + "月";
   }
 
   /* ────────────────────────────────────────────────────────────────
-     State: sequential reading session
+     Reading List Queue Management
   ──────────────────────────────────────────────────────────────── */
-  let _sessionQueue = [];
-  let _sessionIndex = -1;
+
+  function addToReadingList(DB, bmId) {
+    var queue = _loadQueue();
+    if (!queue.find(function (e) { return e.id === bmId; })) {
+      queue.push({ id: bmId, addedAt: Date.now() });
+      _saveQueue(queue);
+    }
+  }
+
+  function removeFromReadingList(bmId) {
+    var queue = _loadQueue().filter(function (e) { return e.id !== bmId; });
+    _saveQueue(queue);
+  }
+
+  function clearReadingList() {
+    _saveQueue([]);
+  }
+
+  function getReadingList(DB) {
+    var queue = _loadQueue();
+    return queue.map(function (entry) {
+      return { id: entry.id, addedAt: entry.addedAt, bookmark: _getBookmark(entry.id, DB) };
+    }).filter(function (e) { return e.bookmark; });
+  }
+
+  function getReadingListCount() {
+    return _loadQueue().length;
+  }
 
   /* ────────────────────────────────────────────────────────────────
-     Public API
+     Reading Session (sequential mode)
   ──────────────────────────────────────────────────────────────── */
-  const ReadingList = {
 
-    /* ──────────── Queue Management ──────────── */
+  function startReadingSession(DB) {
+    var items = getReadingList(DB);
+    if (!items.length) return null;
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ index: 0, startedAt: Date.now() }));
+    return items[0].id;
+  }
 
-    /**
-     * Add a bookmark to the reading queue.
-     * @param {string} bookmarkId
-     * @returns {boolean} true if added, false if already present
-     */
-    addToReadingList(bookmarkId) {
-      const queue = _loadQueue();
-      if (queue.indexOf(bookmarkId) !== -1) return false;
-      queue.push(bookmarkId);
-      _saveQueue(queue);
-      return true;
-    },
+  function getSessionPosition() {
+    try {
+      var s = JSON.parse(localStorage.getItem(SESSION_KEY));
+      return s || { index: 0 };
+    } catch (e) { return { index: 0 }; }
+  }
 
-    /**
-     * Remove a bookmark from the reading queue.
-     * @param {string} bookmarkId
-     * @returns {boolean} true if removed
-     */
-    removeFromReadingList(bookmarkId) {
-      const queue = _loadQueue();
-      const idx = queue.indexOf(bookmarkId);
-      if (idx === -1) return false;
-      queue.splice(idx, 1);
-      _saveQueue(queue);
-      return true;
-    },
-
-    /**
-     * Reorder an item within the queue.
-     * @param {number} fromIndex
-     * @param {number} toIndex
-     */
-    reorderReadingList(fromIndex, toIndex) {
-      const queue = _loadQueue();
-      if (
-        fromIndex < 0 || fromIndex >= queue.length ||
-        toIndex < 0 || toIndex >= queue.length
-      ) return;
-      const [item] = queue.splice(fromIndex, 1);
-      queue.splice(toIndex, 0, item);
-      _saveQueue(queue);
-    },
-
-    /**
-     * Get the ordered reading queue (array of bookmark objects resolved from DB).
-     * @param {object} [DB] — global DB
-     * @returns {Array<{id:string, bookmark:object|null}>}
-     */
-    getReadingList(DB) {
-      const ids = _loadQueue();
-      return ids.map(id => ({ id, bookmark: _getBookmark(id, DB) }));
-    },
-
-    /**
-     * Clear the entire reading queue.
-     */
-    clearReadingList() {
-      _saveQueue([]);
-    },
-
-    /* ──────────── UI: Reading List ──────────── */
-
-    /**
-     * Render the reading list into a container.
-     * @param {HTMLElement} container
-     * @param {object} [DB]
-     * @param {object} [opts]
-     */
-    renderReadingList(container, DB, opts) {
-      opts = opts || {};
-      const items = this.getReadingList(DB);
-      container.innerHTML = "";
-
-      if (items.length === 0) {
-        container.innerHTML =
-          `<div class="rl-empty" style="text-align:center;padding:48px 20px;color:var(--text-muted);">
-            <div style="font-size:40px;margin-bottom:12px;opacity:.45;">📚</div>
-            <div style="font-size:14px;">阅读清单为空，添加书开始吧</div>
-          </div>`;
-        return;
+  function advanceSession(DB) {
+    try {
+      var s = JSON.parse(localStorage.getItem(SESSION_KEY));
+      if (!s) return null;
+      var items = getReadingList(DB);
+      if (s.index + 1 < items.length) {
+        s.index++;
+        localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+        return items[s.index].id;
       }
+      localStorage.removeItem(SESSION_KEY);
+      return null;
+    } catch (e) { return null; }
+  }
 
-      const list = document.createElement("div");
-      list.className = "rl-list";
-      list.setAttribute("role", "list");
+  function exitSession() {
+    localStorage.removeItem(SESSION_KEY);
+  }
 
-      items.forEach((entry, idx) => {
-        const bm = entry.bookmark;
-        const li = document.createElement("div");
-        li.className = "rl-item";
-        li.setAttribute("role", "listitem");
-        li.setAttribute("draggable", "true");
-        li.dataset.index = idx;
-        li.dataset.id = entry.id;
+  /* ────────────────────────────────────────────────────────────────
+     RENDER READING LIST — Beautiful UI
+  ──────────────────────────────────────────────────────────────── */
 
-        const title = _escapeHtml(bm ? bm.title : "（已删除）");
-        const url = bm ? bm.url : "";
-        const favicon = bm && bm.favicon
-          ? `<img src="${_escapeHtml(bm.favicon)}" alt="" class="rl-favicon" style="width:18px;height:18px;border-radius:3px;vertical-align:middle;margin-right:8px;">`
-          : `<span class="rl-favicon" style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:3px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;vertical-align:middle;margin-right:8px;">${_escapeHtml((bm ? bm.title : "?")[0] || "?")}</span>`;
+  function renderReadingList(container, DB, opts) {
+    opts = opts || {};
+    var items = getReadingList(DB);
+    container.innerHTML = "";
 
-        li.innerHTML = `
-          <span class="rl-handle" title="拖拽排序" style="cursor:grab;user-select:none;padding:0 6px;color:var(--text-muted);font-size:16px;">⋮⋮</span>
-          ${favicon}
-          <span class="rl-item-body" style="flex:1;min-width:0;">
-            <span class="rl-item-title" style="display:block;font-size:13.5px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</span>
-            ${url ? `<span class="rl-item-url" style="display:block;font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;">${_escapeHtml(_truncate(url, 64))}</span>` : ""}
-          </span>
-          <span class="rl-item-idx" style="font-size:11px;color:var(--text-muted);padding:0 6px;">${idx + 1}/${items.length}</span>
-          <button class="rl-btn-remove" data-id="${entry.id}" title="移除" style="background:none;border:none;cursor:pointer;color:var(--text-muted);padding:4px 6px;border-radius:4px;font-size:15px;line-height:1;transition:color .15s,background .15s;">✕</button>
-        `;
-
-        /* drag-and-drop handlers */
-        li.addEventListener("dragstart", e => {
-          e.dataTransfer.effectAllowed = "move";
-          e.dataTransfer.setData("text/plain", idx);
-          li.style.opacity = "0.45";
-        });
-        li.addEventListener("dragend", () => {
-          li.style.opacity = "";
-          list.querySelectorAll(".rl-item").forEach(el => el.style.borderTop = "");
-        });
-        li.addEventListener("dragover", e => {
-          e.preventDefault();
-          e.dataTransfer.dropEffect = "move";
-          li.style.borderTop = "2px solid var(--accent)";
-        });
-        li.addEventListener("dragleave", () => {
-          li.style.borderTop = "";
-        });
-        li.addEventListener("drop", e => {
-          e.preventDefault();
-          li.style.borderTop = "";
-          const from = parseInt(e.dataTransfer.getData("text/plain"), 10);
-          if (!isNaN(from) && from !== idx) {
-            this.reorderReadingList(from, idx);
-            if (opts.onReorder) opts.onReorder();
-            else this.renderReadingList(container, DB, opts);
-          }
-        });
-
-        /* remove button */
-        li.querySelector(".rl-btn-remove").addEventListener("click", ev => {
-          ev.stopPropagation();
-          this.removeFromReadingList(entry.id);
-          if (opts.onRemove) opts.onRemove(entry.id);
-          else this.renderReadingList(container, DB, opts);
-        });
-
-        list.appendChild(li);
-      });
-
-      container.appendChild(list);
-    },
-
-    /* ──────────── UI: Timeline ──────────── */
-
-    /**
-     * Render bookmarks grouped by createdAt into a timeline.
-     * @param {HTMLElement} container
-     * @param {"month"|"day"} [mode="month"]
-     * @param {object} [DB]
-     */
-    renderTimeline(container, mode, DB) {
-      mode = mode || "month";
-      const bookmarks = (DB && DB.bookmarks) ? Object.entries(DB.bookmarks) : [];
-      container.innerHTML = "";
-
-      /* group by key */
-      const groups = new Map();
-      for (const [id, bm] of bookmarks) {
-        if (bm.archived) continue;
-        const ts = bm.createdAt || bm.addedAt || Date.now();
-        const fd = _formatDate(ts);
-        const key = mode === "month" ? `${fd.y}-${fd.m}` : fd.full;
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push({ id, bookmark: bm, ts });
-      }
-
-      /* sort keys descending */
-      const sortedKeys = [...groups.keys()].sort((a, b) => b.localeCompare(a));
-
-      if (sortedKeys.length === 0) {
-        container.innerHTML =
-          `<div class="rl-empty" style="text-align:center;padding:48px 20px;color:var(--text-muted);">
-            <div style="font-size:40px;margin-bottom:12px;opacity:.45;">📅</div>
-            <div style="font-size:14px;">暂无书签数据</div>
-          </div>`;
-        return;
-      }
-
-      const timeline = document.createElement("div");
-      timeline.className = "rl-timeline";
-      timeline.setAttribute("data-mode", mode);
-
-      for (const key of sortedKeys) {
-        const items = groups.get(key).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-
-        const section = document.createElement("div");
-        section.className = "rl-month";
-
-        const header = document.createElement("div");
-        header.className = "rl-month-header";
-
-        let label;
-        if (mode === "month") {
-          const [yy, mm] = key.split("-");
-          label = `${yy} 年 ${parseInt(mm, 10)} 月`;
-        } else {
-          label = key;
-        }
-
-        header.innerHTML = `
-          <span class="rl-month-dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent);margin-right:10px;box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);"></span>
-          <span class="rl-month-label" style="font-size:14px;font-weight:600;color:var(--text);">${_escapeHtml(label)}</span>
-          <span class="rl-month-count" style="margin-left:auto;font-size:11px;color:var(--text-muted);background:var(--panel-2);padding:2px 9px;border-radius:20px;">${items.length} 条</span>
-          <span class="rl-month-line" style="display:block;height:1px;background:var(--line);margin-top:10px;"></span>
-        `;
-        section.appendChild(header);
-
-        for (const entry of items) {
-          const bm = entry.bookmark;
-          const row = document.createElement("div");
-          row.className = "rl-day";
-
-          const timeStr = entry.ts
-            ? new Date(entry.ts).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })
-            : "";
-
-          const tagsHtml = (bm.tags || [])
-            .slice(0, 3)
-            .map(t => `<span style="display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:20px;background:color-mix(in srgb, var(--accent) 12%, transparent);color:var(--accent);margin-right:4px;">${_escapeHtml(t)}</span>`)
-            .join("");
-
-          const favicon = bm.favicon
-            ? `<img src="${_escapeHtml(bm.favicon)}" alt="" style="width:16px;height:16px;border-radius:3px;margin-right:8px;flex-shrink:0;">`
-            : `<span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:3px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;margin-right:8px;flex-shrink:0;">${_escapeHtml((bm.title || "?")[0])}</span>`;
-
-          row.innerHTML = `
-            ${favicon}
-            <div style="flex:1;min-width:0;">
-              <a href="${_escapeHtml(bm.url || "#")}" target="_blank" rel="noopener" style="font-size:13px;color:var(--text);text-decoration:none;font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:none;">${_escapeHtml(bm.title || bm.url || "未命名")}</a>
-              ${(bm.notes || tagsHtml)
-                ? `<div style="margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    ${bm.notes ? `<span style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;">${_escapeHtml(_truncate(bm.notes, 60))}</span>` : ""}
-                    ${tagsHtml}
-                  </div>`
-                : ""}
-            </div>
-            ${timeStr ? `<span style="font-size:11px;color:var(--text-muted);white-space:nowrap;margin-left:8px;">${timeStr}</span>` : ""}
-          `;
-
-          /* hover effect */
-          row.addEventListener("mouseenter", () => {
-            row.style.background = "var(--panel-2)";
-            row.style.transform = "translateX(3px)";
-          });
-          row.addEventListener("mouseleave", () => {
-            row.style.background = "";
-            row.style.transform = "";
-          });
-
-          section.appendChild(row);
-        }
-
-        timeline.appendChild(section);
-      }
-
-      container.appendChild(timeline);
-    },
-
-    /* ──────────── Sequential Reading ──────────── */
-
-    /**
-     * Begin a sequential reading session from the current queue.
-     * @param {object} [DB]
-     * @returns {{total:number}} session info
-     */
-    startReadingSession(DB) {
-      const items = this.getReadingList(DB);
-      _sessionQueue = items.filter(it => it.bookmark !== null);
-      _sessionIndex = _sessionQueue.length > 0 ? 0 : -1;
-      return { total: _sessionQueue.length };
-    },
-
-    /**
-     * Get the next bookmark in the sequential session.
-     * @returns {{id:string, bookmark:object}|null}
-     */
-    getNextBookmark() {
-      if (_sessionIndex < 0 || _sessionQueue.length === 0) return null;
-      if (_sessionIndex < _sessionQueue.length - 1) {
-        _sessionIndex++;
-      }
-      return _sessionQueue[_sessionIndex] || null;
-    },
-
-    /**
-     * Get the previous bookmark in the sequential session.
-     * @returns {{id:string, bookmark:object}|null}
-     */
-    getPrevBookmark() {
-      if (_sessionIndex <= 0 || _sessionQueue.length === 0) return null;
-      _sessionIndex--;
-      return _sessionQueue[_sessionIndex] || null;
-    },
-
-    /**
-     * Get current session index and total.
-     * @returns {{index:number, total:number}}
-     */
-    getSessionPosition() {
-      return { index: _sessionIndex, total: _sessionQueue.length };
-    },
-
-    /**
-     * Exit the reading session.
-     */
-    endReadingSession() {
-      _sessionQueue = [];
-      _sessionIndex = -1;
-    },
-
-    /* ──────────── Reading Mode UI Shell ──────────── */
-
-    /**
-     * Render a reading-mode navigation bar into a container.
-     * Call after startReadingSession. Provide callbacks.
-     * @param {HTMLElement} container
-     * @param {object} [opts] { onPrev, onNext, onExit }
-     */
-    renderReadingMode(container, opts) {
-      opts = opts || {};
-      const pos = this.getSessionPosition();
-      container.innerHTML = "";
-
-      const bar = document.createElement("div");
-      bar.className = "rl-reading-mode";
-
-      bar.innerHTML = `
-        <div style="display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto;padding:14px 20px;">
-          <button id="rl-rm-exit" title="退出阅读模式" style="background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 14px;cursor:pointer;font-size:12.5px;color:var(--text);transition:background .15s;">✕ 退出</button>
-          <button id="rl-rm-prev" title="上一篇 (←)" style="background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 14px;cursor:pointer;font-size:12.5px;color:var(--text);transition:background .15s;">‹ 上一篇</button>
-          <div style="flex:1;text-align:center;font-size:12.5px;color:var(--text-muted);">
-            <span id="rl-rm-counter">${pos.index + 1}</span> / ${pos.total}
-          </div>
-          <button id="rl-rm-next" title="下一篇 (→)" style="background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 14px;cursor:pointer;font-size:12.5px;color:var(--text);transition:background .15s;">下一篇 ›</button>
+    if (!items.length) {
+      container.innerHTML = `<div class="rl-empty">
+        <div class="rl-empty-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M4 4v12"/><path d="M8 8h8"/><path d="M8 12h6"/></svg>
         </div>
-      `;
+        <div class="rl-empty-title">阅读清单为空</div>
+        <div class="rl-empty-hint">在书签上点击右键 →「加入稍后读」，或使用命令面板 >read 添加</div>
+      </div>`;
+      return;
+    }
 
-      bar.querySelector("#rl-rm-exit").addEventListener("click", () => {
-        this.endReadingSession();
-        if (opts.onExit) opts.onExit();
-      });
-      bar.querySelector("#rl-rm-prev").addEventListener("click", () => {
-        const item = this.getPrevBookmark();
-        if (opts.onPrev) opts.onPrev(item);
-        this._updateReadingCounter(bar);
-      });
-      bar.querySelector("#rl-rm-next").addEventListener("click", () => {
-        const item = this.getNextBookmark();
-        if (opts.onNext) opts.onNext(item);
-        this._updateReadingCounter(bar);
+    // Stats header
+    var stats = document.createElement("div");
+    stats.className = "rl-stats";
+    var completedCount = items.filter(function (i) { return i.bookmark.read; }).length;
+    stats.innerHTML = `<div class="rl-stat"><span class="rl-stat-num">` + items.length + `</span><span class="rl-stat-label">待读</span></div>
+      <div class="rl-stat"><span class="rl-stat-num">` + completedCount + `</span><span class="rl-stat-label">已读</span></div>
+      <div class="rl-stat"><span class="rl-stat-num">` + Math.round(completedCount / items.length * 100) + `%</span><span class="rl-stat-label">进度</span></div>`;
+    container.appendChild(stats);
+
+    // List
+    var list = document.createElement("div");
+    list.className = "rl-list";
+
+    items.forEach(function (entry, idx) {
+      var bm = entry.bookmark;
+      var li = document.createElement("div");
+      li.className = "rl-item" + (bm.read ? " read" : "");
+      li.draggable = true;
+      li.dataset.index = idx;
+      li.dataset.id = entry.id;
+
+      var favicon = _getFaviconUrl(bm.url);
+      var host = "";
+      try { host = new URL(bm.url).hostname.replace("www.", ""); } catch (e) {}
+
+      li.innerHTML =
+        `<div class="rl-handle" title="拖拽排序">
+          <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="8" r="1.5"/><circle cx="9" cy="8" r="1.5"/><circle cx="3" cy="13" r="1.5"/><circle cx="9" cy="13" r="1.5"/></svg>
+        </div>
+        <img class="rl-favicon" src="` + favicon + `" alt="" onerror="this.style.display='none'">
+        <div class="rl-body">
+          <div class="rl-title">` + _escapeHtml(bm.title) + `</div>
+          <div class="rl-meta">
+            <span class="rl-host">` + _escapeHtml(host) + `</span>
+            ` + (bm.tags && bm.tags.length ? `<span class="rl-tags">` + bm.tags.slice(0, 3).map(function (t) { return `<span class="rl-tag-mini">` + _escapeHtml(t) + `</span>`; }).join("") + `</span>` : "") + `
+          </div>
+        </div>
+        <div class="rl-actions">
+          <button class="btn sm ghost rl-open" data-id="` + entry.id + `" title="阅读">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button class="btn sm ghost rl-remove" data-id="` + entry.id + `" title="移除">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>`;
+
+      // Click to open reader
+      li.addEventListener("click", function (e) {
+        if (e.target.closest(".rl-actions")) return;
+        if (opts.onOpen) opts.onOpen(entry.id);
       });
 
-      container.appendChild(bar);
-    },
+      // Drag and drop
+      li.addEventListener("dragstart", function (e) {
+        e.dataTransfer.setData("text/plain", idx);
+        li.classList.add("dragging");
+      });
+      li.addEventListener("dragend", function () { li.classList.remove("dragging"); });
+      li.addEventListener("dragover", function (e) { e.preventDefault(); li.classList.add("drag-over"); });
+      li.addEventListener("dragleave", function () { li.classList.remove("drag-over"); });
+      li.addEventListener("drop", function (e) {
+        e.preventDefault();
+        li.classList.remove("drag-over");
+        var fromIdx = +e.dataTransfer.getData("text/plain");
+        if (fromIdx === idx) return;
+        var queue = _loadQueue();
+        var moved = queue.splice(fromIdx, 1)[0];
+        queue.splice(idx, 0, moved);
+        _saveQueue(queue);
+        renderReadingList(container, DB, opts);
+      });
 
-    _updateReadingCounter(bar) {
-      const pos = this.getSessionPosition();
-      const el = bar && bar.querySelector("#rl-rm-counter");
-      if (el) el.textContent = pos.index + 1;
-    },
-  };
+      list.appendChild(li);
+    });
+
+    container.appendChild(list);
+
+    // Wire action buttons
+    container.querySelectorAll(".rl-open").forEach(function (btn) {
+      btn.onclick = function (e) {
+        e.stopPropagation();
+        if (opts.onOpen) opts.onOpen(btn.dataset.id);
+      };
+    });
+    container.querySelectorAll(".rl-remove").forEach(function (btn) {
+      btn.onclick = function (e) {
+        e.stopPropagation();
+        removeFromReadingList(btn.dataset.id);
+        renderReadingList(container, DB, opts);
+        if (global.touch) global.touch();
+      };
+    });
+  }
 
   /* ────────────────────────────────────────────────────────────────
-     Expose
+     RENDER TIMELINE — Beautiful UI
   ──────────────────────────────────────────────────────────────── */
-  global.ReadingList = ReadingList;
+
+  function renderTimeline(container, mode, DB) {
+    container.innerHTML = "";
+    var bookmarks = Object.values(DB.bookmarks).filter(function (b) { return !b.archived; });
+
+    if (!bookmarks.length) {
+      container.innerHTML = `<div class="tl-empty">
+        <div class="tl-empty-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+        </div>
+        <div class="tl-empty-title">暂无书签</div>
+        <div class="tl-empty-hint">添加书签后按添加时间分组展示</div>
+      </div>`;
+      return;
+    }
+
+    // Sort by date descending
+    bookmarks.sort(function (a, b) { return (b.createdAt || b.addDate || 0) - (a.createdAt || a.addDate || 0); });
+
+    // Group by month
+    var groups = {};
+    bookmarks.forEach(function (bm) {
+      var ts = bm.createdAt || bm.addDate || Date.now();
+      var key = mode === "day" ? _formatDate(ts) : _formatMonth(ts);
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(bm);
+    });
+
+    var timeline = document.createElement("div");
+    timeline.className = "tl-timeline";
+
+    var keys = Object.keys(groups).sort().reverse();
+    keys.forEach(function (key) {
+      var section = document.createElement("div");
+      section.className = "tl-section";
+
+      var header = document.createElement("div");
+      header.className = "tl-section-header";
+      header.innerHTML = `<span class="tl-section-dot"></span><span class="tl-section-title">` + _escapeHtml(key) + `</span><span class="tl-section-count">` + groups[key].length + ` 个书签</span>`;
+      section.appendChild(header);
+
+      var items = document.createElement("div");
+      items.className = "tl-items";
+
+      groups[key].forEach(function (bm) {
+        var row = document.createElement("div");
+        row.className = "tl-item";
+
+        var host = "";
+        try { host = new URL(bm.url).hostname.replace("www.", ""); } catch (e) {}
+        var time = new Date(bm.createdAt || bm.addDate || Date.now());
+        var timeStr = time.getHours().toString().padStart(2, "0") + ":" + time.getMinutes().toString().padStart(2, "0");
+
+        row.innerHTML =
+          `<span class="tl-time">` + timeStr + `</span>
+          <span class="tl-dot"></span>
+          <div class="tl-body">
+            <div class="tl-title">` + _escapeHtml(bm.title) + `</div>
+            <div class="tl-meta">` + _escapeHtml(host) + `</div>
+          </div>`;
+
+        row.addEventListener("click", function () {
+          if (global.openBookmark) global.openBookmark(bm.id);
+        });
+
+        items.appendChild(row);
+      });
+
+      section.appendChild(items);
+      timeline.appendChild(section);
+    });
+
+    container.appendChild(timeline);
+  }
+
+  /* ────────────────────────────────────────────────────────────────
+     EXPORTS
+  ──────────────────────────────────────────────────────────────── */
+
+  global.ReadingList = {
+    addToReadingList: addToReadingList,
+    removeFromReadingList: removeFromReadingList,
+    clearReadingList: clearReadingList,
+    getReadingList: getReadingList,
+    getReadingListCount: getReadingListCount,
+    startReadingSession: startReadingSession,
+    advanceSession: advanceSession,
+    exitSession: exitSession,
+    renderReadingList: renderReadingList,
+    renderTimeline: renderTimeline,
+  };
 
 })(window);

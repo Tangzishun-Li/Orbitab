@@ -6,11 +6,50 @@ const basePath = 'D:\\Codespace\\orbitab';
 // Read original HTML
 let html = fs.readFileSync(path.join(basePath, 'star-reader.html'), 'utf8');
 
+// STRIP previous module injections (idempotent build)
+// Remove everything between the first MODULE: comment and the last </body>
+const moduleMarker = '/* ===== MODULE:';
+if (html.includes(moduleMarker)) {
+  // Strip injected CSS (between </style></head> and the original </style> close)
+  // Find and remove injected <script> blocks with MODULE comments
+  const scriptStart = html.indexOf('<script>\n\n/* ===== MODULE:');
+  const lastBodyIdx = html.lastIndexOf('</body>');
+  if (scriptStart !== -1 && lastBodyIdx !== -1 && scriptStart < lastBodyIdx) {
+    html = html.slice(0, scriptStart) + html.slice(lastBodyIdx);
+    console.log('Stripped previous JS module injections');
+  }
+
+  // Strip injected HTML views (extensions-html content)
+  // The views are injected before </body> - find unique view markers
+  const viewMarker = '<!-- ================= Reader View ================= -->';
+  const viewIdx = html.indexOf(viewMarker);
+  if (viewIdx !== -1) {
+    // Find the start of injected views (search backwards for a script tag end or body content)
+    const lastCloseScript = html.lastIndexOf('</script>', viewIdx);
+    const injectStart = lastCloseScript !== -1 ? lastCloseScript + 9 : viewIdx;
+    html = html.slice(0, injectStart) + html.slice(html.lastIndexOf('</body>'));
+    console.log('Stripped previous HTML view injections');
+  }
+
+  // Strip injected CSS (extensions.css content - between original </style> and </head>)
+  // The CSS is injected before </style></head>, so we need to find the original CSS end
+  const extCssMarker = '/* ============ BLOCK 10:';
+  if (html.includes(extCssMarker)) {
+    const cssIdx = html.indexOf(extCssMarker);
+    // Find the start of extensions.css injection (go back to find the original </style>)
+    const styleCloseIdx = html.lastIndexOf('</style>', cssIdx);
+    if (styleCloseIdx !== -1) {
+      html = html.slice(0, styleCloseIdx + 8) + html.slice(html.indexOf('</head>'));
+      console.log('Stripped previous CSS injection');
+    }
+  }
+}
+
 // 1. Inject CSS before </style></head>
 const css = fs.readFileSync(path.join(basePath, 'modules', 'extensions.css'), 'utf8');
 const styleHeadIdx = html.indexOf('</style></head>');
 if (styleHeadIdx === -1) { console.error('ERROR: </style></head> not found'); process.exit(1); }
-html = html.slice(0, styleHeadIdx) + css + html.slice(styleHeadIdx);
+html = html.slice(0, styleHeadIdx) + '\n' + css + '\n' + html.slice(styleHeadIdx);
 console.log(`CSS injected at ${styleHeadIdx}`);
 
 // 2. Inject HTML views before the LAST </body>
