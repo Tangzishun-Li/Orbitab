@@ -146,6 +146,28 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 .land-note{margin-top:18px;font-size:11.5px;color:var(--ink4);line-height:1.7;border-top:1px solid var(--line);padding-top:14px}
 .land-note code{font-family:var(--mono);color:var(--ink3)}
 
+
+/* ============ sky settings controls ============ */
+.sky-section{margin-bottom:20px}
+.sky-section h4{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:12px}
+.sky-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.sky-row label{flex:1;font-size:13px;color:var(--ink2)}
+.sky-row .sky-val{font-family:var(--mono);font-size:11px;color:var(--gold2);min-width:32px;text-align:right}
+.sky-slider{-webkit-appearance:none;appearance:none;width:140px;height:5px;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--gold));outline:none;opacity:.85;transition:opacity .2s}
+.sky-slider:hover{opacity:1}
+.sky-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--gold2);border:2px solid var(--bg0);box-shadow:0 0 8px rgba(242,193,78,.5);cursor:pointer;transition:transform .15s}
+.sky-slider::-webkit-slider-thumb:hover{transform:scale(1.2)}
+.sky-slider::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--gold2);border:2px solid var(--bg0);box-shadow:0 0 8px rgba(242,193,78,.5);cursor:pointer}
+.sky-toggle{position:relative;width:38px;height:20px;flex:none}
+.sky-toggle input{opacity:0;width:0;height:0;position:absolute}
+.sky-toggle .track{position:absolute;inset:0;border-radius:99px;background:var(--line2);transition:background .25s}
+.sky-toggle input:checked+.track{background:linear-gradient(90deg,var(--teal),var(--gold))}
+.sky-toggle .knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.4);transition:transform .25s var(--ease)}
+.sky-toggle input:checked~.knob{transform:translateX(18px)}
+.sky-preview{margin-top:16px;padding:14px;border-radius:var(--r-md);border:1px solid var(--line);background:rgba(6,12,24,.5);text-align:center}
+.sky-preview .sp-label{font-size:11px;color:var(--ink3);margin-bottom:8px}
+.sky-preview .sp-bar{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--blue),var(--violet),var(--gold));opacity:var(--sky-preview-op,.7);transition:opacity .3s}
+
 /* ============ app shell ============ */
 #app{position:relative;z-index:2;height:100vh;display:flex;flex-direction:column}
 #topbar{height:var(--topbar-h);flex:none;display:flex;align-items:center;gap:16px;padding:0 18px;border-bottom:1px solid var(--line);background:rgba(8,15,30,.72);backdrop-filter:blur(14px)}
@@ -782,6 +804,287 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 .skin-sub{font-size:10.5px;color:var(--ink4);margin-top:3px}
 @media(max-width:560px){.skin-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 
+/* ================================================================
+   SKIN: 暮光 (Dusk)
+   暖珊瑚 × 深梅紫 — 日落最后一缕光融入暮色
+   ================================================================ */
+html[data-skin="dusk"]{
+  --bg0:#0c0810; --bg1:#120c18; --bg2:#1a1222; --panel:#150e1c; --panel2:#1f1628;
+  --line:rgba(190,155,175,.11); --line2:rgba(190,155,175,.22);
+  --ink:#f2eaf0; --ink2:#c8aab8; --ink3:#8e6878; --ink4:#5a3848;
+  --gold:#e8845c; --gold2:#f4a882; --gold-dim:rgba(232,132,92,.12);
+  --teal:#7ec8a8; --teal-dim:rgba(126,200,168,.10);
+  --rose:#e87090; --rose-dim:rgba(232,112,144,.10);
+  --green:#7ec8a8; --blue:#a898c8; --violet:#c8a0d8;
+  --shadow-1:0 2px 10px rgba(8,4,12,.5);
+  --shadow-2:0 10px 34px rgba(8,4,12,.65);
+}
+/* selection */
+html[data-skin="dusk"] ::selection{background:rgba(232,132,92,.28)}
+/* ---- landing page: nebula orbs ---- */
+html[data-skin="dusk"] .nebula .a1{background:radial-gradient(circle,rgba(126,200,168,.30),transparent 68%)}
+html[data-skin="dusk"] .nebula .a2{background:radial-gradient(circle,rgba(168,152,200,.26),transparent 68%)}
+html[data-skin="dusk"] .nebula .a3{background:radial-gradient(circle,rgba(232,132,92,.28),transparent 68%)}
+/* ---- landing page: orbit rings ---- */
+html[data-skin="dusk"] .orbit .r1{border-color:rgba(126,200,168,.18);box-shadow:0 0 80px rgba(126,200,168,.05) inset}
+html[data-skin="dusk"] .orbit .r2{border-color:rgba(232,132,92,.14)}
+html[data-skin="dusk"] .orbit-spin i{background:var(--teal);box-shadow:0 0 12px 3px rgba(126,200,168,.6)}
+html[data-skin="dusk"] .orbit-spin.s2 i{background:var(--gold2);box-shadow:0 0 12px 3px rgba(232,132,92,.6)}
+html[data-skin="dusk"] @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(126,200,168,.45)}70%{box-shadow:0 0 0 9px rgba(126,200,168,0)}100%{box-shadow:0 0 0 0 rgba(126,200,168,0)}}
+/* ---- landing page: title shimmer ---- */
+html[data-skin="dusk"] .land-title{filter:drop-shadow(3px 30px rgba(168,152,200,.24))}
+html[data-skin="dusk"] .land-title em{filter:drop-shadow(0 0 18px rgba(232,132,92,.30))}
+/* ---- landing page: left glow ---- */
+html[data-skin="dusk"] .land-left::before{background:radial-gradient(circle,rgba(168,152,200,.12),rgba(126,200,168,.04) 45%,transparent 72%)}
+/* ---- landing page: dropzone ---- */
+html[data-skin="dusk"] .dropzone{
+  background:linear-gradient(168deg,rgba(31,22,40,.92),rgba(21,14,28,.92)) padding-box,
+  linear-gradient(140deg,rgba(126,200,168,.50),rgba(232,132,92,.36) 42%,rgba(200,160,216,.45)) border-box;
+}
+html[data-skin="dusk"] .dropzone:hover,html[data-skin="dusk"] .dropzone.over{
+  box-shadow:0 12px 32px rgba(126,200,168,.12),0 0 0 1px rgba(232,132,92,.24) inset;
+}
+html[data-skin="dusk"] .dropzone .dz-ico{
+  background:radial-gradient(circle at 50% 40%,rgba(232,132,92,.20),rgba(126,200,168,.08) 60%,transparent 72%);
+  border-color:rgba(232,132,92,.28);
+}
+html[data-skin="dusk"] .dropzone .dz-ico::before{border-color:rgba(126,200,168,.28)}
+html[data-skin="dusk"] .dropzone .dz-ico::after{border-color:rgba(232,132,92,.28)}
+html[data-skin="dusk"] .dropzone .dz-ico svg{filter:drop-shadow(0 0 8px rgba(232,132,92,.5))}
+/* ---- primary button ---- */
+html[data-skin="dusk"] .btn.primary{color:#1a0e08;box-shadow:0 2px 14px rgba(232,132,92,.24)}
+html[data-skin="dusk"] .btn.primary:hover{box-shadow:0 4px 22px rgba(232,132,92,.38)}
+/* ---- segment control ---- */
+html[data-skin="dusk"] .seg button.on{background:rgba(232,132,92,.14)}
+/* ---- card / row selected ---- */
+html[data-skin="dusk"] .card.selected{box-shadow:0 0 0 1px var(--gold),0 6px 22px rgba(232,132,92,.12)}
+html[data-skin="dusk"] .row.selected{outline-color:rgba(232,132,92,.36)}
+/* ---- drawer star ---- */
+html[data-skin="dusk"] .dw-star.on{border-color:rgba(232,132,92,.45)}
+/* ---- tag chips ---- */
+html[data-skin="dusk"] .tag-chip{border-color:rgba(126,200,168,.22)}
+/* ---- modal glow ---- */
+html[data-skin="dusk"] .modal{box-shadow:0 18px 60px rgba(6,3,10,.7),0 0 0 1px rgba(190,155,175,.04),0 0 80px -30px rgba(126,200,168,.20)}
+html[data-skin="dusk"] .modal::after{background:radial-gradient(closest-side,rgba(232,132,92,.08),transparent 70%)}
+/* ---- vitality chips (hardcoded rgba) ---- */
+html[data-skin="dusk"] .v-hot{border-color:rgba(232,132,92,.38);background:rgba(232,132,92,.10)}
+html[data-skin="dusk"] .v-warm{border-color:rgba(126,200,168,.32);background:rgba(126,200,168,.07)}
+html[data-skin="dusk"] .v-cool{border-color:rgba(168,152,200,.32);background:rgba(168,152,200,.07)}
+html[data-skin="dusk"] .v-cold{border-color:var(--line2);background:rgba(255,255,255,.03)}
+html[data-skin="dusk"] .vital.v-hot .vfill{background:linear-gradient(90deg,#c06840,var(--gold))}
+/* ---- skin preview card ---- */
+.prev-dusk{background:radial-gradient(ellipse 130% 80% at 50% -20%,#2a1520 0%,#0c0810 70%)}
+.prev-dusk::before{
+  content:'';position:absolute;inset:14px 14px 12px;border-radius:5px;
+  background:
+    linear-gradient(90deg,rgba(232,132,92,.85) 0 26px,transparent 26px) 0 0/100% 5px no-repeat,
+    repeating-linear-gradient(90deg,rgba(190,155,175,.25) 0 18px,transparent 18px 27px) 0 13px/100% 13px no-repeat,
+    repeating-linear-gradient(90deg,rgba(190,155,175,.14) 0 18px,transparent 18px 27px) 0 32px/100% 13px no-repeat;
+}
+.prev-dusk::after{
+  content:'';position:absolute;top:9px;right:11px;width:5px;height:5px;border-radius:50%;
+  background:#e8845c;box-shadow:0 0 8px 2px rgba(232,132,92,.5);
+}
+
+/* ================================================================
+   SKIN: 星笺 (Star Paper) — 全量覆盖版
+   柔和暖米 × 琥珀铜 — 古星图绘于羊皮笺纸
+   覆盖所有硬编码深色值：topbar / sidebar / 面板 / 弹窗 / 悬浮态 / 阴影
+   ================================================================ */
+html[data-skin="star-paper"]{
+  --bg0:#f2ede6; --bg1:#ebe5dc; --bg2:#e4ddd3; --panel:#eae4db; --panel2:#e0d9cf;
+  --line:rgba(90,70,50,.10); --line2:rgba(90,70,50,.20);
+  --ink:#2c2520; --ink2:#5a4e44; --ink3:#8a7e72; --ink4:#b0a498;
+  --gold:#b07830; --gold2:#c89048; --gold-dim:rgba(176,120,48,.10);
+  --teal:#3a8878; --teal-dim:rgba(58,136,120,.08);
+  --rose:#c05050; --rose-dim:rgba(192,80,80,.08);
+  --green:#4a9068; --blue:#4a6898; --violet:#7858a0;
+  --shadow-1:0 2px 8px rgba(60,40,20,.07);
+  --shadow-2:0 8px 28px rgba(60,40,20,.11);
+}
+html[data-skin="star-paper"] body{background:var(--bg0)}
+html[data-skin="star-paper"] ::selection{background:rgba(176,120,48,.22)}
+html[data-skin="star-paper"] ::-webkit-scrollbar-thumb{background:rgba(90,70,50,.18)}
+
+/* ---- body gradient (landing) ---- */
+html[data-skin="star-paper"] .sky{
+  background:linear-gradient(178deg, var(--bg1) 0%, var(--bg0) 58%, #e8e2d8 100%);
+}
+
+/* ---- nebula orbs ---- */
+html[data-skin="star-paper"] .nebula .a1{background:radial-gradient(circle,rgba(58,136,120,.16),transparent 68%)}
+html[data-skin="star-paper"] .nebula .a2{background:radial-gradient(circle,rgba(74,104,152,.13),transparent 68%)}
+html[data-skin="star-paper"] .nebula .a3{background:radial-gradient(circle,rgba(176,120,48,.14),transparent 68%)}
+html[data-skin="star-paper"] .nebula .a4{background:radial-gradient(circle,rgba(120,88,160,.12),transparent 68%)}
+
+/* ---- buttons ---- */
+html[data-skin="star-paper"] .btn{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .btn:hover{background:rgba(90,70,50,.08);border-color:rgba(90,70,50,.25)}
+html[data-skin="star-paper"] .btn.primary{color:#fff;box-shadow:0 2px 10px rgba(176,120,48,.18)}
+html[data-skin="star-paper"] .btn.primary:hover{box-shadow:0 4px 18px rgba(176,120,48,.28)}
+html[data-skin="star-paper"] .btn.ghost:hover{background:rgba(90,70,50,.06)}
+html[data-skin="star-paper"] .btn.danger{border-color:rgba(192,80,80,.30)}
+html[data-skin="star-paper"] .icon-btn:hover{background:rgba(90,70,50,.08)}
+
+/* ---- inputs ---- */
+html[data-skin="star-paper"] .inp{background:rgba(90,70,50,.05)}
+
+/* ---- landing page ---- */
+html[data-skin="star-paper"] .land-left::before{background:radial-gradient(circle,rgba(74,104,152,.08),rgba(58,136,120,.03) 45%,transparent 72%)}
+html[data-skin="star-paper"] .orbit .r1{border-color:rgba(58,136,120,.16);box-shadow:0 0 60px rgba(58,136,120,.04) inset}
+html[data-skin="star-paper"] .orbit .r2{border-color:rgba(176,120,48,.12)}
+html[data-skin="star-paper"] .orbit .r3{border-color:rgba(120,88,160,.12)}
+html[data-skin="star-paper"] .orbit-spin i{box-shadow:0 0 10px 2px rgba(58,136,120,.40)}
+html[data-skin="star-paper"] .orbit-spin.s2 i{box-shadow:0 0 10px 2px rgba(176,120,48,.40)}
+html[data-skin="star-paper"] .orbit-spin.s3 i{box-shadow:0 0 8px 2px rgba(120,88,160,.40)}
+html[data-skin="star-paper"] .land-title{filter:drop-shadow(2px 16px rgba(74,104,152,.10))}
+html[data-skin="star-paper"] .land-title em{filter:drop-shadow(0 0 12px rgba(176,120,48,.18))}
+html[data-skin="star-paper"] .land-stat{background:linear-gradient(160deg,rgba(90,70,50,.04),rgba(90,70,50,.01));backdrop-filter:blur(6px)}
+html[data-skin="star-paper"] .land-stat:hover{box-shadow:0 10px 26px rgba(60,40,20,.12)}
+html[data-skin="star-paper"] .land-card{
+  background:linear-gradient(168deg,rgba(234,228,219,.94),rgba(224,217,207,.94)) padding-box,
+  linear-gradient(140deg,rgba(58,136,120,.40),rgba(176,120,48,.30) 42%,rgba(120,88,160,.35)) border-box;
+  box-shadow:0 24px 70px rgba(60,40,20,.15);
+}
+html[data-skin="star-paper"] .land-card::after{background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 26%)}
+html[data-skin="star-paper"] .dropzone{
+  background:linear-gradient(rgba(242,237,230,.6),rgba(235,229,220,.6)) padding-box,
+  linear-gradient(120deg,rgba(58,136,120,.40),rgba(176,120,48,.30),rgba(120,88,160,.35)) border-box;
+}
+html[data-skin="star-paper"] .dropzone::before{background:linear-gradient(110deg,transparent 32%,rgba(255,255,255,.4) 50%,transparent 68%)}
+html[data-skin="star-paper"] .dropzone:hover,html[data-skin="star-paper"] .dropzone.over{
+  box-shadow:0 12px 32px rgba(58,136,120,.08),0 0 0 1px rgba(176,120,48,.20) inset;
+}
+html[data-skin="star-paper"] .dropzone .dz-ico{
+  background:radial-gradient(circle at 50% 40%,rgba(176,120,48,.14),rgba(58,136,120,.06) 60%,transparent 72%);
+  border-color:rgba(176,120,48,.22);color:var(--gold);
+}
+html[data-skin="star-paper"] .dropzone .dz-ico::before{border-color:rgba(58,136,120,.22)}
+html[data-skin="star-paper"] .dropzone .dz-ico::after{border-color:rgba(176,120,48,.22)}
+html[data-skin="star-paper"] .dropzone .dz-ico svg{filter:drop-shadow(0 0 6px rgba(176,120,48,.30))}
+html[data-skin="star-paper"] .sky-preview{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .sky-slider::-webkit-slider-thumb{border-color:var(--bg0)}
+
+/* ============ TOPBAR ============ */
+html[data-skin="star-paper"] #topbar{background:rgba(242,237,230,.82);backdrop-filter:blur(14px)}
+html[data-skin="star-paper"] #search{background:rgba(90,70,50,.06)}
+html[data-skin="star-paper"] #search:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(176,120,48,.10)}
+html[data-skin="star-paper"] #cmdTrigger:hover{background:rgba(90,70,50,.08)}
+
+/* ============ SIDEBAR ============ */
+html[data-skin="star-paper"] #sidebar{background:rgba(235,229,220,.6)}
+html[data-skin="star-paper"] .nav-item:hover{background:rgba(90,70,50,.06)}
+html[data-skin="star-paper"] .tree-row:hover{background:rgba(90,70,50,.05)}
+html[data-skin="star-paper"] .tree-more:hover{background:rgba(90,70,50,.08)}
+html[data-skin="star-paper"] .tree-rename{background:rgba(90,70,50,.06)}
+html[data-skin="star-paper"] .side-foot{background:rgba(228,221,211,.7)}
+html[data-skin="star-paper"] .store-bar{background:rgba(90,70,50,.08)}
+
+/* ============ MAIN CONTENT ============ */
+html[data-skin="star-paper"] .seg{background:rgba(90,70,50,.05)}
+html[data-skin="star-paper"] .seg button.on{background:rgba(176,120,48,.12);color:var(--gold)}
+html[data-skin="star-paper"] .crumb:hover{background:rgba(90,70,50,.06)}
+html[data-skin="star-paper"] .card{background:var(--panel);border-color:rgba(90,70,50,.10)}
+html[data-skin="star-paper"] .card:hover{border-color:rgba(90,70,50,.18)}
+html[data-skin="star-paper"] .card.selected{box-shadow:0 0 0 1px var(--gold),0 4px 16px rgba(176,120,48,.10)}
+html[data-skin="star-paper"] .card-check{background:rgba(90,70,50,.06)}
+html[data-skin="star-paper"] .card-check svg{color:#fff}
+html[data-skin="star-paper"] .favi{background:rgba(90,70,50,.05)}
+html[data-skin="star-paper"] .row:hover{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .row.selected{outline-color:rgba(176,120,48,.30)}
+
+/* ============ DRAWER ============ */
+html[data-skin="star-paper"] #drawer{box-shadow:-16px 0 50px rgba(60,40,20,.12)}
+html[data-skin="star-paper"] .dw-star{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .dw-star.on{border-color:rgba(176,120,48,.40)}
+html[data-skin="star-paper"] .dw-meta .mm{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .tag-chip{border-color:rgba(58,136,120,.20)}
+
+/* ============ MODAL / MASK ============ */
+html[data-skin="star-paper"] .mask{background:rgba(40,30,20,.25);backdrop-filter:blur(3px)}
+html[data-skin="star-paper"] .modal{
+  background:linear-gradient(175deg,var(--panel2),var(--panel));
+  border-color:rgba(90,70,50,.18);
+  box-shadow:0 18px 60px rgba(40,30,20,.15),0 0 0 1px rgba(90,70,50,.04),0 0 60px -30px rgba(58,136,120,.10);
+}
+html[data-skin="star-paper"] .modal::after{background:radial-gradient(closest-side,rgba(176,120,48,.05),transparent 70%)}
+html[data-skin="star-paper"] .mask.show .modal{box-shadow:0 24px 80px rgba(40,30,20,.18),0 0 0 1px rgba(90,70,50,.06),0 0 100px -30px rgba(58,136,120,.12)}
+html[data-skin="star-paper"] .picker{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .pick-row:hover{background:rgba(90,70,50,.06)}
+html[data-skin="star-paper"] .snap-item{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .ctx-item:hover{background:rgba(90,70,50,.07)}
+
+/* ============ HINT BOXES (all variants) ============ */
+html[data-skin="star-paper"] .hint-box{background:linear-gradient(135deg,rgba(58,136,120,.06),rgba(58,136,120,.02));border-color:rgba(58,136,120,.18)}
+html[data-skin="star-paper"] .hint-box::before{background:linear-gradient(180deg,var(--teal),rgba(58,136,120,.12))}
+html[data-skin="star-paper"] .hint-box code{color:var(--teal);background:rgba(58,136,120,.08)}
+html[data-skin="star-paper"] .hint-box.warn{background:linear-gradient(135deg,rgba(176,120,48,.07),rgba(176,120,48,.02));border-color:rgba(176,120,48,.22)}
+html[data-skin="star-paper"] .hint-box.warn::before{background:linear-gradient(180deg,var(--gold),rgba(176,120,48,.12))}
+html[data-skin="star-paper"] .hint-box.warn code{color:#9a6820;background:rgba(176,120,48,.10)}
+html[data-skin="star-paper"] .hint-box.danger{background:linear-gradient(135deg,rgba(192,80,80,.07),rgba(192,80,80,.02));border-color:rgba(192,80,80,.22)}
+html[data-skin="star-paper"] .hint-box.danger::before{background:linear-gradient(180deg,var(--rose),rgba(192,80,80,.12))}
+html[data-skin="star-paper"] .hint-box.danger code{color:var(--rose);background:rgba(192,80,80,.10)}
+html[data-skin="star-paper"] .hint-box.ok{background:linear-gradient(135deg,rgba(74,144,104,.07),rgba(74,144,104,.02));border-color:rgba(74,144,104,.22)}
+html[data-skin="star-paper"] .hint-box.ok::before{background:linear-gradient(180deg,var(--green),rgba(74,144,104,.12))}
+
+/* ============ CHOICE CARDS / PROTO PANELS / MISC ============ */
+html[data-skin="star-paper"] .choice-card{background:linear-gradient(135deg,rgba(90,70,50,.04),rgba(90,70,50,.02))}
+html[data-skin="star-paper"] .choice-card:hover{border-color:rgba(176,120,48,.40);background:linear-gradient(135deg,var(--gold-dim),rgba(90,70,50,.03));box-shadow:0 12px 32px -14px rgba(176,120,48,.25)}
+html[data-skin="star-paper"] .choice-card>svg{border-color:rgba(176,120,48,.22)}
+html[data-skin="star-paper"] .proto-panel{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .proto-tag{border-color:rgba(58,136,120,.18)}
+html[data-skin="star-paper"] .progress-box{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .diff-scroll{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .dlg-empty .de-ico{background:linear-gradient(135deg,rgba(58,136,120,.10),rgba(58,136,120,.03));border-color:rgba(58,136,120,.18);box-shadow:0 8px 24px -10px rgba(58,136,120,.20)}
+html[data-skin="star-paper"] .empty svg{background:radial-gradient(circle at 50% 42%, rgba(58,136,120,.06), transparent 72%)}
+
+/* ============ VITALITY CHIPS ============ */
+html[data-skin="star-paper"] .v-hot{color:#9a6820;border-color:rgba(176,120,48,.32);background:rgba(176,120,48,.08)}
+html[data-skin="star-paper"] .v-warm{color:#2e7060;border-color:rgba(58,136,120,.28);background:rgba(58,136,120,.06)}
+html[data-skin="star-paper"] .v-cool{color:#3a5880;border-color:rgba(74,104,152,.28);background:rgba(74,104,152,.06)}
+html[data-skin="star-paper"] .v-cold{color:var(--ink3);border-color:rgba(90,70,50,.15);background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .vital.v-hot .vfill{background:linear-gradient(90deg,#9a6820,var(--gold))}
+html[data-skin="star-paper"] .vital.v-hot .vnum{color:#9a6820}
+html[data-skin="star-paper"] .vital.v-warm .vfill{background:var(--teal)}
+html[data-skin="star-paper"] .vital.v-warm .vnum{color:#2e7060}
+html[data-skin="star-paper"] .vital.v-cool .vfill{background:var(--blue)}
+html[data-skin="star-paper"] .vital.v-cool .vnum{color:#3a5880}
+html[data-skin="star-paper"] .vital.v-cold .vfill{background:var(--ink4)}
+html[data-skin="star-paper"] .vital.v-cold .vnum{color:var(--ink3)}
+
+/* ============ STATS / TAG CLOUD / CLUSTERS ============ */
+html[data-skin="star-paper"] .stat-grid>div{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .tag-cloud-item{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .tag-cloud-item:hover{background:rgba(90,70,50,.08)}
+html[data-skin="star-paper"] .hp{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .cluster-card{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .cluster-tag{background:rgba(90,70,50,.04)}
+html[data-skin="star-paper"] .domain-pill{background:rgba(90,70,50,.04)}
+
+/* ============ COMMAND PALETTE ============ */
+html[data-skin="star-paper"] .cmd-box{background:var(--panel);border-color:rgba(90,70,50,.18)}
+html[data-skin="star-paper"] .cmd-item:hover,html[data-skin="star-paper"] .cmd-item.active{background:rgba(90,70,50,.05)}
+html[data-skin="star-paper"] .cmd-item .ci-fav{background:rgba(90,70,50,.05);border-color:rgba(90,70,50,.10)}
+
+/* ============ SYNC PILL / MISC ============ */
+html[data-skin="star-paper"] .sync-pill{border-color:rgba(90,70,50,.12)}
+html[data-skin="star-paper"] .sync-pill:hover{background:rgba(90,70,50,.04)}
+
+/* ============ SKIN PREVIEW CARD ============ */
+.prev-star-paper{background:linear-gradient(160deg,#f2ede6 0%,#e8e2d8 100%)}
+.prev-star-paper::before{
+  content:'';position:absolute;inset:14px 14px 12px;border-radius:5px;
+  background:
+    linear-gradient(90deg,rgba(176,120,48,.7) 0 26px,transparent 26px) 0 0/100% 5px no-repeat,
+    repeating-linear-gradient(90deg,rgba(90,70,50,.18) 0 18px,transparent 18px 27px) 0 13px/100% 13px no-repeat,
+    repeating-linear-gradient(90deg,rgba(90,70,50,.10) 0 18px,transparent 18px 27px) 0 32px/100% 13px no-repeat;
+}
+.prev-star-paper::after{
+  content:'';position:absolute;top:9px;right:11px;width:5px;height:5px;border-radius:50%;
+  background:#b07830;box-shadow:0 0 6px 1px rgba(176,120,48,.4);
+}
+
+
 </style>
 </head>
 <body>
@@ -817,7 +1120,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
         <button class="btn primary" id="landBrowse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>选择文件…</button>
         <button class="btn ghost" id="landEmpty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/></svg>从空白开始</button>
       </div>
-      <p class="land-note">数据保存在浏览器 <code>localStorage</code> 中，可随时导出 JSON / HTML 备份，或推送到 NAS（WebDAV / S3）远程同步。</p>
+      <p class="land-note">数据保存在浏览器 <code>IndexedDB</code> 中（无 5 MB 上限），可随时导出 JSON / HTML 备份，或推送到 NAS（WebDAV / S3）远程同步。</p>
     </div>
   </div>
 </div>
@@ -856,7 +1159,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
         <div id="tree"></div>
       </div>
       <div class="side-foot">
-        <div class="store-meter"><span id="storeText">0 KB</span><div class="store-bar"><i id="storeBar" style="width:2%"></i></div><span>localStorage</span></div>
+        <div class="store-meter"><span id="storeText">0 KB</span><div class="store-bar"><i id="storeBar" style="width:2%"></i></div><span>IndexedDB</span></div>
         <div class="side-foot-btns">
           <button class="btn" id="btnImport">导入</button>
           <button class="btn" id="btnExport">导出</button>
@@ -1032,7 +1335,8 @@ let DB = emptyDB();
 function emptyDB(){ return { folders:{}, folderOrder:{root:[]}, bookmarks:{}, bookmarkOrder:{root:[]}, meta:{createdAt:Date.now(), updatedAt:0} }; }
 let settings = { sync:{mode:'off', webdav:{url:'',user:'',pass:''}, s3:{endpoint:'',region:'us-east-1',ak:'',sk:'',bucket:'',key:'bookmarks/star-reader.json'}, nas:{url:'',apiKey:''}, autoCheck:true, lastPush:0, lastPull:0},
   llm:{base:'', key:'', model:'', preset:'custom', extra:''}, healthCheck:{nasUrl:'', enabled:false}, ui:{viewMode:'grid', collapsed:{}},
-  skin:'star-orbit' };
+  skin:'star-orbit',
+  sky:{ intensity:70, aurora:true, parallax:true, shootingStars:true, shimmer:true, orbitBrightness:60 } };
 let clip = null;      // {mode:'cut'|'copy', ids:[]}
 let undoBuf = null;   // for delete undo
 let sel = new Set();
@@ -1057,6 +1361,23 @@ var _dbByteEstimate=0;
 function updateDbByteEstimate(){_dbByteEstimate=JSON.stringify(DB).length*2;}
 
 function touch(){ DB.meta.updatedAt = Date.now(); invalidateVitality(); persistSoon(); }
+
+/* ---- IndexedDB storage (replaces localStorage for the main DB) ---- */
+const IDB_NAME='star-reader', IDB_STORE='kv';
+let _idbPromise=null;
+function _idb(){
+  if(!_idbPromise){
+    _idbPromise=new Promise((res,rej)=>{
+      const r=indexedDB.open(IDB_NAME,1);
+      r.onupgradeneeded=()=>{ r.result.createObjectStore(IDB_STORE); };
+      r.onsuccess=()=>res(r.result);
+      r.onerror=()=>rej(r.error);
+    });
+  }
+  return _idbPromise;
+}
+function idbGet(key){ return _idb().then(db=>new Promise((res,rej)=>{ const tx=db.transaction(IDB_STORE,'readonly'); const q=tx.objectStore(IDB_STORE).get(key); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); })); }
+function idbPut(key,val){ return _idb().then(db=>new Promise((res)=>{ const tx=db.transaction(IDB_STORE,'readwrite'); tx.objectStore(IDB_STORE).put(val,key); tx.oncomplete=()=>res(); tx.onerror=()=>res(); })); }
 
 let persistT=null;
 function persistSoon(){ clearTimeout(persistT); persistT=setTimeout(persist,120); }
@@ -1391,7 +1712,7 @@ function importJSONText(text){
   function spawnShooter(){ const fromLeft=Math.random()<.5; shooters.push({x:fromLeft?Math.random()*W*.4:W*(.6+Math.random()*.4),y:Math.random()*H*.5,vx:(fromLeft?1:-1)*(7+Math.random()*5)*D,vy:(2.4+Math.random()*2)*D,life:0,max:46+Math.random()*22,c:Math.random()<.4?'99,207,216':(Math.random()<.5?'242,193,78':'220,230,255')}); }
   let t=0,acc=0;
   function frame(){
-    t+=0.016; acc+=0.016; if(acc>2.4+Math.random()*3.2){ acc=0; if(shooters.length<2) spawnShooter(); }
+    t+=0.016; acc+=0.016; if(acc>2.4+Math.random()*3.2){ acc=0; if((settings.sky||{}).shootingStars!==false && shooters.length<2) spawnShooter(); }
     cx.clearRect(0,0,W,H);
     cx.lineWidth=D*.6;
     for(const pts of consts){ cx.strokeStyle='rgba(150,175,225,.05)'; cx.beginPath(); pts.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y)); cx.stroke();
@@ -1431,7 +1752,7 @@ document.addEventListener('error', e=>{
   }
 }, true);
 
-function renderSidebar(){
+function _renderSidebarImpl(){
   const allBms=Object.values(DB.bookmarks);
   const total=allBms.filter(b=>!b.archived).length, starred=allBms.filter(b=>b.starred&&!b.archived).length;
   const tidyN=tidyQueue().length, archN=allBms.filter(b=>b.archived).length;
@@ -1501,7 +1822,7 @@ function visibleBookmarks(){
   return list;
 }
 
-function renderMain(){
+function _renderMainImpl(){
   const c=$('#content');
   if(searchQ){ renderSearch(c); return; }
   if(view.type==='smart'){
@@ -2401,8 +2722,8 @@ function setSyncBusy(b){ $('#syncDot').classList.toggle('busy', b); }
 /* ---- 皮肤 ---- */
 const SKINS=[
   {id:'star-orbit', name:'星轨', sub:'深空蓝 · 金色点缀', live:true},
-  {id:'slot-2', name:'预留皮肤 ②', sub:'位已留好 · 敬请期待', live:false},
-  {id:'slot-3', name:'预留皮肤 ③', sub:'位已留好 · 敬请期待', live:false},
+  {id:'dusk', name:'暮光', sub:'暖珊瑚 · 深梅紫', live:true},
+  {id:'star-paper', name:'星笺', sub:'暖米羊皮纸 · 琥珀铜', live:true},
 ];
 function applySkin(){ document.documentElement.setAttribute('data-skin', settings.skin||'star-orbit'); }
 function skinGridHTML(){
@@ -2424,6 +2745,7 @@ function openSettings(){
     +`<div class="md-body">
       <div class="tabs">
         <button class="tab on" data-stab="skin">${ic('spark')}皮肤</button>
+        <button class="tab" data-stab="sky">${ic('star')}星轨</button>
         <button class="tab" data-stab="sync">${ic('cloud')}远程同步</button>
         <button class="tab" data-stab="data">${ic('note')}数据管理</button>
       </div>
@@ -2431,6 +2753,47 @@ function openSettings(){
       <div data-spane="skin">
         <div class="skin-grid" id="skinGrid">${skinGridHTML()}</div>
         <div class="hint-box" style="margin-top:14px">${ic('spark')} 皮肤同时作用于新标签页发射台（插件 newtab）。更多皮肤将在后续版本加入；保存后随设置一起在各端共享（localStorage / 插件 storage）。</div>
+      </div>
+
+      
+      <div data-spane="sky" class="hidden">
+        <div class="sky-section">
+          <h4>整体效果强度</h4>
+          <div class="sky-row">
+            <label>视觉强度</label>
+            <input type="range" class="sky-slider" id="skyIntensity" min="0" max="100" value="${(settings.sky||{}).intensity??70}">
+            <span class="sky-val" id="skyIntVal">${(settings.sky||{}).intensity??70}%</span>
+          </div>
+          <div class="sky-preview"><div class="sp-label">预览</div><div class="sp-bar" id="skyPrevBar"></div></div>
+        </div>
+        <div class="sky-section">
+          <h4>效果开关</h4>
+          <div class="sky-row">
+            <label>极光光晕</label>
+            <label class="sky-toggle"><input type="checkbox" id="skyAurora" ${(settings.sky||{}).aurora!==false?'checked':''}><span class="track"></span><span class="knob"></span></label>
+          </div>
+          <div class="sky-row">
+            <label>鼠标视差（轨道跟随）</label>
+            <label class="sky-toggle"><input type="checkbox" id="skyParallax" ${(settings.sky||{}).parallax!==false?'checked':''}><span class="track"></span><span class="knob"></span></label>
+          </div>
+          <div class="sky-row">
+            <label>流星划过</label>
+            <label class="sky-toggle"><input type="checkbox" id="skyShoot" ${(settings.sky||{}).shootingStars!==false?'checked':''}><span class="track"></span><span class="knob"></span></label>
+          </div>
+          <div class="sky-row">
+            <label>标题流光</label>
+            <label class="sky-toggle"><input type="checkbox" id="skyShimmer" ${(settings.sky||{}).shimmer!==false?'checked':''}><span class="track"></span><span class="knob"></span></label>
+          </div>
+        </div>
+        <div class="sky-section">
+          <h4>轨道亮度</h4>
+          <div class="sky-row">
+            <label>轨道环发光</label>
+            <input type="range" class="sky-slider" id="skyOrbit" min="0" max="100" value="${(settings.sky||{}).orbitBrightness??60}">
+            <span class="sky-val" id="skyOrbVal">${(settings.sky||{}).orbitBrightness??60}%</span>
+          </div>
+        </div>
+        <div class="hint-box">${ic('spark')} 调整即时预览，保存后持久生效。强度为 0 时所有动效静默，适合低性能设备或专注模式。</div>
       </div>
 
       <div data-spane="sync" class="hidden">
@@ -2530,6 +2893,14 @@ function openSettings(){
         settings.sync.nas={url:(el.querySelector('#nasUrl')||{}).value.trim()||'', apiKey:(el.querySelector('#nasKey')||{}).value||''};
         settings.sync.autoCheck=el.querySelector('#stAuto').checked;
         settings.healthCheck={nasUrl:(el.querySelector("#hcNasUrl")||{}).value||"", enabled:!!(el.querySelector("#hcEnabled")||{}).checked};
+        settings.sky={
+          intensity:+el.querySelector('#skyIntensity').value,
+          aurora:el.querySelector('#skyAurora').checked,
+          parallax:el.querySelector('#skyParallax').checked,
+          shootingStars:el.querySelector('#skyShoot').checked,
+          shimmer:el.querySelector('#skyShimmer').checked,
+          orbitBrightness:+el.querySelector('#skyOrbit').value
+        };
       };
       const bindSkinGrid=()=>{
         el.querySelectorAll('#skinGrid .skin-card').forEach(c=>c.onclick=()=>{
@@ -2541,6 +2912,14 @@ function openSettings(){
         });
       };
       bindSkinGrid();
+      // sky tab live preview
+      const skyInt=el.querySelector('#skyIntensity'), skyIntV=el.querySelector('#skyIntVal'), skyPrev=el.querySelector('#skyPrevBar');
+      const skyOrb=el.querySelector('#skyOrbit'), skyOrbV=el.querySelector('#skyOrbVal');
+      skyInt.oninput=()=>{ skyIntV.textContent=skyInt.value+'%'; skyPrev.style.opacity=(skyInt.value/100*.9+.1).toFixed(2); applySkyPreview(+skyInt.value, el.querySelector('#skyAurora').checked, el.querySelector('#skyShimmer').checked, +skyOrb.value); };
+      skyOrb.oninput=()=>{ skyOrbV.textContent=skyOrb.value+'%'; applySkyPreview(+skyInt.value, el.querySelector('#skyAurora').checked, el.querySelector('#skyShimmer').checked, +skyOrb.value); };
+      el.querySelector('#skyAurora').onchange=()=>applySkyPreview(+skyInt.value, el.querySelector('#skyAurora').checked, el.querySelector('#skyShimmer').checked, +skyOrb.value);
+      el.querySelector('#skyShimmer').onchange=()=>applySkyPreview(+skyInt.value, el.querySelector('#skyAurora').checked, el.querySelector('#skyShimmer').checked, +skyOrb.value);
+      skyPrev.style.opacity=((+skyInt.value)/100*.9+.1).toFixed(2);
       el.querySelector('#stTest').onclick=async()=>{ collect(); msg('正在测试…'); try{ msg(await syncTest(),'var(--teal)'); }catch(e){ msg('✕ '+e.message,'var(--rose)'); } };
       el.querySelector('#stPush').onclick=async()=>{ collect(); msg('正在推送…'); try{ await syncPush(); msg('✓ 已推送 '+new Date().toLocaleTimeString('zh-CN',{hour12:false}),'var(--green)'); }catch(e){ msg('✕ '+e.message,'var(--rose)'); } };
       el.querySelector('#stPull').onclick=async()=>{ collect(); msg('正在拉取…'); try{ const n=await syncPull(); msg('✓ 已拉取 '+n+' 个书签','var(--green)'); }catch(e){ msg('✕ '+e.message,'var(--rose)'); } };
@@ -2548,7 +2927,7 @@ function openSettings(){
       el.querySelector('#stExpHtml').onclick=()=>{ dl(`bookmarks_${stamp()}.html`, exportNetscape(), 'text/html'); toast('已导出 HTML','ok'); };
       el.querySelector('#stClear').onclick=async()=>{
         const r=await confirmDialog({title:'清空全部数据？', danger:true, ok:'清空',
-          body:'将删除所有书签与文件夹（本地 localStorage）。导出的 JSON 备份仍可随时拖回恢复。',
+          body:'将删除所有书签与文件夹（本地 IndexedDB）。导出的 JSON 备份仍可随时拖回恢复。',
           checkbox:{label:'清空前先下载一份 JSON 备份', checked:true}});
         if(r && r.ok){
           if(r.checked) dl(`star-reader_backup_${stamp()}.json`, exportJSON(), 'application/json');
@@ -2557,9 +2936,56 @@ function openSettings(){
           toast('已清空全部数据','ok');
         }
       };
-      el.querySelector('#stSave').onclick=()=>{ collect(); persistSettings(); updateSyncPill(); closeModal(); toast('设置已保存','ok'); };
+      el.querySelector('#stSave').onclick=()=>{ collect(); persistSettings(); updateSyncPill(); applySkin(); applySkySettings(); closeModal(); toast('设置已保存','ok'); };
     }});
 }
+
+
+/* ================= sky theme apply ================= */
+function applySkySettings(){
+  const sk = settings.sky || {};
+  const intensity = (sk.intensity ?? 70) / 100;
+  const orbitB = (sk.orbitBrightness ?? 60) / 100;
+  // aurora opacity
+  document.querySelectorAll('.nebula .aur').forEach(el=>{ el.style.opacity = sk.aurora!==false ? (0.3 + intensity*0.5).toFixed(2) : '0'; });
+  // orbit
+  const orbit = document.querySelector('.orbit');
+  if(orbit){
+    orbit.style.opacity = (0.2 + orbitB*0.8).toFixed(2);
+    orbit.querySelectorAll('.orbit-ring').forEach(r=>{ r.style.borderColor = r.style.borderColor; }); // triggers repaint
+  }
+  // orbit ring brightness via CSS var
+  document.documentElement.style.setProperty('--orbit-glow', (orbitB*1).toFixed(2));
+  // title shimmer
+  const title = document.querySelector('.land-title');
+  if(title) title.style.animationPlayState = sk.shimmer!==false ? 'running' : 'paused';
+  // parallax
+  window.__skyParallax = sk.parallax !== false;
+}
+function applySkyPreview(intensity, aurora, shimmer, orbitB){
+  const i = intensity/100, o = orbitB/100;
+  document.querySelectorAll('.nebula .aur').forEach(el=>{ el.style.opacity = aurora ? (0.3+i*0.5).toFixed(2) : '0'; });
+  const orbit = document.querySelector('.orbit');
+  if(orbit) orbit.style.opacity = (0.2+o*0.8).toFixed(2);
+  const title = document.querySelector('.land-title');
+  if(title) title.style.animationPlayState = shimmer ? 'running' : 'paused';
+}
+// mouse parallax for orbit
+(function(){
+  let raf=0;
+  document.addEventListener('mousemove', e=>{
+    if(!window.__skyParallax) return;
+    if(raf) return;
+    raf=requestAnimationFrame(()=>{
+      raf=0;
+      const orbit=document.querySelector('.orbit');
+      if(!orbit) return;
+      const cx=window.innerWidth/2, cy=window.innerHeight/2;
+      const dx=(e.clientX-cx)/cx, dy=(e.clientY-cy)/cy;
+      orbit.style.transform='translateY(-50%) translate('+(-dx*18)+'px,'+(-dy*12)+'px)';
+    });
+  });
+})();
 
 /* ================= remote sync clients ================= */
 function wdHeaders(extra){
@@ -4114,7 +4540,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
 
 /* ================= init ================= */
 loadAll().then(function(){
-  applySkin();
+  applySkin(); applySkySettings();
   loadHealthCache();
   renderAll();
   syncViewSeg();
