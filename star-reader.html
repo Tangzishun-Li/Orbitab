@@ -1048,20 +1048,34 @@ const childrenOf = f => DB.folderOrder[bkey(f)] || [];
 const bmsOf = f => DB.bookmarkOrder[bkey(f)] || [];
 const arr = (map,k) => (map[k] || (map[k]=[]));
 function rmOrder(map,k,id){ const a=map[k]; if(a){ const i=a.indexOf(id); if(i>-1)a.splice(i,1);} }
+/* ---- IndexedDB storage (replaces localStorage for the main DB) ---- */
+var _idb=null;
+function idbOpen(){return new Promise(function(res,rej){if(_idb)return res(_idb);var r=indexedDB.open('star-reader',1);r.onupgradeneeded=function(e){var db=e.target.result;if(!db.objectStoreNames.contains('kv'))db.createObjectStore('kv');};r.onsuccess=function(e){_idb=e.target.result;res(_idb);};r.onerror=function(e){rej(e);};});}
+function idbGet(key){return idbOpen().then(function(db){return new Promise(function(res){var tx=db.transaction('kv','readonly');var req=tx.objectStore('kv').get(key);req.onsuccess=function(){res(req.result);};req.onerror=function(){res(null);};});});}
+function idbSet(key,val){return idbOpen().then(function(db){return new Promise(function(res){var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(val,key);tx.oncomplete=function(){res(true);};tx.onerror=function(){res(false);};});});}
+var _dbByteEstimate=0;
+function updateDbByteEstimate(){_dbByteEstimate=JSON.stringify(DB).length*2;}
+
 function touch(){ DB.meta.updatedAt = Date.now(); invalidateVitality(); persistSoon(); }
 
 let persistT=null;
 function persistSoon(){ clearTimeout(persistT); persistT=setTimeout(persist,120); }
 function persist(){
-  try{ localStorage.setItem(LS.db, JSON.stringify(DB)); }
-  catch(e){ toast('本地存储已满，请尽快导出 JSON 备份！','err',{timeout:8000}); }
+  updateDbByteEstimate();
+  idbSet(LS.db, DB).then(function(ok){ if(!ok) toast('本地存储写入失败，请尽快导出 JSON 备份！', 'err', {timeout:8000}); });
   updateStoreMeter();
 }
 function loadAll(){
-  try{ const d=localStorage.getItem(LS.db); if(d){ const p=JSON.parse(d); if(p&&p.bookmarks&&p.folders) DB=Object.assign(emptyDB(),p); } }catch(e){}
-  try{ const s=localStorage.getItem(LS.set); if(s) settings=deepMerge(settings, JSON.parse(s)); }catch(e){}
-  try{ const c=localStorage.getItem(LS.clip); if(c) clip=JSON.parse(c); }catch(e){}
-  try{ const u=localStorage.getItem(LS.ui); if(u){ const o=JSON.parse(u); if(o.viewMode) settings.ui.viewMode=o.viewMode; if(o.collapsed) settings.ui.collapsed=o.collapsed; } }catch(e){}
+  return idbGet(LS.db).then(function(d){
+    if(d && d.bookmarks && d.folders){ DB=Object.assign(emptyDB(),d); }
+    else {
+      try{ var old=localStorage.getItem(LS.db); if(old){ var p=JSON.parse(old); if(p&&p.bookmarks&&p.folders){ DB=Object.assign(emptyDB(),p); idbSet(LS.db,DB); } } }catch(e){}
+    }
+    try{ var s=localStorage.getItem(LS.set); if(s) settings=deepMerge(settings, JSON.parse(s)); }catch(e){}
+    try{ var cl=localStorage.getItem(LS.clip); if(cl) clip=JSON.parse(cl); }catch(e){}
+    try{ var u=localStorage.getItem(LS.ui); if(u){ var o=JSON.parse(u); if(o.viewMode) settings.ui.viewMode=o.viewMode; if(o.collapsed) settings.ui.collapsed=o.collapsed; } }catch(e){}
+    updateDbByteEstimate();
+  });
 }
 function deepMerge(a,b){ const o=Array.isArray(a)?a.slice():Object.assign({},a); for(const k in b){ if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])) o[k]=deepMerge(a[k]||{},b[k]); else o[k]=b[k]; } return o; }
 function persistSettings(){ localStorage.setItem(LS.set, JSON.stringify(settings)); }
@@ -1111,7 +1125,7 @@ function copyBookmarks(ids, target){
   if(n){ touch(); renderAll(); }
   return n;
 }
-function toggleStar(id){ const b=DB.bookmarks[id]; if(!b) return; b.starred=!b.starred; touch(); renderAll(); }
+function toggleStar(id){ const b=DB.bookmarks[id]; if(!b) return; b.starred=!b.starred; touch(); updateCardStarDOM(id, b.starred); renderSidebar(); }
 function openBookmark(id){
   const b=DB.bookmarks[id]; if(!b) return;
   b.visits=(b.visits||0)+1; b.lastVisit=Date.now(); touch();
@@ -1696,12 +1710,35 @@ function afterRender(){
   updateSelbar();
   $$('#grid img[data-fallback]').forEach(()=>{}); // noop; error handler is global
 }
-function renderAll(){ renderSidebar(); renderMain(); updateStoreMeter(); }
+/* ---- local DOM updates (no full re-render) ---- */
+function updateCardStarDOM(id, starred){
+  var card=document.querySelector('.bm[data-id="'+id+'"]');
+  if(!card) return;
+  card.classList.toggle('starred', starred);
+  var btn=card.querySelector('.card-star');
+  if(btn && !btn.classList.contains('arch-rs')) btn.title=starred?'\u53d6\u6d88\u661f\u6807':'\u6807\u4e3a\u5e38\u7528';
+  var rank=card.querySelector('.card-rank');
+  if(rank) rank.style.display=starred?'none':'';
+  var rt=card.querySelector('.row-title');
+  if(rt){
+    var sp=rt.querySelector('span');
+    var has=sp && sp.style.color==='var(--gold)';
+    if(starred && !has) rt.insertAdjacentHTML('afterbegin','<span style="color:var(--gold)">★</span> ');
+    else if(!starred && has){ var n=sp.nextSibling; sp.remove(); if(n && n.nodeType===3) n.remove(); }
+  }
+}
+function updateCardSelDOM(id, selected){
+  var card=document.querySelector('.bm[data-id="'+id+'"]');
+  if(card) card.classList.toggle('selected', selected);
+}
+var _rafPending=false;
+function renderAll(){ if(_rafPending) return; _rafPending=true; requestAnimationFrame(function(){ _rafPending=false; renderSidebar(); renderMain(); updateStoreMeter(); }); }
 function updateStoreMeter(){
-  const bytes=(localStorage.getItem(LS.db)||'').length*2;
-  const kb=Math.round(bytes/1024);
+  var bytes=_dbByteEstimate;
+  var kb=Math.round(bytes/1024);
   $('#storeText').textContent=kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB';
-  $('#storeBar').style.width=Math.min(100, bytes/(5*1024*1024)*100)+'%';
+  var pct=Math.min(100, bytes/(5*1024*1024)*100);
+  $('#storeBar').style.width=(pct<2?2:pct)+'%';
 }
 
 /* ================= selection ================= */
@@ -1921,7 +1958,7 @@ function renderDwTags(){
 function closeDrawer(){ $('#drawer').classList.remove('show'); $('#drawerMask').classList.remove('show'); drawerId=null; }
 $('#dwClose').onclick=closeDrawer;
 $('#drawerMask').onclick=closeDrawer;
-$('#dwStar').onclick=()=>{ const b=DB.bookmarks[drawerId]; if(!b) return; b.starred=!b.starred; touch(); syncDwStar(b.starred); renderSidebar(); renderMain(); };
+$('#dwStar').onclick=()=>{ const b=DB.bookmarks[drawerId]; if(!b) return; b.starred=!b.starred; touch(); syncDwStar(b.starred); updateCardStarDOM(drawerId, b.starred); renderSidebar(); };
 $('#dwTags').addEventListener('input', renderDwTags);
 $('#dwFolderBtn').onclick=()=>{
   const b=DB.bookmarks[drawerId]; if(!b) return;
@@ -1999,7 +2036,7 @@ document.addEventListener('click', e=>{
   if(st){ toggleStar(st.dataset.star); return; }
   // checkbox on card
   const ck=t.closest('[data-ck]');
-  if(ck){ const id=ck.dataset.ck; if(sel.has(id)) sel.delete(id); else sel.add(id); renderMain(); return; }
+  if(ck){ const id=ck.dataset.ck; if(sel.has(id)) sel.delete(id); else sel.add(id); updateCardSelDOM(id, sel.has(id)); updateSelbar(); return; }
   // restore from archive (card/row button)
   const rs=t.closest('[data-restore]');
   if(rs){ restoreBookmarks([rs.dataset.restore]); return; }
@@ -3895,7 +3932,7 @@ function renderStats(c){
 
   // Storage
   let storageKB=0;
-  try{ storageKB=Math.round((localStorage.getItem(LS.db)||'').length/1024); }catch(e){}
+  try{ storageKB=Math.round(_dbByteEstimate/1024); }catch(e){}
   html+=`<div class="stats-section"><h3>${ic('shield')} 存储</h3><div class="health-pills">
     <span class="hp">数据库<span class="hp-n">${storageKB} KB</span></span>
     <span class="hp">重复组<span class="hp-n">${s.dupeN}</span></span>
@@ -4076,18 +4113,19 @@ tr:hover td{background:rgba(255,255,255,.02)}
 }
 
 /* ================= init ================= */
-loadAll();
-applySkin();
-loadHealthCache();
-renderAll();
-syncViewSeg();
-updateSyncPill();
-if(totalBookmarks()===0 && totalFolders()===0){
-  $('#landing').classList.remove('hidden');
-} else {
-  enterApp();
-  if(settings.sync.mode!=='off' && settings.sync.autoCheck) setTimeout(autoCheckRemote, 1200);
-}
+loadAll().then(function(){
+  applySkin();
+  loadHealthCache();
+  renderAll();
+  syncViewSeg();
+  updateSyncPill();
+  if(totalBookmarks()===0 && totalFolders()===0){
+    $('#landing').classList.remove('hidden');
+  } else {
+    enterApp();
+    if(settings.sync.mode!=='off' && settings.sync.autoCheck) setTimeout(autoCheckRemote, 1200);
+  }
+});
 </script>
 </body>
 </html>
