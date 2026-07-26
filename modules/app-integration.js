@@ -168,7 +168,7 @@
   function cmdFetchContent() { closeCmdPalette(); if(sel.size>0){sel.forEach(function(id){fetchBookmarkContent(id);});}else{toast("请先选择书签","info");} }
 
   var _readerBmId=null;
-  function openReader(id){var bm=DB.bookmarks[id];if(!bm)return;_readerBmId=id;$("#readerTitle").textContent=bm.title||bm.url;$("#readerMeta").textContent=hostOf(bm.url)+" · "+(bm.readingTime||"?")+" 分钟阅读";$("#readerView").classList.remove("hidden");readerRender(bm);bm.read=true;bm.readProgress=bm.readProgress||0;touch();}
+  function openReader(id){var bm=DB.bookmarks[id];if(!bm)return;_readerBmId=id;if(window.ReadingStats&&id)_readerStartTime=Date.now();$("#readerTitle").textContent=bm.title||bm.url;$("#readerMeta").textContent=hostOf(bm.url)+" · "+(bm.readingTime||"?")+" 分钟阅读";$("#readerView").classList.remove("hidden");readerRender(bm);bm.read=true;bm.readProgress=bm.readProgress||0;touch();}
   function readerRender(bm){var el=$("#readerContent");if(bm.content){el.innerHTML=bm.content;}else if(bm.excerpt){el.innerHTML="<p>"+esc(bm.excerpt)+"</p>";}else{el.innerHTML="<p>暂无内容</p>";}}
   function readerFetchContent(){if(_readerBmId)fetchBookmarkContent(_readerBmId);}
   function readerToggleRead(){var bm=DB.bookmarks[_readerBmId];if(!bm)return;bm.read=!bm.read;toast(bm.read?"已标记为已读":"已标记为未读","ok");touch();}
@@ -248,7 +248,8 @@
   }
 
   function openDashboard(){closeCmdPalette();$("#dashboardView").classList.remove("hidden");refreshDashboard();}
-  async function refreshDashboard(){var grid=$("#dashboardGrid");var dockerUrl=settings.sync.nas&&settings.sync.nas.url;var apiKey=settings.sync.nas&&settings.sync.nas.apiKey;var rssData=window.RssReader?await RssReader.getFeeds(dockerUrl,apiKey):{feeds:[]};if(window.Dashboard){Dashboard.render(grid,DB,{rssFeeds:rssData.feeds||[]});}}
+  async function refreshDashboard(){var grid=$("#dashboardGrid");var dockerUrl=settings.sync.nas&&settings.sync.nas.url;var apiKey=settings.sync.nas&&settings.sync.nas.apiKey;var rssData=window.RssReader?await RssReader.getFeeds(dockerUrl,apiKey):{feeds:[]};if(window.Dashboard){Dashboard.render(grid,DB,{rssFeeds:rssData.feeds||[]});}
+  if(window.ReadingStats){var statsGrid=grid.querySelector('.rs-stats-widget');if(!statsGrid){statsGrid=document.createElement('div');statsGrid.className='rs-stats-widget';grid.appendChild(statsGrid);}ReadingStats.init(statsGrid,DB,{rssFeeds:rssData.feeds||[]});}}
   function closeDashboard(){$("#dashboardView").classList.add("hidden");}
 
   function openVersionHistory(){closeCmdPalette();$("#vhView").classList.remove("hidden");refreshVersionTimeline();}

@@ -65,4 +65,38 @@
   </div>
   <div class="vh-timeline" id="vhTimeline"></div>
 </div>
+<!-- ================= Tag Manager View ================= -->
+<div id="tagManagerView" class="tag-manager-view hidden">
+  <div class="reader-header">
+    <button class="btn ghost" onclick="closeTagManagerView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div style="font-weight:600;">🏷️ 标签管理</div>
+    <div style="flex:1;"></div>
+  </div>
+  <div id="tagManagerContent" style="padding:20px;"></div>
+</div>
 
+<!-- ================= Reading List View ================= -->
+<div id="readingListView" class="reading-list-view hidden">
+  <div class="reader-header">
+    <button class="btn ghost" onclick="closeReadingListView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div style="font-weight:600;">📋 阅读清单</div>
+    <div style="flex:1;"></div>
+    <button class="btn sm" onclick="ReadingList && ReadingList.clearReadingList()">清空</button>
+    <button class="btn sm primary" onclick="if(ReadingList) ReadingList.startReadingSession(DB)">开始阅读</button>
+  </div>
+  <div id="readingListContent" style="padding:20px;"></div>
+</div>
+
+<!-- ================= Timeline View ================= -->
+<div id="timelineView" class="timeline-view hidden">
+  <div class="reader-header">
+    <button class="btn ghost" onclick="closeTimelineView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div style="font-weight:600;">📅 时间线</div>
+    <div style="flex:1;"></div>
+    <div class="seg" style="display:flex;gap:0;">
+      <button class="active" data-timeline-mode="month" onclick="renderTimelineView('month')">月</button>
+      <button data-timeline-mode="day" onclick="renderTimelineView('day')">日</button>
+    </div>
+  </div>
+  <div id="timelineContent" style="padding:20px;"></div>
+</div>

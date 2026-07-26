@@ -25,7 +25,7 @@ const modules = [
   'ocr-engine.js', 'content-fetcher.js', 'keyboard-nav.js',
   'graph-view.js', 'rss-reader.js', 'version-control.js',
   'crypto-sync.js', 'migration-wizard.js', 'knowledge-export.js',
-  'dashboard-view.js', 'app-integration.js'
+  'dashboard-view.js', 'reading-stats.js', 'search-enhanced.js', 'tag-manager.js', 'reading-list.js', 'app-integration.js'
 ];
 
 let jsInline = '\n';
