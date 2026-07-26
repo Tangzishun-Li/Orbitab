@@ -1265,6 +1265,16 @@ html[data-skin="hc"] .prev-star-paper{background:#1a1a1a}
 
 /* Toolbar divider */
 .tool-divider{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
+
+/* Settings sections */
+.set-section{margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.set-section:last-child{border-bottom:none}
+.set-section-title{font-size:13px;font-weight:600;color:var(--gold);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.set-section .field{margin-bottom:12px}
+.set-section .field-hint{font-size:11px;color:var(--ink4);margin-top:4px}
+.toggle-row{display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 0;font-size:13px;color:var(--ink2)}
+.toggle-row:hover{color:var(--ink)}
+.toggle-row input[type="checkbox"]{width:16px;height:16px;accent-color:var(--gold);cursor:pointer}
 </style>
 </head>
 <body>
@@ -1527,7 +1537,15 @@ function emptyDB(){ return { folders:{}, folderOrder:{root:[]}, bookmarks:{}, bo
 let settings = { sync:{mode:'off', webdav:{url:'',user:'',pass:''}, s3:{endpoint:'',region:'us-east-1',ak:'',sk:'',bucket:'',key:'bookmarks/star-reader.json'}, nas:{url:'',apiKey:''}, autoCheck:true, lastPush:0, lastPull:0},
   llm:{base:'', key:'', model:'', preset:'custom', extra:''}, healthCheck:{nasUrl:'', enabled:false}, ui:{viewMode:'grid', collapsed:{}},
   skin:'star-orbit',
-  sky:{ intensity:70, aurora:true, parallax:true, shootingStars:true, shimmer:true, orbitBrightness:60 } };
+  sky:{ intensity:70, aurora:true, parallax:true, shootingStars:true, shimmer:true, orbitBrightness:60 },
+  content:{ fetchMode:'auto', timeout:30, localProxyUrl:'', corsProxy:'', minLength:200, fetchImages:false },
+  ocr:{ engine:'auto', confidence:60, dockerUrl:'', autoImport:false, extractUrl:true, titleSource:'first-line' },
+  rss:{ refreshInterval:30, maxItems:100, retentionDays:30, autoRefresh:true, fetchFullText:false, unreadBadge:true },
+  reader:{ autoFetch:true, trackProgress:true, syncProgress:false, fontSize:'medium', lineWidth:'medium', autoClose:false, tts:false },
+  llm:{ apiUrl:'', directApiKey:'', model:'gpt-4o-mini', lang:'auto', style:'normal', maxTokens:500, autoSummarize:false, extractKeywords:true },
+  graph:{ maxNodes:300, layout:'force', minEdges:1, showLabels:true, clusterByDomain:true, autoFocus:true },
+  tags:{ autoExtract:false, autoClean:true, dupSensitivity:'medium', autoRules:[], favorites:[] },
+  readList:{ autoAddStarred:false, sequential:false, dailyGoal:30, onComplete:'keep', dailyReview:false, reviewInterval:7 } };
 let clip = null;      // {mode:'cut'|'copy', ids:[]}
 let undoBuf = null;   // for delete undo
 let sel = new Set();
@@ -2952,7 +2970,9 @@ function openSettings(){
         <button class="tab on" data-stab="skin">${ic('spark')}皮肤</button>
         <button class="tab" data-stab="sky">${ic('star')}星轨</button>
         <button class="tab" data-stab="sync">${ic('cloud')}远程同步</button>
-        <button class="tab" data-stab="data">${ic('note')}数据管理</button>
+        <button class="tab" data-stab="content">${ic('note')}内容</button>
+        <button class="tab" data-stab="smart">${ic('spark')}智能</button>
+        <button class="tab" data-stab="data">${ic('layers')}数据</button>
       </div>
 
       <div data-spane="skin">
@@ -3063,7 +3083,195 @@ function openSettings(){
         </div>
       </div>
 
-      <div data-spane="data" class="hidden">
+            <!-- Content Pane -->
+      <div data-spane="content" class="hidden">
+        <div class="set-section">
+          <div class="set-section-title">${ic('download')}正文抓取</div>
+          <div class="field"><label>抓取时机</label>
+            <select class="inp" id="setContentFetch">
+              <option value="auto" ${((settings.content||{}).fetchMode||'auto')==='auto'?'selected':''}>保存时自动抓取</option>
+              <option value="manual" ${((settings.content||{}).fetchMode||'')==='manual'?'selected':''}>仅手动触发</option>
+              <option value="off" ${((settings.content||{}).fetchMode||'')==='off'?'selected':''}>关闭</option>
+            </select>
+          </div>
+          <div class="field"><label>抓取超时 (秒)</label>
+            <input class="inp mono" id="setContentTimeout" type="number" min="5" max="120" value="${(settings.content||{}).timeout||30}">
+          </div>
+          <div class="field"><label>本机代理地址</label>
+            <input class="inp mono" id="setLocalProxy" placeholder="http://localhost:3722" value="${esc(((settings.content||{}).localProxyUrl)||'')}">
+            <div class="field-hint">留空则使用公共 CORS 代理</div>
+          </div>
+          <div class="field"><label>CORS 代理前缀</label>
+            <input class="inp mono" id="setCorsProxy" placeholder="https://corsproxy.io/?" value="${esc(((settings.content||{}).corsProxy)||'')}">
+          </div>
+          <div class="field"><label>最小正文字数</label>
+            <input class="inp mono" id="setContentMinLen" type="number" min="0" max="10000" value="${(settings.content||{}).minLength||200}">
+          </div>
+          <label class="toggle-row"><input type="checkbox" id="setContentImages" ${((settings.content||{}).fetchImages)?'checked':''}> 抓取文章内图片为 base64</label>
+        </div>
+        <div class="set-section">
+          <div class="set-section-title">${ic('spark')}图片 OCR</div>
+          <div class="field"><label>首选识别引擎</label>
+            <select class="inp" id="setOcrEngine">
+              <option value="auto" ${((settings.ocr||{}).engine||'auto')==='auto'?'selected':''}>自动 (Barcode → Tesseract → Docker)</option>
+              <option value="barcode" ${((settings.ocr||{}).engine||'')==='barcode'?'selected':''}>仅 BarcodeDetector</option>
+              <option value="tesseract" ${((settings.ocr||{}).engine||'')==='tesseract'?'selected':''}>仅 Tesseract.js</option>
+              <option value="docker" ${((settings.ocr||{}).engine||'')==='docker'?'selected':''}>仅 Docker OCR</option>
+            </select>
+          </div>
+          <div class="field"><label>最低置信度 (${(settings.ocr||{}).confidence||60}%)</label>
+            <input type="range" class="sky-slider" id="setOcrConfidence" min="20" max="95" value="${(settings.ocr||{}).confidence||60}">
+          </div>
+          <div class="field"><label>Docker OCR 端点</label>
+            <input class="inp mono" id="setOcrDockerUrl" placeholder="自动从 NAS 推导" value="${esc((settings.ocr||{}).dockerUrl||'')}">
+          </div>
+          <label class="toggle-row"><input type="checkbox" id="setOcrAutoImport" ${((settings.ocr||{}).autoImport)?'checked':''}> 识别后自动导入书签</label>
+          <label class="toggle-row"><input type="checkbox" id="setOcrExtractUrl" ${((settings.ocr||{}).extractUrl!==false?'checked':'')}> 从识别文本中提取 URL</label>
+          <div class="field"><label>建议标题来源</label>
+            <select class="inp" id="setOcrTitleSource">
+              <option value="first-line" ${((settings.ocr||{}).titleSource||'first-line')==='first-line'?'selected':''}>识别文本首行</option>
+              <option value="url-domain" ${((settings.ocr||{}).titleSource||'')==='url-domain'?'selected':''}>URL 域名</option>
+              <option value="ai" ${((settings.ocr||{}).titleSource||'')==='ai'?'selected':''}>AI 生成 (需 LLM)</option>
+            </select>
+          </div>
+        </div>
+        <div class="set-section">
+          <div class="set-section-title">${ic('spark')}RSS 订阅</div>
+          <div class="field"><label>刷新间隔</label>
+            <select class="inp" id="setRssInterval">
+              <option value="15" ${((settings.rss||{}).refreshInterval||30)==15?'selected':''}>15 分钟</option>
+              <option value="30" ${((settings.rss||{}).refreshInterval||30)==30?'selected':''}>30 分钟</option>
+              <option value="60" ${((settings.rss||{}).refreshInterval||30)==60?'selected':''}>1 小时</option>
+              <option value="360" ${((settings.rss||{}).refreshInterval||30)==360?'selected':''}>6 小时</option>
+              <option value="1440" ${((settings.rss||{}).refreshInterval||30)==1440?'selected':''}>每天</option>
+            </select>
+          </div>
+          <div class="field"><label>每 Feed 最大条目数</label>
+            <input class="inp mono" id="setRssMaxItems" type="number" min="10" max="500" value="${(settings.rss||{}).maxItems||100}">
+          </div>
+          <div class="field"><label>条目保留天数</label>
+            <input class="inp mono" id="setRssRetention" type="number" min="7" max="365" value="${(settings.rss||{}).retentionDays||30}">
+          </div>
+          <label class="toggle-row"><input type="checkbox" id="setRssAutoRefresh" ${((settings.rss||{}).autoRefresh!==false?'checked':'')}> 打开页面自动刷新</label>
+          <label class="toggle-row"><input type="checkbox" id="setRssFullText" ${((settings.rss||{}).fetchFullText)?'checked':''}> 抓取全文 (需 Docker)</label>
+          <label class="toggle-row"><input type="checkbox" id="setRssUnreadBadge" ${((settings.rss||{}).unreadBadge!==false?'checked':'')}> 工具栏未读徽章</label>
+        </div>
+        <div class="set-section">
+          <div class="set-section-title">${ic('spark')}稍后读</div>
+          <label class="toggle-row"><input type="checkbox" id="setReaderAutoFetch" ${((settings.reader||{}).autoFetch!==false?'checked':'')}> 添加时自动抓取正文</label>
+          <label class="toggle-row"><input type="checkbox" id="setReaderTrackProgress" ${((settings.reader||{}).trackProgress!==false?'checked':'')}> 自动记录阅读进度</label>
+          <label class="toggle-row"><input type="checkbox" id="setReaderSyncProgress" ${((settings.reader||{}).syncProgress)?'checked':''}> 跨设备同步进度</label>
+          <div class="field"><label>阅读字体大小</label>
+            <select class="inp" id="setReaderFontSize">
+              <option value="small" ${((settings.reader||{}).fontSize||'medium')==='small'?'selected':''}>小 (14px)</option>
+              <option value="medium" ${((settings.reader||{}).fontSize||'medium')==='medium'?'selected':''}>中 (16px)</option>
+              <option value="large" ${((settings.reader||{}).fontSize||'medium')==='large'?'selected':''}>大 (18px)</option>
+              <option value="xlarge" ${((settings.reader||{}).fontSize||'medium')==='xlarge'?'selected':''}>超大 (20px)</option>
+            </select>
+          </div>
+          <div class="field"><label>阅读行宽</label>
+            <select class="inp" id="setReaderLineWidth">
+              <option value="narrow" ${((settings.reader||{}).lineWidth||'medium')==='narrow'?'selected':''}>窄 (600px)</option>
+              <option value="medium" ${((settings.reader||{}).lineWidth||'medium')==='medium'?'selected':''}>中 (720px)</option>
+              <option value="wide" ${((settings.reader||{}).lineWidth||'medium')==='wide'?'selected':''}>宽 (880px)</option>
+              <option value="full" ${((settings.reader||{}).lineWidth||'medium')==='full'?'selected':''}>全宽</option>
+            </select>
+          </div>
+          <label class="toggle-row"><input type="checkbox" id="setReaderAutoClose" ${((settings.reader||{}).autoClose)?'checked':''}> 滚动到底部自动标记已读</label>
+          <label class="toggle-row"><input type="checkbox" id="setReaderTTS" ${((settings.reader||{}).tts)?'checked':''}> 启用朗读 (浏览器 TTS)</label>
+        </div>
+      </div>
+
+      <!-- Smart Pane -->
+      <div data-spane="smart" class="hidden">
+        <div class="set-section">
+          <div class="set-section-title">${ic('spark')}AI 内容摘要</div>
+          <div class="field"><label>LLM API URL</label>
+            <input class="inp mono" id="setLlmUrl" placeholder="https://api.openai.com/v1" value="${esc((settings.llm||{}).apiUrl||'')}">
+          </div>
+          <div class="field"><label>API Key</label>
+            <input class="inp mono" id="setLlmKey" type="password" placeholder="sk-..." value="${esc((settings.llm||{}).directApiKey||'')}">
+          </div>
+          <div class="field"><label>模型</label>
+            <input class="inp mono" id="setLlmModel" placeholder="gpt-4o-mini" value="${esc((settings.llm||{}).model||'gpt-4o-mini')}">
+          </div>
+          <div class="field"><label>摘要语言</label>
+            <select class="inp" id="setLlmLang">
+              <option value="auto" ${((settings.llm||{}).lang||'auto')==='auto'?'selected':''}>跟随原文</option>
+              <option value="zh" ${((settings.llm||{}).lang||'')==='zh'?'selected':''}>中文</option>
+              <option value="en" ${((settings.llm||{}).lang||'')==='en'?'selected':''}>English</option>
+            </select>
+          </div>
+          <div class="field"><label>摘要风格</label>
+            <select class="inp" id="setLlmStyle">
+              <option value="concise" ${((settings.llm||{}).style||'normal')==='concise'?'selected':''}>简洁 (1-2 句)</option>
+              <option value="normal" ${((settings.llm||{}).style||'normal')==='normal'?'selected':''}>标准 (3-5 句)</option>
+              <option value="detailed" ${((settings.llm||{}).style||'normal')==='detailed'?'selected':''}>详细 (含关键点)</option>
+            </select>
+          </div>
+          <div class="field"><label>最大 tokens</label>
+            <input class="inp mono" id="setLlmMaxTokens" type="number" min="100" max="4000" value="${(settings.llm||{}).maxTokens||500}">
+          </div>
+          <label class="toggle-row"><input type="checkbox" id="setLlmAutoSummarize" ${((settings.llm||{}).autoSummarize)?'checked':''}> 抓取正文后自动生成摘要</label>
+          <label class="toggle-row"><input type="checkbox" id="setLlmExtractKeywords" ${((settings.llm||{}).extractKeywords!==false?'checked':'')}> 同时提取关键词标签</label>
+        </div>
+        <div class="set-section">
+          <div class="set-section-title">${ic('spark')}知识图谱</div>
+          <div class="field"><label>最大节点数</label>
+            <input class="inp mono" id="setGraphMaxNodes" type="number" min="50" max="2000" value="${(settings.graph||{}).maxNodes||300}">
+          </div>
+          <div class="field"><label>布局算法</label>
+            <select class="inp" id="setGraphLayout">
+              <option value="force" ${((settings.graph||{}).layout||'force')==='force'?'selected':''}>力导向 (默认)</option>
+              <option value="circular" ${((settings.graph||{}).layout||'')==='circular'?'selected':''}>环形</option>
+              <option value="hierarchical" ${((settings.graph||{}).layout||'')==='hierarchical'?'selected':''}>层次</option>
+            </select>
+          </div>
+          <div class="field"><label>最小连接数</label>
+            <input class="inp mono" id="setGraphMinEdges" type="number" min="1" max="5" value="${(settings.graph||{}).minEdges||1}">
+          </div>
+          <label class="toggle-row"><input type="checkbox" id="setGraphShowLabels" ${((settings.graph||{}).showLabels!==false?'checked':'')}> 显示节点标签</label>
+          <label class="toggle-row"><input type="checkbox" id="setGraphClusterByDomain" ${((settings.graph||{}).clusterByDomain!==false?'checked':'')}> 按域名自动聚类</label>
+        </div>
+        <div class="set-section">
+          <div class="set-section-title">${ic('spark')}标签管理</div>
+          <label class="toggle-row"><input type="checkbox" id="setTagAutoExtract" ${((settings.tags||{}).autoExtract)?'checked':''}> 保存时自动从标题提取标签</label>
+          <label class="toggle-row"><input type="checkbox" id="setTagAutoClean" ${((settings.tags||{}).autoClean!==false?'checked':'')}> 自动清理空/重复标签</label>
+          <div class="field"><label>重复检测敏感度</label>
+            <select class="inp" id="setTagDupSensitivity">
+              <option value="high" ${((settings.tags||{}).dupSensitivity||'medium')==='high'?'selected':''}>高 (编辑距离≤2)</option>
+              <option value="medium" ${((settings.tags||{}).dupSensitivity||'medium')==='medium'?'selected':''}>中 (编辑距离≤5)</option>
+              <option value="low" ${((settings.tags||{}).dupSensitivity||'medium')==='low'?'selected':''}>低 (仅完全匹配)</option>
+            </select>
+          </div>
+          <div class="field"><label>自动标签规则 (每行一个, 域名 → 标签)</label>
+            <textarea class="inp mono" id="setTagRules" rows="3" placeholder="github.com → 开发">${esc(((settings.tags||{}).autoRules||[]).join(chr(10)))}</textarea>
+          </div>
+          <div class="field"><label>常用标签 (逗号分隔)</label>
+            <input class="inp" id="setTagFavorites" placeholder="开发, 设计, 阅读" value="${esc(((settings.tags||{}).favorites||[]).join(', '))}">
+          </div>
+        </div>
+        <div class="set-section">
+          <div class="set-section-title">${ic('spark')}阅读清单</div>
+          <label class="toggle-row"><input type="checkbox" id="setReadListAutoAdd" ${((settings.readList||{}).autoAddStarred)?'checked':''}> 加星书签自动加入清单</label>
+          <div class="field"><label>每日阅读目标 (分钟)</label>
+            <input class="inp mono" id="setReadListDailyGoal" type="number" min="0" max="480" value="${(settings.readList||{}).dailyGoal||30}">
+          </div>
+          <div class="field"><label>阅读完成后</label>
+            <select class="inp" id="setReadListOnComplete">
+              <option value="keep" ${((settings.readList||{}).onComplete||'keep')==='keep'?'selected':''}>保持不变</option>
+              <option value="archive" ${((settings.readList||{}).onComplete||'keep')==='archive'?'selected':''}>归档书签</option>
+              <option value="remove" ${((settings.readList||{}).onComplete||'keep')==='remove'?'selected':''}>从清单移除</option>
+            </select>
+          </div>
+          <label class="toggle-row"><input type="checkbox" id="setReadListReview" ${((settings.readList||{}).dailyReview)?'checked':''}> 每日回顾 (间隔重复推送)</label>
+          <div class="field"><label>回顾间隔 (天)</label>
+            <input class="inp mono" id="setReadListReviewInterval" type="number" min="1" max="90" value="${(settings.readList||{}).reviewInterval||7}">
+          </div>
+        </div>
+      </div>
+
+<div data-spane="data" class="hidden">
         <div class="field"><label>备份导出</label>
           <div class="dlg-actions">
             <button class="btn" id="stExpJson">${ic('down')}导出 JSON（完整备份）</button>
@@ -3098,6 +3306,82 @@ function openSettings(){
         settings.sync.nas={url:(el.querySelector('#nasUrl')||{}).value.trim()||'', apiKey:(el.querySelector('#nasKey')||{}).value||''};
         settings.sync.autoCheck=el.querySelector('#stAuto').checked;
         settings.healthCheck={nasUrl:(el.querySelector("#hcNasUrl")||{}).value||"", enabled:!!(el.querySelector("#hcEnabled")||{}).checked};
+        // Content settings
+        settings.content=settings.content||{};
+        settings.content.fetchMode=(document.querySelector('#setContentFetch')||{}).value||'auto';
+        settings.content.timeout=+(document.querySelector('#setContentTimeout')||{}).value||30;
+        settings.content.localProxyUrl=(document.querySelector('#setLocalProxy')||{}).value||'';
+        settings.content.corsProxy=(document.querySelector('#setCorsProxy')||{}).value||'';
+        settings.content.minLength=+(document.querySelector('#setContentMinLen')||{}).value||200;
+        settings.content.fetchImages=(document.querySelector('#setContentImages')||{}).checked||false;
+
+        // OCR settings
+        settings.ocr=settings.ocr||{};
+        settings.ocr.engine=(document.querySelector('#setOcrEngine')||{}).value||'auto';
+        settings.ocr.confidence=+(document.querySelector('#setOcrConfidence')||{}).value||60;
+        settings.ocr.dockerUrl=(document.querySelector('#setOcrDockerUrl')||{}).value||'';
+        settings.ocr.autoImport=(document.querySelector('#setOcrAutoImport')||{}).checked||false;
+        settings.ocr.extractUrl=(document.querySelector('#setOcrExtractUrl')||{}).checked!==false;
+        settings.ocr.titleSource=(document.querySelector('#setOcrTitleSource')||{}).value||'first-line';
+
+        // RSS settings
+        settings.rss=settings.rss||{};
+        settings.rss.refreshInterval=+(document.querySelector('#setRssInterval')||{}).value||30;
+        settings.rss.maxItems=+(document.querySelector('#setRssMaxItems')||{}).value||100;
+        settings.rss.retentionDays=+(document.querySelector('#setRssRetention')||{}).value||30;
+        settings.rss.autoRefresh=(document.querySelector('#setRssAutoRefresh')||{}).checked!==false;
+        settings.rss.fetchFullText=(document.querySelector('#setRssFullText')||{}).checked||false;
+        settings.rss.unreadBadge=(document.querySelector('#setRssUnreadBadge')||{}).checked!==false;
+
+        // Reader settings
+        settings.reader=settings.reader||{};
+        settings.reader.autoFetch=(document.querySelector('#setReaderAutoFetch')||{}).checked!==false;
+        settings.reader.trackProgress=(document.querySelector('#setReaderTrackProgress')||{}).checked!==false;
+        settings.reader.syncProgress=(document.querySelector('#setReaderSyncProgress')||{}).checked||false;
+        settings.reader.fontSize=(document.querySelector('#setReaderFontSize')||{}).value||'medium';
+        settings.reader.lineWidth=(document.querySelector('#setReaderLineWidth')||{}).value||'medium';
+        settings.reader.autoClose=(document.querySelector('#setReaderAutoClose')||{}).checked||false;
+        settings.reader.tts=(document.querySelector('#setReaderTTS')||{}).checked||false;
+
+        // LLM settings
+        settings.llm=settings.llm||{};
+        settings.llm.apiUrl=(document.querySelector('#setLlmUrl')||{}).value||'';
+        settings.llm.directApiKey=(document.querySelector('#setLlmKey')||{}).value||'';
+        settings.llm.model=(document.querySelector('#setLlmModel')||{}).value||'gpt-4o-mini';
+        settings.llm.lang=(document.querySelector('#setLlmLang')||{}).value||'auto';
+        settings.llm.style=(document.querySelector('#setLlmStyle')||{}).value||'normal';
+        settings.llm.maxTokens=+(document.querySelector('#setLlmMaxTokens')||{}).value||500;
+        settings.llm.autoSummarize=(document.querySelector('#setLlmAutoSummarize')||{}).checked||false;
+        settings.llm.extractKeywords=(document.querySelector('#setLlmExtractKeywords')||{}).checked!==false;
+
+        // Graph settings
+        settings.graph=settings.graph||{};
+        settings.graph.maxNodes=+(document.querySelector('#setGraphMaxNodes')||{}).value||300;
+        settings.graph.layout=(document.querySelector('#setGraphLayout')||{}).value||'force';
+        settings.graph.minEdges=+(document.querySelector('#setGraphMinEdges')||{}).value||1;
+        settings.graph.showLabels=(document.querySelector('#setGraphShowLabels')||{}).checked!==false;
+        settings.graph.clusterByDomain=(document.querySelector('#setGraphClusterByDomain')||{}).checked!==false;
+        settings.graph.autoFocus=(document.querySelector('#setGraphAutoFocus')||{}).checked!==false;
+
+        // Tag settings
+        settings.tags=settings.tags||{};
+        settings.tags.autoExtract=(document.querySelector('#setTagAutoExtract')||{}).checked||false;
+        settings.tags.autoClean=(document.querySelector('#setTagAutoClean')||{}).checked!==false;
+        settings.tags.dupSensitivity=(document.querySelector('#setTagDupSensitivity')||{}).value||'medium';
+        var tagRulesRaw2=(document.querySelector('#setTagRules')||{}).value||'';
+        settings.tags.autoRules=tagRulesRaw2.split('\n').map(function(s){return s.trim();}).filter(Boolean);
+        var tagFavRaw2=(document.querySelector('#setTagFavorites')||{}).value||'';
+        settings.tags.favorites=tagFavRaw2.split(/[,，]/).map(function(s){return s.trim();}).filter(Boolean);
+
+        // ReadList settings
+        settings.readList=settings.readList||{};
+        settings.readList.autoAddStarred=(document.querySelector('#setReadListAutoAddStarred')||{}).checked||false;
+        settings.readList.sequential=(document.querySelector('#setReadListSequential')||{}).checked||false;
+        settings.readList.dailyGoal=+(document.querySelector('#setReadListDailyGoal')||{}).value||30;
+        settings.readList.onComplete=(document.querySelector('#setReadListOnComplete')||{}).value||'keep';
+        settings.readList.dailyReview=(document.querySelector('#setReadListReview')||{}).checked||false;
+        settings.readList.reviewInterval=+(document.querySelector('#setReadListReviewInterval')||{}).value||7;
+
         settings.sky={
           intensity:+el.querySelector('#skyIntensity').value,
           aurora:el.querySelector('#skyAurora').checked,
@@ -9442,17 +9726,7 @@ loadAll().then(function(){
     }else{return origSyncPull();}
   };
 
-  var origOpenSettings=window.openSettings;
-  window.openSettings=function(){origOpenSettings();setTimeout(addSettingsSections,50);};
-  var origCollectSettings=window.collectSettings;
-  window.collectSettings=function(){if(origCollectSettings)origCollectSettings();
-    var lp=document.querySelector("#setLocalProxy");if(lp){settings.content=settings.content||{};settings.content.localProxyUrl=lp.value.trim();}
-    var cp=document.querySelector("#setCorsProxy");if(cp){settings.content=settings.content||{};settings.content.corsProxy=cp.value.trim();}
-    var llmUrl=document.querySelector("#setLlmUrl");if(llmUrl){settings.llm=settings.llm||{};settings.llm.apiUrl=llmUrl.value.trim();}
-    var llmKey=document.querySelector("#setLlmKey");if(llmKey){settings.llm=settings.llm||{};settings.llm.directApiKey=llmKey.value;}
-    var llmModel=document.querySelector("#setLlmModel");if(llmModel){settings.llm=settings.llm||{};settings.llm.model=llmModel.value.trim()||"gpt-4o-mini";}
-    var e2e=document.querySelector("#setE2eEncrypt");if(e2e){settings.sync=settings.sync||{};settings.sync.e2eEnabled=e2e.checked;}
-  };
+  // Settings now handled in openSettings() directly
   if(window.VersionControl){var origTouch=window.touch;window.touch=function(){origTouch();VersionControl.scheduleAutoCommit(DB,3000);};}
   if(settings.ui&&settings.ui.keyboardNav&&window.KeyboardNav){KeyboardNav.init();}
   console.log("[Star Reader Extensions] v3.0.0 loaded");
