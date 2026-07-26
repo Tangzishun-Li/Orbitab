@@ -1225,6 +1225,9 @@ html[data-skin="hc"] .prev-star-paper{background:#1a1a1a}
 }
 
 
+
+/* Toolbar divider */
+.tool-divider{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
 </style>
 </head>
 <body>
@@ -1287,6 +1290,17 @@ html[data-skin="hc"] .prev-star-paper{background:#1a1a1a}
       </button>
       <button class="icon-btn" id="btnSnapshots" title="快照与回滚"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v5h5"/><path d="M3.05 13a9 9 0 1 0 2.6-6.4L3 8"/><path d="M12 7v5l4 2"/></svg></button>
       <button class="icon-btn" id="btnSettings" title="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="var(--bg1)"/><circle cx="15" cy="12" r="2.2" fill="var(--bg1)"/><circle cx="7" cy="17" r="2.2" fill="var(--bg1)"/></svg></button>
+      <div class="tool-divider"></div>
+      <button class="icon-btn" id="btnOpenGraph" title="知识图谱"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M6.5 6.5L10.5 10.5M17.5 6.5L13.5 10.5M6.5 17.5L10.5 13.5M17.5 17.5L13.5 13.5"/></svg></button>
+      <button class="icon-btn" id="btnOpenRss" title="RSS 订阅"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="2"/></svg></button>
+      <button class="icon-btn" id="btnOpenReader" title="稍后读"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M4 4v12"/></svg></button>
+      <button class="icon-btn" id="btnOpenDashboard" title="仪表盘"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></button>
+      <button class="icon-btn" id="btnOpenHistory" title="版本历史"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
+      <button class="icon-btn" id="btnOcr" title="图片 OCR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4"/><path d="M7 3v4M17 3v4M7 17v4M17 17v4M3 7h4M3 17h4M17 7h4M17 17h4"/></svg></button>
+      <button class="icon-btn" id="btnOpenTagManager" title="标签管理"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12V5a1 1 0 0 0-1-1h-7L3 13l8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></button>
+      <button class="icon-btn" id="btnOpenReadingList" title="阅读清单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h16"/><circle cx="18" cy="12" r="2"/></svg></button>
+      <button class="icon-btn" id="btnOpenTimeline" title="时间线"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><circle cx="8" cy="14" r="1.5"/><circle cx="12" cy="14" r="1.5"/><circle cx="16" cy="14" r="1.5"/></svg></button>
+
     </div>
   </header>
 
@@ -1493,8 +1507,8 @@ const bmsOf = f => DB.bookmarkOrder[bkey(f)] || [];
 const arr = (map,k) => (map[k] || (map[k]=[]));
 function rmOrder(map,k,id){ const a=map[k]; if(a){ const i=a.indexOf(id); if(i>-1)a.splice(i,1);} }
 /* ---- IndexedDB storage (replaces localStorage for the main DB) ---- */
-var _idb=null;
-function idbOpen(){return new Promise(function(res,rej){if(_idb)return res(_idb);var r=indexedDB.open('star-reader',1);r.onupgradeneeded=function(e){var db=e.target.result;if(!db.objectStoreNames.contains('kv'))db.createObjectStore('kv');};r.onsuccess=function(e){_idb=e.target.result;res(_idb);};r.onerror=function(e){rej(e);};});}
+var _idbConn=null;
+function idbOpen(){return new Promise(function(res,rej){if(_idbConn)return res(_idbConn);var r=indexedDB.open('star-reader',1);r.onupgradeneeded=function(e){var db=e.target.result;if(!db.objectStoreNames.contains('kv'))db.createObjectStore('kv');};r.onsuccess=function(e){_idbConn=e.target.result;res(_idbConn);};r.onerror=function(e){rej(e);};});}
 function idbGet(key){return idbOpen().then(function(db){return new Promise(function(res){var tx=db.transaction('kv','readonly');var req=tx.objectStore('kv').get(key);req.onsuccess=function(){res(req.result);};req.onerror=function(){res(null);};});});}
 function idbSet(key,val){return idbOpen().then(function(db){return new Promise(function(res){var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(val,key);tx.oncomplete=function(){res(true);};tx.onerror=function(){res(false);};});});}
 var _dbByteEstimate=0;
@@ -1892,6 +1906,7 @@ document.addEventListener('error', e=>{
   }
 }, true);
 
+function renderSidebar(){ _renderSidebarImpl(); }
 function _renderSidebarImpl(){
   const allBms=Object.values(DB.bookmarks);
   const total=allBms.filter(b=>!b.archived).length, starred=allBms.filter(b=>b.starred&&!b.archived).length;
@@ -1962,6 +1977,7 @@ function visibleBookmarks(){
   return list;
 }
 
+function renderMain(){ _renderMainImpl(); }
 function _renderMainImpl(){
   const c=$('#content');
   if(searchQ){ renderSearch(c); return; }
@@ -9436,6 +9452,44 @@ loadAll().then(function(){
     }
   }
 
+
+  /* ===== View Helper Functions (for inline onclick) ===== */
+  function openTagManagerView(){closeCmdPalette();$("#tagManagerView").classList.remove("hidden");if(window.TagManager)TagManager.render(DB,"tagManagerContent");}
+  function closeTagManagerView(){$("#tagManagerView").classList.add("hidden");}
+  function openReadingListView(){closeCmdPalette();$("#readingListView").classList.remove("hidden");if(window.ReadingList)ReadingList.render(DB,"readingListContent");}
+  function closeReadingListView(){$("#readingListView").classList.add("hidden");}
+  function openTimelineView(){closeCmdPalette();$("#timelineView").classList.remove("hidden");renderTimelineView("month");}
+  function closeTimelineView(){$("#timelineView").classList.add("hidden");}
+  function renderTimelineView(mode){
+    var c=document.getElementById("timelineContent");if(!c)return;
+    var months={},bms=Object.values(DB.bookmarks);
+    bms.forEach(function(b){
+      var d=new Date(b.createdAt);
+      var key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+      (months[key]=months[key]||[]).push(b);
+    });
+    var keys=Object.keys(months).sort().reverse();
+    if(mode==="day"){
+      var days={};
+      bms.forEach(function(b){
+        var d=new Date(b.createdAt);
+        var key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+        (days[key]=days[key]||[]).push(b);
+      });
+      keys=Object.keys(days).sort().reverse();
+      c.innerHTML=keys.slice(0,60).map(function(k){
+        return '<div style="margin-bottom:18px;"><div style="font-weight:600;color:var(--ink2);margin-bottom:6px;">'+k+'</div>'+
+          days[k].map(function(b){return '<div style="padding:4px 0;border-bottom:1px solid var(--line);font-size:13px;">'+esc(b.title||b.url)+'</div>';}).join('')+'</div>';
+      }).join('')||'<div style="color:var(--ink3);">暂无数据</div>';
+    } else {
+      c.innerHTML=keys.map(function(k){
+        return '<div style="margin-bottom:18px;"><div style="font-weight:600;color:var(--ink2);margin-bottom:6px;">'+k+' ('+months[k].length+')</div>'+
+          months[k].map(function(b){return '<div style="padding:3px 0;font-size:13px;color:var(--ink3);">\xe2\x80\xa2 '+esc(b.title||b.url)+'</div>';}).join('')+'</div>';
+      }).join('')||'<div style="color:var(--ink3);">暂无数据</div>';
+    }
+    var seg=$("#timelineView .seg");if(seg)seg.querySelectorAll("button").forEach(function(b){b.classList.toggle("active",b.dataset.timelineMode===mode);});
+  }
+
   /* ===== Expose functions for inline onclick ===== */
   window.openOcrModal = openOcrModal;
   window.openGraphView = openGraphView;
@@ -9465,6 +9519,8 @@ loadAll().then(function(){
   window.updateTagCount = updateTagCount;
   window.updateReadingListCount = updateReadingListCount;
   window.updateRssUnreadCount = updateRssUnreadCount;
+  window.exportReportMD = exportReportMD;
+  window.exportReportHTML = exportReportHTML;
 
 
   /* ===== Extension toolbar buttons (deferred) ===== */
@@ -9473,6 +9529,11 @@ loadAll().then(function(){
   if($('#btnOpenGraph')) $('#btnOpenGraph').onclick=openGraphView;
   if($('#btnOpenRss')) $('#btnOpenRss').onclick=openRssView;
   if($('#btnOpenDashboard')) $('#btnOpenDashboard').onclick=openDashboard;
+  if($('#btnOpenHistory')) $('#btnOpenHistory').onclick=openVersionHistory;
+  if($('#btnOpenTagManager')) $('#btnOpenTagManager').onclick=openTagManagerView;
+  if($('#btnOpenReadingList')) $('#btnOpenReadingList').onclick=openReadingListView;
+  if($('#btnOpenTimeline')) $('#btnOpenTimeline').onclick=openTimelineView;
+
 })();
 
 
