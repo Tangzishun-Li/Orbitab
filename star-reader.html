@@ -146,28 +146,6 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 .land-note{margin-top:18px;font-size:11.5px;color:var(--ink4);line-height:1.7;border-top:1px solid var(--line);padding-top:14px}
 .land-note code{font-family:var(--mono);color:var(--ink3)}
 
-
-/* ============ sky settings controls ============ */
-.sky-section{margin-bottom:20px}
-.sky-section h4{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:12px}
-.sky-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.sky-row label{flex:1;font-size:13px;color:var(--ink2)}
-.sky-row .sky-val{font-family:var(--mono);font-size:11px;color:var(--gold2);min-width:32px;text-align:right}
-.sky-slider{-webkit-appearance:none;appearance:none;width:140px;height:5px;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--gold));outline:none;opacity:.85;transition:opacity .2s}
-.sky-slider:hover{opacity:1}
-.sky-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--gold2);border:2px solid var(--bg0);box-shadow:0 0 8px rgba(242,193,78,.5);cursor:pointer;transition:transform .15s}
-.sky-slider::-webkit-slider-thumb:hover{transform:scale(1.2)}
-.sky-slider::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--gold2);border:2px solid var(--bg0);box-shadow:0 0 8px rgba(242,193,78,.5);cursor:pointer}
-.sky-toggle{position:relative;width:38px;height:20px;flex:none}
-.sky-toggle input{opacity:0;width:0;height:0;position:absolute}
-.sky-toggle .track{position:absolute;inset:0;border-radius:99px;background:var(--line2);transition:background .25s}
-.sky-toggle input:checked+.track{background:linear-gradient(90deg,var(--teal),var(--gold))}
-.sky-toggle .knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.4);transition:transform .25s var(--ease)}
-.sky-toggle input:checked~.knob{transform:translateX(18px)}
-.sky-preview{margin-top:16px;padding:14px;border-radius:var(--r-md);border:1px solid var(--line);background:rgba(6,12,24,.5);text-align:center}
-.sky-preview .sp-label{font-size:11px;color:var(--ink3);margin-bottom:8px}
-.sky-preview .sp-bar{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--blue),var(--violet),var(--gold));opacity:var(--sky-preview-op,.7);transition:opacity .3s}
-
 /* ============ app shell ============ */
 #app{position:relative;z-index:2;height:100vh;display:flex;flex-direction:column}
 #topbar{height:var(--topbar-h);flex:none;display:flex;align-items:center;gap:16px;padding:0 18px;border-bottom:1px solid var(--line);background:rgba(8,15,30,.72);backdrop-filter:blur(14px)}
@@ -790,6 +768,15 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
   content:'';position:absolute;top:9px;right:11px;width:5px;height:5px;border-radius:50%;
   background:var(--gold);box-shadow:0 0 8px 2px rgba(242,193,78,.55);
 }
+html[data-skin="dusk"] .prev-star-orbit{background:radial-gradient(ellipse 130% 90% at 50% -20%,#1a1020 0%,#0c0810 70%)}
+html[data-skin="dusk"] .prev-star-orbit::before{
+  background:
+    linear-gradient(90deg,rgba(232,132,92,.9) 0 26px,transparent 26px) 0 0/100% 5px no-repeat,
+    repeating-linear-gradient(90deg,rgba(190,155,175,.3) 0 18px,transparent 18px 27px) 0 13px/100% 13px no-repeat,
+    repeating-linear-gradient(90deg,rgba(190,155,175,.16) 0 18px,transparent 18px 27px) 0 32px/100% 13px no-repeat;
+}
+html[data-skin="dusk"] .prev-star-orbit::after{background:var(--gold);box-shadow:0 0 8px 2px rgba(232,132,92,.55)}
+
 .prev-empty{
   display:grid;place-items:center;
   background:repeating-linear-gradient(-45deg,rgba(255,255,255,.025) 0 8px,transparent 8px 16px);
@@ -803,6 +790,11 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 }
 .skin-sub{font-size:10.5px;color:var(--ink4);margin-top:3px}
 @media(max-width:560px){.skin-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+
+
+.nav-divider{height:1px;background:var(--line);margin:6px 0}
+.ext-nav .nav-ic{display:inline-block;width:18px;text-align:center;font-size:13px}
+.ext-nav span:not(.nav-ic){flex:1;text-align:left}
 
 /* ================================================================
    SKIN: 暮光 (Dusk)
@@ -834,257 +826,42 @@ html[data-skin="dusk"] @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(126,200,168,.
 /* ---- landing page: title shimmer ---- */
 html[data-skin="dusk"] .land-title{filter:drop-shadow(3px 30px rgba(168,152,200,.24))}
 html[data-skin="dusk"] .land-title em{filter:drop-shadow(0 0 18px rgba(232,132,92,.30))}
-/* ---- landing page: left glow ---- */
 html[data-skin="dusk"] .land-left::before{background:radial-gradient(circle,rgba(168,152,200,.12),rgba(126,200,168,.04) 45%,transparent 72%)}
-/* ---- landing page: dropzone ---- */
-html[data-skin="dusk"] .dropzone{
-  background:linear-gradient(168deg,rgba(31,22,40,.92),rgba(21,14,28,.92)) padding-box,
-  linear-gradient(140deg,rgba(126,200,168,.50),rgba(232,132,92,.36) 42%,rgba(200,160,216,.45)) border-box;
-}
-html[data-skin="dusk"] .dropzone:hover,html[data-skin="dusk"] .dropzone.over{
-  box-shadow:0 12px 32px rgba(126,200,168,.12),0 0 0 1px rgba(232,132,92,.24) inset;
-}
-html[data-skin="dusk"] .dropzone .dz-ico{
-  background:radial-gradient(circle at 50% 40%,rgba(232,132,92,.20),rgba(126,200,168,.08) 60%,transparent 72%);
-  border-color:rgba(232,132,92,.28);
-}
+/* ---- dropzone ---- */
+html[data-skin="dusk"] .dropzone{border-color:rgba(190,155,175,.2)}
+html[data-skin="dusk"] .dropzone:hover,html[data-skin="dusk"] .dropzone.over{border-color:rgba(232,132,92,.5);background:rgba(232,132,92,.06)}
+html[data-skin="dusk"] .dropzone .dz-ico{color:rgba(190,155,175,.5)}
 html[data-skin="dusk"] .dropzone .dz-ico::before{border-color:rgba(126,200,168,.28)}
 html[data-skin="dusk"] .dropzone .dz-ico::after{border-color:rgba(232,132,92,.28)}
 html[data-skin="dusk"] .dropzone .dz-ico svg{filter:drop-shadow(0 0 8px rgba(232,132,92,.5))}
-/* ---- primary button ---- */
+/* ---- buttons ---- */
 html[data-skin="dusk"] .btn.primary{color:#1a0e08;box-shadow:0 2px 14px rgba(232,132,92,.24)}
 html[data-skin="dusk"] .btn.primary:hover{box-shadow:0 4px 22px rgba(232,132,92,.38)}
-/* ---- segment control ---- */
+/* ---- segmented control ---- */
 html[data-skin="dusk"] .seg button.on{background:rgba(232,132,92,.14)}
-/* ---- card / row selected ---- */
+/* ---- cards ---- */
 html[data-skin="dusk"] .card.selected{box-shadow:0 0 0 1px var(--gold),0 6px 22px rgba(232,132,92,.12)}
 html[data-skin="dusk"] .row.selected{outline-color:rgba(232,132,92,.36)}
-/* ---- drawer star ---- */
 html[data-skin="dusk"] .dw-star.on{border-color:rgba(232,132,92,.45)}
-/* ---- tag chips ---- */
 html[data-skin="dusk"] .tag-chip{border-color:rgba(126,200,168,.22)}
-/* ---- modal glow ---- */
+/* ---- modal ---- */
 html[data-skin="dusk"] .modal{box-shadow:0 18px 60px rgba(6,3,10,.7),0 0 0 1px rgba(190,155,175,.04),0 0 80px -30px rgba(126,200,168,.20)}
 html[data-skin="dusk"] .modal::after{background:radial-gradient(closest-side,rgba(232,132,92,.08),transparent 70%)}
-/* ---- vitality chips (hardcoded rgba) ---- */
+/* ---- vitality colors ---- */
 html[data-skin="dusk"] .v-hot{border-color:rgba(232,132,92,.38);background:rgba(232,132,92,.10)}
 html[data-skin="dusk"] .v-warm{border-color:rgba(126,200,168,.32);background:rgba(126,200,168,.07)}
 html[data-skin="dusk"] .v-cool{border-color:rgba(168,152,200,.32);background:rgba(168,152,200,.07)}
 html[data-skin="dusk"] .v-cold{border-color:var(--line2);background:rgba(255,255,255,.03)}
 html[data-skin="dusk"] .vital.v-hot .vfill{background:linear-gradient(90deg,#c06840,var(--gold))}
-/* ---- skin preview card ---- */
-.prev-dusk{background:radial-gradient(ellipse 130% 80% at 50% -20%,#2a1520 0%,#0c0810 70%)}
-.prev-dusk::before{
-  content:'';position:absolute;inset:14px 14px 12px;border-radius:5px;
+/* ---- bookmark preview card ---- */
+html[data-skin="dusk"] .prev-star-paper{background:linear-gradient(160deg,#2a1f28 0%,#1f1628 100%)}
+html[data-skin="dusk"] .prev-star-paper::before{
   background:
-    linear-gradient(90deg,rgba(232,132,92,.85) 0 26px,transparent 26px) 0 0/100% 5px no-repeat,
-    repeating-linear-gradient(90deg,rgba(190,155,175,.25) 0 18px,transparent 18px 27px) 0 13px/100% 13px no-repeat,
-    repeating-linear-gradient(90deg,rgba(190,155,175,.14) 0 18px,transparent 18px 27px) 0 32px/100% 13px no-repeat;
+    linear-gradient(90deg,rgba(232,132,92,.7) 0 26px,transparent 26px) 0 0/100% 5px no-repeat,
+    repeating-linear-gradient(90deg,rgba(190,155,175,.18) 0 18px,transparent 18px 27px) 0 13px/100% 13px no-repeat,
+    repeating-linear-gradient(90deg,rgba(190,155,175,.10) 0 18px,transparent 18px 27px) 0 32px/100% 13px no-repeat;
 }
-.prev-dusk::after{
-  content:'';position:absolute;top:9px;right:11px;width:5px;height:5px;border-radius:50%;
-  background:#e8845c;box-shadow:0 0 8px 2px rgba(232,132,92,.5);
-}
-
-/* ================================================================
-   SKIN: 星笺 (Star Paper) — 全量覆盖版
-   柔和暖米 × 琥珀铜 — 古星图绘于羊皮笺纸
-   覆盖所有硬编码深色值：topbar / sidebar / 面板 / 弹窗 / 悬浮态 / 阴影
-   ================================================================ */
-html[data-skin="star-paper"]{
-  --bg0:#f2ede6; --bg1:#ebe5dc; --bg2:#e4ddd3; --panel:#eae4db; --panel2:#e0d9cf;
-  --line:rgba(90,70,50,.10); --line2:rgba(90,70,50,.20);
-  --ink:#2c2520; --ink2:#5a4e44; --ink3:#8a7e72; --ink4:#b0a498;
-  --gold:#b07830; --gold2:#c89048; --gold-dim:rgba(176,120,48,.10);
-  --teal:#3a8878; --teal-dim:rgba(58,136,120,.08);
-  --rose:#c05050; --rose-dim:rgba(192,80,80,.08);
-  --green:#4a9068; --blue:#4a6898; --violet:#7858a0;
-  --shadow-1:0 2px 8px rgba(60,40,20,.07);
-  --shadow-2:0 8px 28px rgba(60,40,20,.11);
-}
-html[data-skin="star-paper"] body{background:var(--bg0)}
-html[data-skin="star-paper"] ::selection{background:rgba(176,120,48,.22)}
-html[data-skin="star-paper"] ::-webkit-scrollbar-thumb{background:rgba(90,70,50,.18)}
-
-/* ---- body gradient (landing) ---- */
-html[data-skin="star-paper"] .sky{
-  background:linear-gradient(178deg, var(--bg1) 0%, var(--bg0) 58%, #e8e2d8 100%);
-}
-
-/* ---- nebula orbs ---- */
-html[data-skin="star-paper"] .nebula .a1{background:radial-gradient(circle,rgba(58,136,120,.16),transparent 68%)}
-html[data-skin="star-paper"] .nebula .a2{background:radial-gradient(circle,rgba(74,104,152,.13),transparent 68%)}
-html[data-skin="star-paper"] .nebula .a3{background:radial-gradient(circle,rgba(176,120,48,.14),transparent 68%)}
-html[data-skin="star-paper"] .nebula .a4{background:radial-gradient(circle,rgba(120,88,160,.12),transparent 68%)}
-
-/* ---- buttons ---- */
-html[data-skin="star-paper"] .btn{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .btn:hover{background:rgba(90,70,50,.08);border-color:rgba(90,70,50,.25)}
-html[data-skin="star-paper"] .btn.primary{color:#fff;box-shadow:0 2px 10px rgba(176,120,48,.18)}
-html[data-skin="star-paper"] .btn.primary:hover{box-shadow:0 4px 18px rgba(176,120,48,.28)}
-html[data-skin="star-paper"] .btn.ghost:hover{background:rgba(90,70,50,.06)}
-html[data-skin="star-paper"] .btn.danger{border-color:rgba(192,80,80,.30)}
-html[data-skin="star-paper"] .icon-btn:hover{background:rgba(90,70,50,.08)}
-
-/* ---- inputs ---- */
-html[data-skin="star-paper"] .inp{background:rgba(90,70,50,.05)}
-
-/* ---- landing page ---- */
-html[data-skin="star-paper"] .land-left::before{background:radial-gradient(circle,rgba(74,104,152,.08),rgba(58,136,120,.03) 45%,transparent 72%)}
-html[data-skin="star-paper"] .orbit .r1{border-color:rgba(58,136,120,.16);box-shadow:0 0 60px rgba(58,136,120,.04) inset}
-html[data-skin="star-paper"] .orbit .r2{border-color:rgba(176,120,48,.12)}
-html[data-skin="star-paper"] .orbit .r3{border-color:rgba(120,88,160,.12)}
-html[data-skin="star-paper"] .orbit-spin i{box-shadow:0 0 10px 2px rgba(58,136,120,.40)}
-html[data-skin="star-paper"] .orbit-spin.s2 i{box-shadow:0 0 10px 2px rgba(176,120,48,.40)}
-html[data-skin="star-paper"] .orbit-spin.s3 i{box-shadow:0 0 8px 2px rgba(120,88,160,.40)}
-html[data-skin="star-paper"] .land-title{filter:drop-shadow(2px 16px rgba(74,104,152,.10))}
-html[data-skin="star-paper"] .land-title em{filter:drop-shadow(0 0 12px rgba(176,120,48,.18))}
-html[data-skin="star-paper"] .land-stat{background:linear-gradient(160deg,rgba(90,70,50,.04),rgba(90,70,50,.01));backdrop-filter:blur(6px)}
-html[data-skin="star-paper"] .land-stat:hover{box-shadow:0 10px 26px rgba(60,40,20,.12)}
-html[data-skin="star-paper"] .land-card{
-  background:linear-gradient(168deg,rgba(234,228,219,.94),rgba(224,217,207,.94)) padding-box,
-  linear-gradient(140deg,rgba(58,136,120,.40),rgba(176,120,48,.30) 42%,rgba(120,88,160,.35)) border-box;
-  box-shadow:0 24px 70px rgba(60,40,20,.15);
-}
-html[data-skin="star-paper"] .land-card::after{background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 26%)}
-html[data-skin="star-paper"] .dropzone{
-  background:linear-gradient(rgba(242,237,230,.6),rgba(235,229,220,.6)) padding-box,
-  linear-gradient(120deg,rgba(58,136,120,.40),rgba(176,120,48,.30),rgba(120,88,160,.35)) border-box;
-}
-html[data-skin="star-paper"] .dropzone::before{background:linear-gradient(110deg,transparent 32%,rgba(255,255,255,.4) 50%,transparent 68%)}
-html[data-skin="star-paper"] .dropzone:hover,html[data-skin="star-paper"] .dropzone.over{
-  box-shadow:0 12px 32px rgba(58,136,120,.08),0 0 0 1px rgba(176,120,48,.20) inset;
-}
-html[data-skin="star-paper"] .dropzone .dz-ico{
-  background:radial-gradient(circle at 50% 40%,rgba(176,120,48,.14),rgba(58,136,120,.06) 60%,transparent 72%);
-  border-color:rgba(176,120,48,.22);color:var(--gold);
-}
-html[data-skin="star-paper"] .dropzone .dz-ico::before{border-color:rgba(58,136,120,.22)}
-html[data-skin="star-paper"] .dropzone .dz-ico::after{border-color:rgba(176,120,48,.22)}
-html[data-skin="star-paper"] .dropzone .dz-ico svg{filter:drop-shadow(0 0 6px rgba(176,120,48,.30))}
-html[data-skin="star-paper"] .sky-preview{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .sky-slider::-webkit-slider-thumb{border-color:var(--bg0)}
-
-/* ============ TOPBAR ============ */
-html[data-skin="star-paper"] #topbar{background:rgba(242,237,230,.82);backdrop-filter:blur(14px)}
-html[data-skin="star-paper"] #search{background:rgba(90,70,50,.06)}
-html[data-skin="star-paper"] #search:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(176,120,48,.10)}
-html[data-skin="star-paper"] #cmdTrigger:hover{background:rgba(90,70,50,.08)}
-
-/* ============ SIDEBAR ============ */
-html[data-skin="star-paper"] #sidebar{background:rgba(235,229,220,.6)}
-html[data-skin="star-paper"] .nav-item:hover{background:rgba(90,70,50,.06)}
-html[data-skin="star-paper"] .tree-row:hover{background:rgba(90,70,50,.05)}
-html[data-skin="star-paper"] .tree-more:hover{background:rgba(90,70,50,.08)}
-html[data-skin="star-paper"] .tree-rename{background:rgba(90,70,50,.06)}
-html[data-skin="star-paper"] .side-foot{background:rgba(228,221,211,.7)}
-html[data-skin="star-paper"] .store-bar{background:rgba(90,70,50,.08)}
-
-/* ============ MAIN CONTENT ============ */
-html[data-skin="star-paper"] .seg{background:rgba(90,70,50,.05)}
-html[data-skin="star-paper"] .seg button.on{background:rgba(176,120,48,.12);color:var(--gold)}
-html[data-skin="star-paper"] .crumb:hover{background:rgba(90,70,50,.06)}
-html[data-skin="star-paper"] .card{background:var(--panel);border-color:rgba(90,70,50,.10)}
-html[data-skin="star-paper"] .card:hover{border-color:rgba(90,70,50,.18)}
-html[data-skin="star-paper"] .card.selected{box-shadow:0 0 0 1px var(--gold),0 4px 16px rgba(176,120,48,.10)}
-html[data-skin="star-paper"] .card-check{background:rgba(90,70,50,.06)}
-html[data-skin="star-paper"] .card-check svg{color:#fff}
-html[data-skin="star-paper"] .favi{background:rgba(90,70,50,.05)}
-html[data-skin="star-paper"] .row:hover{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .row.selected{outline-color:rgba(176,120,48,.30)}
-
-/* ============ DRAWER ============ */
-html[data-skin="star-paper"] #drawer{box-shadow:-16px 0 50px rgba(60,40,20,.12)}
-html[data-skin="star-paper"] .dw-star{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .dw-star.on{border-color:rgba(176,120,48,.40)}
-html[data-skin="star-paper"] .dw-meta .mm{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .tag-chip{border-color:rgba(58,136,120,.20)}
-
-/* ============ MODAL / MASK ============ */
-html[data-skin="star-paper"] .mask{background:rgba(40,30,20,.25);backdrop-filter:blur(3px)}
-html[data-skin="star-paper"] .modal{
-  background:linear-gradient(175deg,var(--panel2),var(--panel));
-  border-color:rgba(90,70,50,.18);
-  box-shadow:0 18px 60px rgba(40,30,20,.15),0 0 0 1px rgba(90,70,50,.04),0 0 60px -30px rgba(58,136,120,.10);
-}
-html[data-skin="star-paper"] .modal::after{background:radial-gradient(closest-side,rgba(176,120,48,.05),transparent 70%)}
-html[data-skin="star-paper"] .mask.show .modal{box-shadow:0 24px 80px rgba(40,30,20,.18),0 0 0 1px rgba(90,70,50,.06),0 0 100px -30px rgba(58,136,120,.12)}
-html[data-skin="star-paper"] .picker{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .pick-row:hover{background:rgba(90,70,50,.06)}
-html[data-skin="star-paper"] .snap-item{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .ctx-item:hover{background:rgba(90,70,50,.07)}
-
-/* ============ HINT BOXES (all variants) ============ */
-html[data-skin="star-paper"] .hint-box{background:linear-gradient(135deg,rgba(58,136,120,.06),rgba(58,136,120,.02));border-color:rgba(58,136,120,.18)}
-html[data-skin="star-paper"] .hint-box::before{background:linear-gradient(180deg,var(--teal),rgba(58,136,120,.12))}
-html[data-skin="star-paper"] .hint-box code{color:var(--teal);background:rgba(58,136,120,.08)}
-html[data-skin="star-paper"] .hint-box.warn{background:linear-gradient(135deg,rgba(176,120,48,.07),rgba(176,120,48,.02));border-color:rgba(176,120,48,.22)}
-html[data-skin="star-paper"] .hint-box.warn::before{background:linear-gradient(180deg,var(--gold),rgba(176,120,48,.12))}
-html[data-skin="star-paper"] .hint-box.warn code{color:#9a6820;background:rgba(176,120,48,.10)}
-html[data-skin="star-paper"] .hint-box.danger{background:linear-gradient(135deg,rgba(192,80,80,.07),rgba(192,80,80,.02));border-color:rgba(192,80,80,.22)}
-html[data-skin="star-paper"] .hint-box.danger::before{background:linear-gradient(180deg,var(--rose),rgba(192,80,80,.12))}
-html[data-skin="star-paper"] .hint-box.danger code{color:var(--rose);background:rgba(192,80,80,.10)}
-html[data-skin="star-paper"] .hint-box.ok{background:linear-gradient(135deg,rgba(74,144,104,.07),rgba(74,144,104,.02));border-color:rgba(74,144,104,.22)}
-html[data-skin="star-paper"] .hint-box.ok::before{background:linear-gradient(180deg,var(--green),rgba(74,144,104,.12))}
-
-/* ============ CHOICE CARDS / PROTO PANELS / MISC ============ */
-html[data-skin="star-paper"] .choice-card{background:linear-gradient(135deg,rgba(90,70,50,.04),rgba(90,70,50,.02))}
-html[data-skin="star-paper"] .choice-card:hover{border-color:rgba(176,120,48,.40);background:linear-gradient(135deg,var(--gold-dim),rgba(90,70,50,.03));box-shadow:0 12px 32px -14px rgba(176,120,48,.25)}
-html[data-skin="star-paper"] .choice-card>svg{border-color:rgba(176,120,48,.22)}
-html[data-skin="star-paper"] .proto-panel{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .proto-tag{border-color:rgba(58,136,120,.18)}
-html[data-skin="star-paper"] .progress-box{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .diff-scroll{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .dlg-empty .de-ico{background:linear-gradient(135deg,rgba(58,136,120,.10),rgba(58,136,120,.03));border-color:rgba(58,136,120,.18);box-shadow:0 8px 24px -10px rgba(58,136,120,.20)}
-html[data-skin="star-paper"] .empty svg{background:radial-gradient(circle at 50% 42%, rgba(58,136,120,.06), transparent 72%)}
-
-/* ============ VITALITY CHIPS ============ */
-html[data-skin="star-paper"] .v-hot{color:#9a6820;border-color:rgba(176,120,48,.32);background:rgba(176,120,48,.08)}
-html[data-skin="star-paper"] .v-warm{color:#2e7060;border-color:rgba(58,136,120,.28);background:rgba(58,136,120,.06)}
-html[data-skin="star-paper"] .v-cool{color:#3a5880;border-color:rgba(74,104,152,.28);background:rgba(74,104,152,.06)}
-html[data-skin="star-paper"] .v-cold{color:var(--ink3);border-color:rgba(90,70,50,.15);background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .vital.v-hot .vfill{background:linear-gradient(90deg,#9a6820,var(--gold))}
-html[data-skin="star-paper"] .vital.v-hot .vnum{color:#9a6820}
-html[data-skin="star-paper"] .vital.v-warm .vfill{background:var(--teal)}
-html[data-skin="star-paper"] .vital.v-warm .vnum{color:#2e7060}
-html[data-skin="star-paper"] .vital.v-cool .vfill{background:var(--blue)}
-html[data-skin="star-paper"] .vital.v-cool .vnum{color:#3a5880}
-html[data-skin="star-paper"] .vital.v-cold .vfill{background:var(--ink4)}
-html[data-skin="star-paper"] .vital.v-cold .vnum{color:var(--ink3)}
-
-/* ============ STATS / TAG CLOUD / CLUSTERS ============ */
-html[data-skin="star-paper"] .stat-grid>div{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .tag-cloud-item{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .tag-cloud-item:hover{background:rgba(90,70,50,.08)}
-html[data-skin="star-paper"] .hp{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .cluster-card{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .cluster-tag{background:rgba(90,70,50,.04)}
-html[data-skin="star-paper"] .domain-pill{background:rgba(90,70,50,.04)}
-
-/* ============ COMMAND PALETTE ============ */
-html[data-skin="star-paper"] .cmd-box{background:var(--panel);border-color:rgba(90,70,50,.18)}
-html[data-skin="star-paper"] .cmd-item:hover,html[data-skin="star-paper"] .cmd-item.active{background:rgba(90,70,50,.05)}
-html[data-skin="star-paper"] .cmd-item .ci-fav{background:rgba(90,70,50,.05);border-color:rgba(90,70,50,.10)}
-
-/* ============ SYNC PILL / MISC ============ */
-html[data-skin="star-paper"] .sync-pill{border-color:rgba(90,70,50,.12)}
-html[data-skin="star-paper"] .sync-pill:hover{background:rgba(90,70,50,.04)}
-
-/* ============ SKIN PREVIEW CARD ============ */
-.prev-star-paper{background:linear-gradient(160deg,#f2ede6 0%,#e8e2d8 100%)}
-.prev-star-paper::before{
-  content:'';position:absolute;inset:14px 14px 12px;border-radius:5px;
-  background:
-    linear-gradient(90deg,rgba(176,120,48,.7) 0 26px,transparent 26px) 0 0/100% 5px no-repeat,
-    repeating-linear-gradient(90deg,rgba(90,70,50,.18) 0 18px,transparent 18px 27px) 0 13px/100% 13px no-repeat,
-    repeating-linear-gradient(90deg,rgba(90,70,50,.10) 0 18px,transparent 18px 27px) 0 32px/100% 13px no-repeat;
-}
-.prev-star-paper::after{
-  content:'';position:absolute;top:9px;right:11px;width:5px;height:5px;border-radius:50%;
-  background:#b07830;box-shadow:0 0 6px 1px rgba(176,120,48,.4);
-}
-
-
+html[data-skin="dusk"] .prev-star-paper::after{background:var(--gold)}
 </style>
 </head>
 <body>
@@ -1120,7 +897,7 @@ html[data-skin="star-paper"] .sync-pill:hover{background:rgba(90,70,50,.04)}
         <button class="btn primary" id="landBrowse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>选择文件…</button>
         <button class="btn ghost" id="landEmpty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/></svg>从空白开始</button>
       </div>
-      <p class="land-note">数据保存在浏览器 <code>IndexedDB</code> 中（无 5 MB 上限），可随时导出 JSON / HTML 备份，或推送到 NAS（WebDAV / S3）远程同步。</p>
+      <p class="land-note">数据保存在浏览器 <code>localStorage</code> 中，可随时导出 JSON / HTML 备份，或推送到 NAS（WebDAV / S3）远程同步。</p>
     </div>
   </div>
 </div>
@@ -1159,12 +936,17 @@ html[data-skin="star-paper"] .sync-pill:hover{background:rgba(90,70,50,.04)}
         <div id="tree"></div>
       </div>
       <div class="side-foot">
-        <div class="store-meter"><span id="storeText">0 KB</span><div class="store-bar"><i id="storeBar" style="width:2%"></i></div><span>IndexedDB</span></div>
+        <div class="store-meter"><span id="storeText">0 KB</span><div class="store-bar"><i id="storeBar" style="width:2%"></i></div><span>localStorage</span></div>
         <div class="side-foot-btns">
           <button class="btn" id="btnImport">导入</button>
           <button class="btn" id="btnExport">导出</button>
           <button class="btn" id="btnClassify">智能分档</button>
           <button class="btn" id="btnHealth">检测活性</button>
+          <button class="btn" id="btnOcr" title="OCR 图片书签">📷 OCR</button>
+          <button class="btn" id="btnOpenReader" title="稍后读模式">📖 阅读</button>
+          <button class="btn" id="btnOpenGraph" title="知识图谱">🕸️ 图谱</button>
+          <button class="btn" id="btnOpenRss" title="RSS 订阅">📡 RSS</button>
+          <button class="btn" id="btnOpenDashboard" title="仪表盘">📊 仪表盘</button>
         </div>
       </div>
     </aside>
@@ -1335,8 +1117,7 @@ let DB = emptyDB();
 function emptyDB(){ return { folders:{}, folderOrder:{root:[]}, bookmarks:{}, bookmarkOrder:{root:[]}, meta:{createdAt:Date.now(), updatedAt:0} }; }
 let settings = { sync:{mode:'off', webdav:{url:'',user:'',pass:''}, s3:{endpoint:'',region:'us-east-1',ak:'',sk:'',bucket:'',key:'bookmarks/star-reader.json'}, nas:{url:'',apiKey:''}, autoCheck:true, lastPush:0, lastPull:0},
   llm:{base:'', key:'', model:'', preset:'custom', extra:''}, healthCheck:{nasUrl:'', enabled:false}, ui:{viewMode:'grid', collapsed:{}},
-  skin:'star-orbit',
-  sky:{ intensity:70, aurora:true, parallax:true, shootingStars:true, shimmer:true, orbitBrightness:60 } };
+  skin:'star-orbit' };
 let clip = null;      // {mode:'cut'|'copy', ids:[]}
 let undoBuf = null;   // for delete undo
 let sel = new Set();
@@ -1361,23 +1142,6 @@ var _dbByteEstimate=0;
 function updateDbByteEstimate(){_dbByteEstimate=JSON.stringify(DB).length*2;}
 
 function touch(){ DB.meta.updatedAt = Date.now(); invalidateVitality(); persistSoon(); }
-
-/* ---- IndexedDB storage (replaces localStorage for the main DB) ---- */
-const IDB_NAME='star-reader', IDB_STORE='kv';
-let _idbPromise=null;
-function _idb(){
-  if(!_idbPromise){
-    _idbPromise=new Promise((res,rej)=>{
-      const r=indexedDB.open(IDB_NAME,1);
-      r.onupgradeneeded=()=>{ r.result.createObjectStore(IDB_STORE); };
-      r.onsuccess=()=>res(r.result);
-      r.onerror=()=>rej(r.error);
-    });
-  }
-  return _idbPromise;
-}
-function idbGet(key){ return _idb().then(db=>new Promise((res,rej)=>{ const tx=db.transaction(IDB_STORE,'readonly'); const q=tx.objectStore(IDB_STORE).get(key); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); })); }
-function idbPut(key,val){ return _idb().then(db=>new Promise((res)=>{ const tx=db.transaction(IDB_STORE,'readwrite'); tx.objectStore(IDB_STORE).put(val,key); tx.oncomplete=()=>res(); tx.onerror=()=>res(); })); }
 
 let persistT=null;
 function persistSoon(){ clearTimeout(persistT); persistT=setTimeout(persist,120); }
@@ -1712,7 +1476,7 @@ function importJSONText(text){
   function spawnShooter(){ const fromLeft=Math.random()<.5; shooters.push({x:fromLeft?Math.random()*W*.4:W*(.6+Math.random()*.4),y:Math.random()*H*.5,vx:(fromLeft?1:-1)*(7+Math.random()*5)*D,vy:(2.4+Math.random()*2)*D,life:0,max:46+Math.random()*22,c:Math.random()<.4?'99,207,216':(Math.random()<.5?'242,193,78':'220,230,255')}); }
   let t=0,acc=0;
   function frame(){
-    t+=0.016; acc+=0.016; if(acc>2.4+Math.random()*3.2){ acc=0; if((settings.sky||{}).shootingStars!==false && shooters.length<2) spawnShooter(); }
+    t+=0.016; acc+=0.016; if(acc>2.4+Math.random()*3.2){ acc=0; if(shooters.length<2) spawnShooter(); }
     cx.clearRect(0,0,W,H);
     cx.lineWidth=D*.6;
     for(const pts of consts){ cx.strokeStyle='rgba(150,175,225,.05)'; cx.beginPath(); pts.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y)); cx.stroke();
@@ -1752,7 +1516,7 @@ document.addEventListener('error', e=>{
   }
 }, true);
 
-function _renderSidebarImpl(){
+function renderSidebar(){
   const allBms=Object.values(DB.bookmarks);
   const total=allBms.filter(b=>!b.archived).length, starred=allBms.filter(b=>b.starred&&!b.archived).length;
   const tidyN=tidyQueue().length, archN=allBms.filter(b=>b.archived).length;
@@ -1768,7 +1532,13 @@ function _renderSidebarImpl(){
     <button class="nav-item ${isSmart('dupes')?'active':''}" data-nav="dupes">${ic('dup')}<span>重复项</span><span class="cnt">${dupeGroupCount()}</span></button>
     <button class="nav-item ${isSmart('tidy')?'active':''}" data-nav="tidy">${ic('filter')}<span>整理台</span><span class="cnt">${tidyN}</span></button>
     <button class="nav-item ${isSmart('archive')?'active':''}" data-nav="archive">${ic('archive')}<span>归档</span><span class="cnt">${archN}</span></button>
-    <button class="nav-item ${isSmart('stats')?'active':''}" data-nav="stats">${ic('chart')}<span>数据统计</span><span class="cnt"></span></button>`;
+    <button class="nav-item ${isSmart('stats')?'active':''}" data-nav="stats">${ic('chart')}<span>数据统计</span><span class="cnt"></span></button>
+    <div class="nav-divider"></div>
+    <button class="nav-item ext-nav" data-nav="graph"><span class="nav-ic">🕸️</span><span>知识图谱</span><span class="cnt"></span></button>
+    <button class="nav-item ext-nav" data-nav="rss"><span class="nav-ic">📡</span><span>RSS 订阅</span><span class="cnt" id="rssUnreadCount"></span></button>
+    <button class="nav-item ext-nav" data-nav="reader"><span class="nav-ic">📖</span><span>稍后读</span><span class="cnt" id="readLaterCount"></span></button>
+    <button class="nav-item ext-nav" data-nav="dashboard"><span class="nav-ic">📊</span><span>仪表盘</span><span class="cnt"></span></button>
+    <button class="nav-item ext-nav" data-nav="history"><span class="nav-ic">🕐</span><span>版本历史</span><span class="cnt"></span></button>`;
   $('#tree').innerHTML = childrenOf(null).map(id=>treeNode(id,0)).join('') ||
     `<div class="tree-empty">还没有文件夹，点右上角 + 新建</div>`;
 }
@@ -1822,7 +1592,7 @@ function visibleBookmarks(){
   return list;
 }
 
-function _renderMainImpl(){
+function renderMain(){
   const c=$('#content');
   if(searchQ){ renderSearch(c); return; }
   if(view.type==='smart'){
@@ -2722,8 +2492,9 @@ function setSyncBusy(b){ $('#syncDot').classList.toggle('busy', b); }
 /* ---- 皮肤 ---- */
 const SKINS=[
   {id:'star-orbit', name:'星轨', sub:'深空蓝 · 金色点缀', live:true},
-  {id:'dusk', name:'暮光', sub:'暖珊瑚 · 深梅紫', live:true},
-  {id:'star-paper', name:'星笺', sub:'暖米羊皮纸 · 琥珀铜', live:true},
+  {id:'dusk', name:'暮光', sub:'暖珊瑚 × 深梅紫 · 日落暮色', live:true},
+  {id:'slot-2', name:'预留皮肤 ②', sub:'位已留好 · 敬请期待', live:false},
+  {id:'slot-3', name:'预留皮肤 ③', sub:'位已留好 · 敬请期待', live:false},
 ];
 function applySkin(){ document.documentElement.setAttribute('data-skin', settings.skin||'star-orbit'); }
 function skinGridHTML(){
@@ -2745,7 +2516,6 @@ function openSettings(){
     +`<div class="md-body">
       <div class="tabs">
         <button class="tab on" data-stab="skin">${ic('spark')}皮肤</button>
-        <button class="tab" data-stab="sky">${ic('star')}星轨</button>
         <button class="tab" data-stab="sync">${ic('cloud')}远程同步</button>
         <button class="tab" data-stab="data">${ic('note')}数据管理</button>
       </div>
@@ -2753,47 +2523,6 @@ function openSettings(){
       <div data-spane="skin">
         <div class="skin-grid" id="skinGrid">${skinGridHTML()}</div>
         <div class="hint-box" style="margin-top:14px">${ic('spark')} 皮肤同时作用于新标签页发射台（插件 newtab）。更多皮肤将在后续版本加入；保存后随设置一起在各端共享（localStorage / 插件 storage）。</div>
-      </div>
-
-      
-      <div data-spane="sky" class="hidden">
-        <div class="sky-section">
-          <h4>整体效果强度</h4>
-          <div class="sky-row">
-            <label>视觉强度</label>
-            <input type="range" class="sky-slider" id="skyIntensity" min="0" max="100" value="${(settings.sky||{}).intensity??70}">
-            <span class="sky-val" id="skyIntVal">${(settings.sky||{}).intensity??70}%</span>
-          </div>
-          <div class="sky-preview"><div class="sp-label">预览</div><div class="sp-bar" id="skyPrevBar"></div></div>
-        </div>
-        <div class="sky-section">
-          <h4>效果开关</h4>
-          <div class="sky-row">
-            <label>极光光晕</label>
-            <label class="sky-toggle"><input type="checkbox" id="skyAurora" ${(settings.sky||{}).aurora!==false?'checked':''}><span class="track"></span><span class="knob"></span></label>
-          </div>
-          <div class="sky-row">
-            <label>鼠标视差（轨道跟随）</label>
-            <label class="sky-toggle"><input type="checkbox" id="skyParallax" ${(settings.sky||{}).parallax!==false?'checked':''}><span class="track"></span><span class="knob"></span></label>
-          </div>
-          <div class="sky-row">
-            <label>流星划过</label>
-            <label class="sky-toggle"><input type="checkbox" id="skyShoot" ${(settings.sky||{}).shootingStars!==false?'checked':''}><span class="track"></span><span class="knob"></span></label>
-          </div>
-          <div class="sky-row">
-            <label>标题流光</label>
-            <label class="sky-toggle"><input type="checkbox" id="skyShimmer" ${(settings.sky||{}).shimmer!==false?'checked':''}><span class="track"></span><span class="knob"></span></label>
-          </div>
-        </div>
-        <div class="sky-section">
-          <h4>轨道亮度</h4>
-          <div class="sky-row">
-            <label>轨道环发光</label>
-            <input type="range" class="sky-slider" id="skyOrbit" min="0" max="100" value="${(settings.sky||{}).orbitBrightness??60}">
-            <span class="sky-val" id="skyOrbVal">${(settings.sky||{}).orbitBrightness??60}%</span>
-          </div>
-        </div>
-        <div class="hint-box">${ic('spark')} 调整即时预览，保存后持久生效。强度为 0 时所有动效静默，适合低性能设备或专注模式。</div>
       </div>
 
       <div data-spane="sync" class="hidden">
@@ -2893,14 +2622,6 @@ function openSettings(){
         settings.sync.nas={url:(el.querySelector('#nasUrl')||{}).value.trim()||'', apiKey:(el.querySelector('#nasKey')||{}).value||''};
         settings.sync.autoCheck=el.querySelector('#stAuto').checked;
         settings.healthCheck={nasUrl:(el.querySelector("#hcNasUrl")||{}).value||"", enabled:!!(el.querySelector("#hcEnabled")||{}).checked};
-        settings.sky={
-          intensity:+el.querySelector('#skyIntensity').value,
-          aurora:el.querySelector('#skyAurora').checked,
-          parallax:el.querySelector('#skyParallax').checked,
-          shootingStars:el.querySelector('#skyShoot').checked,
-          shimmer:el.querySelector('#skyShimmer').checked,
-          orbitBrightness:+el.querySelector('#skyOrbit').value
-        };
       };
       const bindSkinGrid=()=>{
         el.querySelectorAll('#skinGrid .skin-card').forEach(c=>c.onclick=()=>{
@@ -2912,14 +2633,6 @@ function openSettings(){
         });
       };
       bindSkinGrid();
-      // sky tab live preview
-      const skyInt=el.querySelector('#skyIntensity'), skyIntV=el.querySelector('#skyIntVal'), skyPrev=el.querySelector('#skyPrevBar');
-      const skyOrb=el.querySelector('#skyOrbit'), skyOrbV=el.querySelector('#skyOrbVal');
-      skyInt.oninput=()=>{ skyIntV.textContent=skyInt.value+'%'; skyPrev.style.opacity=(skyInt.value/100*.9+.1).toFixed(2); applySkyPreview(+skyInt.value, el.querySelector('#skyAurora').checked, el.querySelector('#skyShimmer').checked, +skyOrb.value); };
-      skyOrb.oninput=()=>{ skyOrbV.textContent=skyOrb.value+'%'; applySkyPreview(+skyInt.value, el.querySelector('#skyAurora').checked, el.querySelector('#skyShimmer').checked, +skyOrb.value); };
-      el.querySelector('#skyAurora').onchange=()=>applySkyPreview(+skyInt.value, el.querySelector('#skyAurora').checked, el.querySelector('#skyShimmer').checked, +skyOrb.value);
-      el.querySelector('#skyShimmer').onchange=()=>applySkyPreview(+skyInt.value, el.querySelector('#skyAurora').checked, el.querySelector('#skyShimmer').checked, +skyOrb.value);
-      skyPrev.style.opacity=((+skyInt.value)/100*.9+.1).toFixed(2);
       el.querySelector('#stTest').onclick=async()=>{ collect(); msg('正在测试…'); try{ msg(await syncTest(),'var(--teal)'); }catch(e){ msg('✕ '+e.message,'var(--rose)'); } };
       el.querySelector('#stPush').onclick=async()=>{ collect(); msg('正在推送…'); try{ await syncPush(); msg('✓ 已推送 '+new Date().toLocaleTimeString('zh-CN',{hour12:false}),'var(--green)'); }catch(e){ msg('✕ '+e.message,'var(--rose)'); } };
       el.querySelector('#stPull').onclick=async()=>{ collect(); msg('正在拉取…'); try{ const n=await syncPull(); msg('✓ 已拉取 '+n+' 个书签','var(--green)'); }catch(e){ msg('✕ '+e.message,'var(--rose)'); } };
@@ -2927,7 +2640,7 @@ function openSettings(){
       el.querySelector('#stExpHtml').onclick=()=>{ dl(`bookmarks_${stamp()}.html`, exportNetscape(), 'text/html'); toast('已导出 HTML','ok'); };
       el.querySelector('#stClear').onclick=async()=>{
         const r=await confirmDialog({title:'清空全部数据？', danger:true, ok:'清空',
-          body:'将删除所有书签与文件夹（本地 IndexedDB）。导出的 JSON 备份仍可随时拖回恢复。',
+          body:'将删除所有书签与文件夹（本地 localStorage）。导出的 JSON 备份仍可随时拖回恢复。',
           checkbox:{label:'清空前先下载一份 JSON 备份', checked:true}});
         if(r && r.ok){
           if(r.checked) dl(`star-reader_backup_${stamp()}.json`, exportJSON(), 'application/json');
@@ -2936,56 +2649,9 @@ function openSettings(){
           toast('已清空全部数据','ok');
         }
       };
-      el.querySelector('#stSave').onclick=()=>{ collect(); persistSettings(); updateSyncPill(); applySkin(); applySkySettings(); closeModal(); toast('设置已保存','ok'); };
+      el.querySelector('#stSave').onclick=()=>{ collect(); persistSettings(); updateSyncPill(); closeModal(); toast('设置已保存','ok'); };
     }});
 }
-
-
-/* ================= sky theme apply ================= */
-function applySkySettings(){
-  const sk = settings.sky || {};
-  const intensity = (sk.intensity ?? 70) / 100;
-  const orbitB = (sk.orbitBrightness ?? 60) / 100;
-  // aurora opacity
-  document.querySelectorAll('.nebula .aur').forEach(el=>{ el.style.opacity = sk.aurora!==false ? (0.3 + intensity*0.5).toFixed(2) : '0'; });
-  // orbit
-  const orbit = document.querySelector('.orbit');
-  if(orbit){
-    orbit.style.opacity = (0.2 + orbitB*0.8).toFixed(2);
-    orbit.querySelectorAll('.orbit-ring').forEach(r=>{ r.style.borderColor = r.style.borderColor; }); // triggers repaint
-  }
-  // orbit ring brightness via CSS var
-  document.documentElement.style.setProperty('--orbit-glow', (orbitB*1).toFixed(2));
-  // title shimmer
-  const title = document.querySelector('.land-title');
-  if(title) title.style.animationPlayState = sk.shimmer!==false ? 'running' : 'paused';
-  // parallax
-  window.__skyParallax = sk.parallax !== false;
-}
-function applySkyPreview(intensity, aurora, shimmer, orbitB){
-  const i = intensity/100, o = orbitB/100;
-  document.querySelectorAll('.nebula .aur').forEach(el=>{ el.style.opacity = aurora ? (0.3+i*0.5).toFixed(2) : '0'; });
-  const orbit = document.querySelector('.orbit');
-  if(orbit) orbit.style.opacity = (0.2+o*0.8).toFixed(2);
-  const title = document.querySelector('.land-title');
-  if(title) title.style.animationPlayState = shimmer ? 'running' : 'paused';
-}
-// mouse parallax for orbit
-(function(){
-  let raf=0;
-  document.addEventListener('mousemove', e=>{
-    if(!window.__skyParallax) return;
-    if(raf) return;
-    raf=requestAnimationFrame(()=>{
-      raf=0;
-      const orbit=document.querySelector('.orbit');
-      if(!orbit) return;
-      const cx=window.innerWidth/2, cy=window.innerHeight/2;
-      const dx=(e.clientX-cx)/cx, dy=(e.clientY-cy)/cy;
-      orbit.style.transform='translateY(-50%) translate('+(-dx*18)+'px,'+(-dy*12)+'px)';
-    });
-  });
-})();
 
 /* ================= remote sync clients ================= */
 function wdHeaders(extra){
@@ -4471,6 +4137,112 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .bar-t{flex:1;height:14px;background:rgba(255,255,255,.04);border-radius:4px;overflow:hidden}
 .bar-f{height:100%;border-radius:4px}
 .bar-n{width:32px;font-size:10px;font-family:monospace;color:#66749a;text-align:right}
+/* ============ BLOCK 10: Knowledge Layer Styles ============ */
+
+/* OCR Modal */
+#ocrModal .modal-card { width: min(700px, 94vw); max-height: 82vh; }
+.ocr-dropzone { border: 2px dashed var(--line2); border-radius: var(--r-md); padding: 40px 20px; text-align: center; transition: all .25s; cursor: pointer; }
+.ocr-dropzone:hover, .ocr-dropzone.over { border-color: var(--gold); background: var(--gold-dim); }
+.ocr-preview-list { max-height: 50vh; overflow-y: auto; margin-top: 16px; }
+.ocr-item { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); margin-bottom: 8px; transition: all .18s; }
+.ocr-item:hover { border-color: var(--line2); }
+.ocr-item .ocr-check { flex: none; }
+.ocr-item .ocr-text { flex: 1; min-width: 0; }
+.ocr-item .ocr-text input { width: 100%; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px; color: var(--ink); }
+.ocr-item .ocr-text input:focus { border-color: var(--teal); outline: none; }
+.ocr-item .ocr-conf { font-size: 11px; padding: 2px 8px; border-radius: 99px; flex: none; }
+.ocr-conf.high { color: var(--green); background: rgba(125,219,164,.12); }
+.ocr-conf.medium { color: var(--gold); background: var(--gold-dim); }
+.ocr-conf.low { color: var(--rose); background: var(--rose-dim); }
+.ocr-item .ocr-del { flex: none; color: var(--ink4); cursor: pointer; padding: 4px; }
+.ocr-item .ocr-del:hover { color: var(--rose); }
+
+/* Reader View */
+.reader-view { position: fixed; inset: 0; z-index: 60; background: var(--bg0); display: flex; flex-direction: column; animation: fadeUp .3s var(--ease); }
+.reader-view .reader-header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.reader-view .reader-body { flex: 1; overflow-y: auto; padding: 30px 20px; display: flex; justify-content: center; }
+.reader-view .reader-content { max-width: 680px; width: 100%; font-size: 16px; line-height: 1.85; color: var(--ink); }
+.reader-view .reader-content h1, .reader-view .reader-content h2, .reader-view .reader-content h3 { font-family: var(--disp); color: var(--gold2); margin: 1.6em 0 .6em; }
+.reader-view .reader-content p { margin-bottom: 1.1em; }
+.reader-view .reader-content a { color: var(--teal); }
+.reader-view .reader-content img { max-width: 100%; border-radius: var(--r-sm); }
+.reader-view .reader-content blockquote { border-left: 3px solid var(--gold); padding-left: 16px; color: var(--ink2); margin: 1.4em 0; }
+.reader-view .reader-content code { font-family: var(--mono); background: rgba(255,255,255,.06); padding: 2px 6px; border-radius: 4px; font-size: .88em; }
+.reader-view .reader-content pre { background: rgba(0,0,0,.3); padding: 16px; border-radius: var(--r-sm); overflow-x: auto; }
+.reader-view .reader-progress { height: 3px; background: var(--gold); transition: width .1s; }
+.reader-highlight { background: rgba(242,193,78,.28); padding: 1px 2px; border-radius: 2px; cursor: pointer; }
+
+/* Graph View */
+.graph-view { position: fixed; inset: 0; z-index: 55; background: var(--bg0); display: flex; flex-direction: column; }
+.graph-view .graph-header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.graph-view .graph-container { flex: 1; overflow: hidden; }
+.graph-view .graph-container svg { width: 100%; height: 100%; }
+
+/* RSS View */
+.rss-view { position: fixed; inset: 0; z-index: 54; background: var(--bg0); display: flex; }
+.rss-sidebar { width: 260px; border-right: 1px solid var(--line); overflow-y: auto; padding: 16px; }
+.rss-feed-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer; transition: all .15s; }
+.rss-feed-item:hover { background: rgba(255,255,255,.04); }
+.rss-feed-item.active { background: var(--gold-dim); border: 1px solid rgba(242,193,78,.3); }
+.rss-feed-item .rss-name { flex: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rss-feed-item .rss-badge { font-size: 10px; background: var(--violet); color: #fff; padding: 1px 6px; border-radius: 99px; }
+.rss-main { flex: 1; overflow-y: auto; padding: 20px; }
+.rss-item { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-md); margin-bottom: 10px; transition: all .18s; cursor: pointer; }
+.rss-item:hover { border-color: var(--line2); }
+.rss-item .rss-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.rss-item .rss-summary { font-size: 12px; color: var(--ink3); line-height: 1.6; }
+.rss-item .rss-meta { display: flex; gap: 10px; margin-top: 6px; font-size: 11px; color: var(--ink4); }
+.rss-item.read { opacity: .55; }
+
+/* Dashboard View */
+.dashboard-view { position: fixed; inset: 0; z-index: 53; background: var(--bg0); overflow-y: auto; }
+.dashboard-view .dashboard-header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg0); z-index: 2; }
+
+/* Zen Mode */
+body.zen-mode #topbar, body.zen-mode #sidebar { display: none; }
+body.zen-mode #main { padding-left: 0; }
+body.zen-mode #content { padding: 30px 60px; }
+
+/* Keyboard Help */
+#keyboard-help-modal { position: fixed; inset: 0; z-index: 999; background: rgba(3,7,15,.8); display: flex; align-items: center; justify-content: center; }
+#keyboard-help-modal .kh-card { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r-lg); padding: 28px 32px; max-width: 560px; width: 90%; max-height: 78vh; overflow-y: auto; box-shadow: var(--shadow-2); }
+#keyboard-help-modal h2 { font-family: var(--disp); font-size: 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+#keyboard-help-modal .kh-section { margin-bottom: 16px; }
+#keyboard-help-modal .kh-section h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink4); margin-bottom: 6px; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+#keyboard-help-modal .kh-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12.5px; }
+#keyboard-help-modal .kh-row span:first-child { color: var(--ink2); }
+
+/* Version History */
+.vh-view { position: fixed; inset: 0; z-index: 56; background: var(--bg0); display: flex; flex-direction: column; overflow: hidden; }
+.vh-timeline { flex: 1; overflow-y: auto; padding: 20px; }
+.vh-commit { display: flex; gap: 14px; padding: 12px 0; border-left: 2px solid var(--line); margin-left: 16px; padding-left: 20px; position: relative; }
+.vh-commit::before { content: ""; position: absolute; left: -7px; top: 18px; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); border: 2px solid var(--bg0); }
+.vh-commit .vh-info { flex: 1; }
+.vh-commit .vh-msg { font-size: 13px; font-weight: 500; }
+.vh-commit .vh-meta { font-size: 11px; color: var(--ink4); margin-top: 2px; }
+.vh-commit .vh-diff { font-size: 11px; color: var(--ink3); margin-top: 4px; font-family: var(--mono); }
+
+/* Migration Wizard */
+.mw-steps { display: flex; gap: 8px; margin-bottom: 20px; }
+.mw-step { flex: 1; text-align: center; padding: 8px 4px; border-radius: var(--r-sm); font-size: 11px; background: rgba(255,255,255,.04); color: var(--ink4); }
+.mw-step.active { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(242,193,78,.3); }
+.mw-step.done { background: rgba(125,219,164,.1); color: var(--green); }
+
+/* Batch actions bar */
+.batch-bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--r-md); margin-bottom: 14px; animation: slideDown .2s var(--ease); }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* Content status indicators */
+.cs-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 2px 7px; border-radius: 99px; }
+.cs-fetched { color: var(--green); background: rgba(125,219,164,.1); }
+.cs-pending { color: var(--ink3); background: rgba(255,255,255,.05); }
+.cs-failed { color: var(--rose); background: var(--rose-dim); }
+.cs-fetching { color: var(--gold); background: var(--gold-dim); animation: pulse 1s infinite; }
+
+/* Sync status pill enhancements */
+.sync-detail { font-size: 10px; color: var(--ink4); margin-top: 2px; }
+
 </style></head><body><div class="wrap">
 <h1>Star Reader <em>报告</em></h1>
 <p class="sub">生成于 ${dateStr} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</p>
@@ -4540,7 +4312,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
 
 /* ================= init ================= */
 loadAll().then(function(){
-  applySkin(); applySkySettings();
+  applySkin();
   loadHealthCache();
   renderAll();
   syncViewSeg();
@@ -4553,5 +4325,2682 @@ loadAll().then(function(){
   }
 });
 </script>
-</body>
+<!-- ================= Reader View ================= -->
+<div id="readerView" class="reader-view hidden">
+  <div class="reader-header">
+    <button class="btn ghost" onclick="closeReaderView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div style="flex:1;overflow:hidden;">
+      <div id="readerTitle" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+      <div id="readerMeta" style="font-size:11px;color:var(--ink4);"></div>
+    </div>
+    <button class="btn sm" id="readerToggleFetch" onclick="readerFetchContent()">抓取正文</button>
+    <button class="btn sm" onclick="readerToggleRead()">标记已读</button>
+    <button class="btn sm" id="readerSummarize" onclick="readerSummarize()">AI 摘要</button>
+  </div>
+  <div class="reader-progress" id="readerProgressBar" style="width:0;"></div>
+  <div class="reader-body">
+    <div class="reader-content" id="readerContent"></div>
+  </div>
+</div>
+
+<!-- ================= Graph View ================= -->
+<div id="graphView" class="graph-view hidden">
+  <div class="graph-header">
+    <button class="btn ghost" onclick="closeGraphView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div style="font-weight:600;">知识图谱</div>
+    <div style="flex:1;"></div>
+    <button class="btn sm" onclick="refreshGraph()">刷新</button>
+  </div>
+  <div class="graph-container" id="graphContainer"></div>
+</div>
+
+<!-- ================= RSS View ================= -->
+<div id="rssView" class="rss-view hidden">
+  <div class="rss-sidebar">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="font-weight:600;font-size:13px;">订阅源</div>
+      <button class="btn sm primary" onclick="openRssAdd()">+ 添加</button>
+    </div>
+    <div id="rssFeedList"></div>
+  </div>
+  <div class="rss-main">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div id="rssViewTitle" style="font-family:var(--disp);font-size:18px;font-weight:600;">RSS 订阅</div>
+      <div id="rssViewActions"></div>
+    </div>
+    <div id="rssItemList"></div>
+  </div>
+</div>
+
+<!-- ================= Dashboard View ================= -->
+<div id="dashboardView" class="dashboard-view hidden">
+  <div class="dashboard-header">
+    <button class="btn ghost" onclick="closeDashboard()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div style="font-family:var(--disp);font-size:18px;font-weight:600;">仪表盘</div>
+    <div style="flex:1;"></div>
+  </div>
+  <div id="dashboardGrid"></div>
+</div>
+
+<!-- ================= Version History View ================= -->
+<div id="vhView" class="vh-view hidden">
+  <div class="reader-header">
+    <button class="btn ghost" onclick="closeVersionHistory()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div style="font-weight:600;">版本历史</div>
+    <div style="flex:1;"></div>
+    <button class="btn sm primary" onclick="openCommitDialog()">+ 手动提交</button>
+  </div>
+  <div class="vh-timeline" id="vhTimeline"></div>
+</div>
+
+<script>
+
+
+/* ===== MODULE: ocr-engine.js ===== */
+/* ================================================================
+   modules/ocr-engine.js — OCR Image Bookmark Engine
+   - BarcodeDetector API (native browser)
+   - Tesseract.js fallback (CDN loaded on demand)
+   - Docker OCR service (optional high-precision)
+   ================================================================ */
+
+(function (global) {
+  "use strict";
+
+  const OCREngine = {
+    _tesseractLoaded: false,
+    _tesseractReady: null,
+
+    /* ---------- BarcodeDetector (native) ---------- */
+    async detectBarcode(imageSource) {
+      if (typeof BarcodeDetector === "undefined") return null;
+      try {
+        const detector = new BarcodeDetector({
+          formats: ["qr_code", "ean_13", "ean_8", "code_128", "code_39", "qr_code", "data_matrix"],
+        });
+        let img;
+        if (typeof imageSource === "string") {
+          img = new Image();
+          img.src = imageSource;
+          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+        } else if (imageSource instanceof Blob) {
+          img = new Image();
+          img.src = URL.createObjectURL(imageSource);
+          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+        } else {
+          img = imageSource;
+        }
+        const barcodes = await detector.detect(img);
+        if (barcodes.length > 0) {
+          // Return first URL-like barcode
+          for (const bc of barcodes) {
+            const val = bc.rawValue || "";
+            if (/^https?:\/\//i.test(val)) {
+              return { type: "url", value: val, format: bc.format, confidence: 95 };
+            }
+          }
+          // Return first non-URL barcode
+          const first = barcodes[0];
+          return { type: "text", value: first.rawValue || "", format: first.format, confidence: 90 };
+        }
+      } catch (e) {
+        console.warn("[OCR] BarcodeDetector failed:", e.message);
+      }
+      return null;
+    },
+
+    /* ---------- Tesseract.js (CDN fallback) ---------- */
+    async loadTesseract() {
+      if (this._tesseractLoaded) return;
+      if (this._tesseractReady) return this._tesseractReady;
+
+      this._tesseractReady = new Promise((resolve, reject) => {
+        // Load Tesseract.js from CDN
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        script.onload = () => {
+          this._tesseractLoaded = true;
+          this._tesseractReady = null;
+          resolve();
+        };
+        script.onerror = () => {
+          this._tesseractReady = null;
+          reject(new Error("Failed to load Tesseract.js"));
+        };
+        document.head.appendChild(script);
+      });
+      return this._tesseractReady;
+    },
+
+    async ocrWithTesseract(imageSource, langs) {
+      await this.loadTesseract();
+      const { createWorker } = global.Tesseract;
+      const lang = langs || "eng+chi_sim";
+      const worker = await createWorker(lang);
+      try {
+        let imgData;
+        if (typeof imageSource === "string") {
+          imgData = imageSource; // dataURL
+        } else if (imageSource instanceof Blob) {
+          imgData = await this._blobToDataURL(imageSource);
+        } else if (imageSource instanceof HTMLImageElement) {
+          imgData = imageSource.src;
+        } else {
+          imgData = imageSource;
+        }
+        const result = await worker.recognize(imgData);
+        return {
+          text: result.data.text || "",
+          confidence: result.data.confidence || 0,
+          lines: (result.data.lines || []).map(l => ({
+            text: l.text,
+            confidence: l.confidence,
+            bbox: l.bbox,
+          })),
+        };
+      } finally {
+        await worker.terminate();
+      }
+    },
+
+    _blobToDataURL(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    },
+
+    /* ---------- Docker OCR ---------- */
+    async ocrWithDocker(imageBlob, dockerUrl, apiKey) {
+      const formData = new FormData();
+      formData.append("image", imageBlob, "ocr-image.png");
+      const headers = {};
+      if (apiKey) headers.Authorization = "Bearer " + apiKey;
+      const res = await fetch(dockerUrl.replace(/\/+$/, "") + "/api/ocr", {
+        method: "POST",
+        headers,
+        body: formData,
+      });
+      if (!res.ok) throw new Error("Docker OCR HTTP " + res.status);
+      return await res.json();
+    },
+
+    /* ---------- URL extraction from text ---------- */
+    extractUrls(text) {
+      const urlRegex = /https?:\/\/[^\s<>"')\]]+/g;
+      const matches = text.match(urlRegex) || [];
+      // Clean trailing punctuation
+      return matches.map(u => u.replace(/[.,;:!?]+$/, ""));
+    },
+
+    /* ---------- Full pipeline ---------- */
+    async recognize(imageSource, options) {
+      options = options || {};
+      const result = {
+        urls: [],
+        text: "",
+        confidence: 0,
+        source: "",
+        raw: null,
+      };
+
+      // Step 1: Try BarcodeDetector (fast, native)
+      if (!options.skipBarcode) {
+        const barcode = await this.detectBarcode(imageSource);
+        if (barcode && barcode.type === "url") {
+          result.urls = [barcode.value];
+          result.text = barcode.value;
+          result.confidence = barcode.confidence;
+          result.source = "barcode";
+          result.raw = barcode;
+          return result;
+        }
+      }
+
+      // Step 2: Try Docker OCR (if configured)
+      if (options.dockerUrl) {
+        try {
+          const blob = imageSource instanceof Blob ? imageSource : await this._toBlob(imageSource);
+          const dockerResult = await this.ocrWithDocker(blob, options.dockerUrl, options.apiKey);
+          result.text = dockerResult.text || "";
+          result.urls = dockerResult.urls || this.extractUrls(result.text);
+          result.confidence = dockerResult.confidence || 0;
+          result.source = "docker";
+          result.raw = dockerResult;
+          if (result.urls.length > 0 || result.confidence > 60) return result;
+        } catch (e) {
+          console.warn("[OCR] Docker OCR failed:", e.message);
+        }
+      }
+
+      // Step 3: Tesseract.js fallback
+      try {
+        const tessResult = await this.ocrWithTesseract(imageSource, options.langs);
+        result.text = tessResult.text || "";
+        result.urls = this.extractUrls(result.text);
+        result.confidence = tessResult.confidence || 0;
+        result.source = "tesseract";
+        result.raw = tessResult;
+      } catch (e) {
+        console.warn("[OCR] Tesseract failed:", e.message);
+      }
+
+      return result;
+    },
+
+    _toBlob(source) {
+      if (source instanceof Blob) return source;
+      if (typeof source === "string" && source.startsWith("data:")) {
+        const arr = source.split(",");
+        const mimeMatch = arr[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : "image/png";
+        const bstr = atob(arr[1]);
+        const u8arr = new Uint8Array(bstr.length);
+        for (let i = 0; i < bstr.length; i++) u8arr[i] = bstr.charCodeAt(i);
+        return new Blob([u8arr], { type: mime });
+      }
+      throw new Error("Cannot convert to Blob");
+    },
+  };
+
+  global.OCREngine = OCREngine;
+})(window);
+
+
+/* ===== MODULE: content-fetcher.js ===== */
+/* ================================================================
+   modules/content-fetcher.js — Page Content Extraction
+   - Docker API (primary)
+   - Local proxy (fallback)
+   - Public CORS proxy + Readability.js (last resort)
+   - Two-level caching (IndexedDB + memory)
+   ================================================================ */
+
+(function (global) {
+  "use strict";
+
+  const ContentFetcher = {
+    _readabilityLoaded: false,
+    _db: null,
+    _cache: new Map(), // in-memory LRU
+    _maxCache: 50,
+
+    /* ---------- Readability.js loader ---------- */
+    async loadReadability() {
+      if (this._readabilityLoaded) return;
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/@mozilla/readability@0.5.0/Readability.js";
+        s.onload = () => { this._readabilityLoaded = true; resolve(); };
+        s.onerror = () => reject(new Error("Failed to load Readability.js"));
+        document.head.appendChild(s);
+      });
+    },
+
+    /* ---------- IndexedDB cache ---------- */
+    async _getDB() {
+      if (this._db) return this._db;
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open("star-reader-content", 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("content"))
+            db.createObjectStore("content", { keyPath: "id" });
+        };
+        req.onsuccess = (e) => { this._db = e.target.result; resolve(this._db); };
+        req.onerror = () => reject(req.error);
+      });
+    },
+
+    async _cacheGet(id) {
+      // L1: memory
+      if (this._cache.has(id)) return this._cache.get(id);
+      // L2: IndexedDB
+      try {
+        const db = await this._getDB();
+        const tx = db.transaction("content", "readonly");
+        const store = tx.objectStore("content");
+        const result = await new Promise((res) => {
+          const r = store.get(id);
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => res(null);
+        });
+        if (result) this._cache.set(id, result);
+        return result;
+      } catch { return null; }
+    },
+
+    async _cacheSet(id, data) {
+      this._cache.set(id, data);
+      // Trim LRU
+      if (this._cache.size > this._maxCache) {
+        const firstKey = this._cache.keys().next().value;
+        this._cache.delete(firstKey);
+      }
+      // Persist to IndexedDB
+      try {
+        const db = await this._getDB();
+        const tx = db.transaction("content", "readwrite");
+        tx.objectStore("content").put({ id, ...data, cachedAt: Date.now() });
+        await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = rej; });
+      } catch {}
+    },
+
+    /* ---------- URL hashing ---------- */
+    _id(url) {
+      let h = 0;
+      for (let i = 0; i < url.length; i++) h = ((h << 5) - h + url.charCodeAt(i)) | 0;
+      return "cf_" + Math.abs(h).toString(36);
+    },
+
+    /* ---------- Parse content from HTML (frontend) ---------- */
+    _extractFromHtml(html, url) {
+      try {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, "text/html");
+        // Use Readability if available
+        if (this._readabilityLoaded && global.Readability) {
+          const reader = new global.Readability(doc);
+          const article = reader.parse();
+          if (article) {
+            return {
+              title: article.title || doc.title || "",
+              content: article.content || "",
+              excerpt: article.excerpt || "",
+              textContent: article.textContent || "",
+              wordCount: (article.textContent || "").split(/\s+/).filter(Boolean).length,
+              readingTime: Math.max(1, Math.round((article.textContent || "").split(/\s+/).filter(Boolean).length / 250)),
+            };
+          }
+        }
+        // Fallback: plain text extraction
+        const text = doc.body?.textContent || "";
+        const words = text.split(/\s+/).filter(Boolean).length;
+        return {
+          title: doc.title || "",
+          content: "",
+          excerpt: "",
+          textContent: text.slice(0, 5000),
+          wordCount: words,
+          readingTime: Math.max(1, Math.round(words / 250)),
+        };
+      } catch { return null; }
+    },
+
+    /* ---------- Public CORS proxy ---------- */
+    async _fetchViaProxy(url, proxyUrl) {
+      const proxy = proxyUrl || "https://corsproxy.io/?";
+      const target = proxy + encodeURIComponent(url);
+      const resp = await fetch(target, { method: "GET" });
+      if (!resp.ok) throw new Error("Proxy fetch HTTP " + resp.status);
+      return await resp.text();
+    },
+
+    /* ---------- Main fetch method ---------- */
+    async fetch(url, options) {
+      options = options || {};
+      const id = this._id(url);
+      const now = Date.now();
+      const ttl = options.ttl || 30 * 24 * 3600 * 1000; // 30 days
+
+      // Check cache
+      if (!options.force) {
+        const cached = await this._cacheGet(id);
+        if (cached && now - cached.fetchedAt < ttl) {
+          return { ...cached, _fromCache: true };
+        }
+      }
+
+      const result = { url, id, title: "", content: "", excerpt: "", textContent: "", wordCount: 0, readingTime: 0, fetchedAt: now, source: "none", contentStatus: "failed" };
+
+      // Strategy 1: Docker API
+      if (options.dockerUrl) {
+        try {
+          const headers = { "Content-Type": "application/json" };
+          if (options.apiKey) headers.Authorization = "Bearer " + options.apiKey;
+          const res = await fetch(options.dockerUrl.replace(/\/+$/, "") + "/api/fetch", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ url }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            Object.assign(result, { ...data, contentStatus: "fetched", source: "docker" });
+            await this._cacheSet(id, result);
+            return result;
+          }
+        } catch (e) {
+          console.warn("[ContentFetcher] Docker failed:", e.message);
+        }
+      }
+
+      // Strategy 2: Local proxy
+      if (options.localProxyUrl) {
+        try {
+          const res = await fetch(options.localProxyUrl.replace(/\/+$/, "") + "/fetch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            Object.assign(result, { ...data, contentStatus: "fetched", source: "local-proxy" });
+            await this._cacheSet(id, result);
+            return result;
+          }
+        } catch (e) {
+          console.warn("[ContentFetcher] Local proxy failed:", e.message);
+        }
+      }
+
+      // Strategy 3: Public CORS proxy + frontend Readability
+      try {
+        await this.loadReadability();
+        const html = await this._fetchViaProxy(url, options.proxyUrl);
+        const extracted = this._extractFromHtml(html, url);
+        if (extracted) {
+          Object.assign(result, { ...extracted, contentStatus: "fetched", source: "public-proxy" });
+          await this._cacheSet(id, result);
+          return result;
+        }
+      } catch (e) {
+        console.warn("[ContentFetcher] CORS proxy failed:", e.message);
+      }
+
+      // All strategies failed
+      result.contentStatus = "failed";
+      return result;
+    },
+
+    /* ---------- Sync read progress to Docker ---------- */
+    async syncProgress(bookmarks, dockerUrl, apiKey) {
+      if (!dockerUrl) return;
+      try {
+        const headers = { "Content-Type": "application/json" };
+        if (apiKey) headers.Authorization = "Bearer " + apiKey;
+        await fetch(dockerUrl.replace(/\/+$/, "") + "/api/content/sync", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ bookmarks }),
+        });
+      } catch (e) {
+        console.warn("[ContentFetcher] Progress sync failed:", e.message);
+      }
+    },
+
+    /* ---------- Get sync status ---------- */
+    async getContentStatus(dockerUrl, apiKey) {
+      if (!dockerUrl) return { items: [], total: 0 };
+      try {
+        const headers = {};
+        if (apiKey) headers.Authorization = "Bearer " + apiKey;
+        const res = await fetch(dockerUrl.replace(/\/+$/, "") + "/api/content/status", { headers });
+        if (res.ok) return await res.json();
+      } catch {}
+      return { items: [], total: 0 };
+    },
+
+    /* ---------- Clear cache ---------- */
+    async clearCache() {
+      this._cache.clear();
+      try {
+        const db = await this._getDB();
+        const tx = db.transaction("content", "readwrite");
+        tx.objectStore("content").clear();
+        await new Promise((res) => { tx.oncomplete = res; });
+      } catch {}
+    },
+  };
+
+  global.ContentFetcher = ContentFetcher;
+})(window);
+
+
+/* ===== MODULE: keyboard-nav.js ===== */
+/* ================================================================
+   modules/keyboard-nav.js — Keyboard Navigation System
+   - Browser-native style shortcuts
+   - Discoverable via ? help panel
+   - Progressive enable (opt-in in settings)
+   ================================================================ */
+
+(function (global) {
+  "use strict";
+
+  const KeyboardNav = {
+    enabled: false,
+    _handlers: [],
+    _shortcutMap: [
+      { section: "导航", items: [
+        { keys: "/", desc: "聚焦搜索框" },
+        { keys: "gg", desc: "跳到顶部" },
+        { keys: "G", desc: "跳到底部" },
+      ]},
+      { section: "操作", items: [
+        { keys: "Enter", desc: "打开选中书签" },
+        { keys: "e", desc: "编辑书签" },
+        { keys: "a", desc: "新建书签" },
+        { keys: "f", desc: "新建文件夹" },
+        { keys: "*, s", desc: "加星/取消" },
+        { keys: "#", desc: "编辑标签" },
+        { keys: "r", desc: "抓取正文" },
+        { keys: "Shift+S", desc: "AI 摘要" },
+        { keys: "Delete", desc: "删除选中" },
+        { keys: "Ctrl+Z", desc: "撤销" },
+        { keys: "Ctrl+C", desc: "复制" },
+        { keys: "Ctrl+V", desc: "粘贴" },
+      ]},
+      { section: "选择", items: [
+        { keys: "v", desc: "切换选中" },
+        { keys: "Ctrl+A", desc: "全选" },
+      ]},
+      { section: "视图", items: [
+        { keys: "z", desc: "全屏聚焦模式" },
+        { keys: "Esc", desc: "关闭弹窗/退出模式" },
+        { keys: "?", desc: "显示此帮助" },
+        { keys: "⌘K / Ctrl+K", desc: "打开命令面板" },
+      ]},
+      { section: "命令面板前缀", items: [
+        { keys: ">archive", desc: "按条件归档" },
+        { keys: ">tag +X / -X", desc: "批量标签" },
+        { keys: ">export md|csv|opml", desc: "导出格式" },
+        { keys: ">graph", desc: "知识图谱" },
+        { keys: ">rss", desc: "RSS 订阅" },
+        { keys: ">ocr", desc: "图片识别" },
+        { keys: ">fetch", desc: "抓取正文" },
+        { keys: ">read", desc: "稍后读列表" },
+        { keys: ">merge dup", desc: "合并重复" },
+      ]},
+    ],
+
+    /* ---------- g-key buffer for gg/G ---------- */
+    _gPressed: false,
+    _gTimer: null,
+
+    init() {
+      if (this.enabled) return;
+      this.enabled = true;
+      this._boundHandler = this._onKeyDown.bind(this);
+      document.addEventListener("keydown", this._boundHandler);
+    },
+
+    destroy() {
+      if (!this.enabled) return;
+      this.enabled = false;
+      document.removeEventListener("keydown", this._boundHandler);
+    },
+
+    _onKeyDown(e) {
+      // Skip if typing in input/textarea
+      const tag = (e.target.tagName || "").toLowerCase();
+      const typing = tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable;
+      if (typing) return;
+
+      const ctrl = e.ctrlKey || e.metaKey;
+      const shift = e.shiftKey;
+      const key = e.key;
+
+      // g-key buffer
+      if (key === "g" && !ctrl && !shift) {
+        if (this._gPressed) {
+          // gg = go top
+          this._gPressed = false;
+          clearTimeout(this._gTimer);
+          e.preventDefault();
+          if (global.__sr_goTop) global.__sr_goTop();
+          return;
+        }
+        this._gPressed = true;
+        clearTimeout(this._gTimer);
+        this._gTimer = setTimeout(() => { this._gPressed = false; }, 600);
+        return;
+      } else if (this._gPressed && key !== "g") {
+        this._gPressed = false;
+        clearTimeout(this._gTimer);
+      }
+
+      // G = go bottom
+      if (key === "G" && !ctrl && shift) {
+        e.preventDefault();
+        if (global.__sr_goBottom) global.__sr_goBottom();
+        return;
+      }
+
+      // Shortcuts
+      switch (true) {
+        case key === "/":
+          e.preventDefault();
+          if (global.__sr_focusSearch) global.__sr_focusSearch();
+          break;
+        case key === "?" && !ctrl && !shift:
+          e.preventDefault();
+          this.showHelp();
+          break;
+        case key === "Enter":
+          e.preventDefault();
+          if (global.__sr_openSelected) global.__sr_openSelected();
+          break;
+        case key === "e":
+          e.preventDefault();
+          if (global.__sr_editSelected) global.__sr_editSelected();
+          break;
+        case key === "a":
+          e.preventDefault();
+          if (global.__sr_newBookmark) global.__sr_newBookmark();
+          break;
+        case key === "f":
+          e.preventDefault();
+          if (global.__sr_newFolder) global.__sr_newFolder();
+          break;
+        case (key === "*" || key === "s"):
+          e.preventDefault();
+          if (global.__sr_toggleStar) global.__sr_toggleStar();
+          break;
+        case key === "#":
+          e.preventDefault();
+          if (global.__sr_editTags) global.__sr_editTags();
+          break;
+        case key === "r":
+          e.preventDefault();
+          if (global.__sr_fetchContent) global.__sr_fetchContent();
+          break;
+        case (key === "S" && shift):
+          e.preventDefault();
+          if (global.__sr_summarizeSelected) global.__sr_summarizeSelected();
+          break;
+        case key === "Delete" || key === "Backspace":
+          if (!ctrl) {
+            e.preventDefault();
+            if (global.__sr_deleteSelected) global.__sr_deleteSelected();
+          }
+          break;
+        case key === "v":
+          e.preventDefault();
+          if (global.__sr_toggleSelect) global.__sr_toggleSelect();
+          break;
+        case (key === "z" && !ctrl && !shift):
+          e.preventDefault();
+          if (global.__sr_toggleZen) global.__sr_toggleZen();
+          break;
+      }
+    },
+
+    /* ---------- Help Panel ---------- */
+    showHelp() {
+      if (global.__sr_showKeyboardHelp) {
+        global.__sr_showKeyboardHelp(this._shortcutMap);
+      } else {
+        // Fallback: create inline help modal
+        this._showInlineHelp();
+      }
+    },
+
+    _showInlineHelp() {
+      const existing = document.getElementById("sr-keyboard-help");
+      if (existing) { existing.remove(); return; }
+
+      const overlay = document.createElement("div");
+      overlay.id = "sr-keyboard-help";
+      overlay.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(3,7,15,.75);display:flex;align-items:center;justify-content:center;";
+      overlay.innerHTML = `
+        <div style="background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-lg);padding:32px 36px;max-width:580px;width:90%;max-height:80vh;overflow:auto;box-shadow:var(--shadow-2);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+            <h2 style="font-family:var(--disp);font-size:22px;">⌨️ 快捷键一览</h2>
+            <button onclick="document.getElementById('sr-keyboard-help').remove()" style="background:none;border:none;color:var(--ink3);font-size:20px;cursor:pointer;">×</button>
+          </div>
+          ${this._shortcutMap.map(section => `
+            <div style="margin-bottom:18px;">
+              <h3 style="font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;border-bottom:1px solid var(--line);padding-bottom:4px;">${section.section}</h3>
+              ${section.items.map(item => `
+                <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:13px;">
+                  <span style="color:var(--ink2);">${item.desc}</span>
+                  <kbd style="font-family:var(--mono);font-size:11px;color:var(--gold);background:var(--gold-dim);padding:2px 8px;border-radius:4px;border:1px solid var(--line2);white-space:nowrap;">${item.keys}</kbd>
+                </div>
+              `).join("")}
+            </div>
+          `).join("")}
+          <p style="font-size:11px;color:var(--ink4);margin-top:16px;text-align:center;">在设置中可启用/关闭完整快捷键</p>
+        </div>
+      `;
+      overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
+      document.body.appendChild(overlay);
+    },
+  };
+
+  global.KeyboardNav = KeyboardNav;
+})(window);
+
+
+/* ===== MODULE: graph-view.js ===== */
+/* ================================================================
+   modules/graph-view.js — Knowledge Graph Visualization
+   - D3.js force-directed graph (CDN loaded on demand)
+   - Nodes: bookmarks, tags, domains, folders
+   - Edges: co-occurrence relationships
+   ================================================================ */
+
+(function (global) {
+  "use strict";
+
+  const GraphView = {
+    _d3Loaded: false,
+    _svg: null,
+    _simulation: null,
+    _container: null,
+
+    async loadD3() {
+      if (this._d3Loaded) return;
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://d3js.org/d3.v7.min.js";
+        s.onload = () => { this._d3Loaded = true; resolve(); };
+        s.onerror = () => reject(new Error("Failed to load D3.js"));
+        document.head.appendChild(s);
+      });
+    },
+
+    /* ---------- Build graph data from DB ---------- */
+    buildData(DB) {
+      const nodes = [];
+      const links = [];
+      const tagMap = new Map();      // tag -> node id
+      const domainMap = new Map();   // domain -> node id
+      const folderMap = new Map();   // folder -> node id
+
+      // Bookmark nodes
+      for (const [id, bm] of Object.entries(DB.bookmarks || {})) {
+        if (bm.archived) continue;
+        nodes.push({
+          id: "bm_" + id,
+          type: "bookmark",
+          label: (bm.title || bm.url || "").slice(0, 30),
+          url: bm.url,
+          vitality: global.calcVitality ? global.calcVitality(bm) : 50,
+          group: 1,
+        });
+
+        // Tag relationships
+        if (bm.tags) {
+          const tags = bm.tags.split(",").map(t => t.trim()).filter(Boolean);
+          for (const tag of tags) {
+            let tagId = tagMap.get(tag);
+            if (!tagId) {
+              tagId = "tag_" + tagMap.size;
+              tagMap.set(tag, tagId);
+              nodes.push({ id: tagId, type: "tag", label: tag, group: 2, size: 0 });
+            }
+            // Count tag size
+            const tagNode = nodes.find(n => n.id === tagId);
+            if (tagNode) tagNode.size = (tagNode.size || 0) + 1;
+            links.push({ source: "bm_" + id, target: tagId, type: "tag" });
+          }
+        }
+
+        // Domain relationships
+        const domain = hostOf(bm.url);
+        if (domain) {
+          let dId = domainMap.get(domain);
+          if (!dId) {
+            dId = "dom_" + domainMap.size;
+            domainMap.set(domain, dId);
+            nodes.push({ id: dId, type: "domain", label: domain, group: 3, size: 0 });
+          }
+          const domNode = nodes.find(n => n.id === dId);
+          if (domNode) domNode.size = (domNode.size || 0) + 1;
+          links.push({ source: "bm_" + id, target: dId, type: "domain" });
+        }
+
+        // Folder relationship
+        if (bm.folderId && DB.folders && DB.folders[bm.folderId]) {
+          const fId = bm.folderId;
+          let folderId = folderMap.get(fId);
+          if (!folderId) {
+            folderId = "fld_" + folderMap.size;
+            folderMap.set(fId, folderId);
+            nodes.push({ id: folderId, type: "folder", label: DB.folders[fId].name || "文件夹", group: 4 });
+          }
+          links.push({ source: "bm_" + id, target: folderId, type: "folder" });
+        }
+      }
+
+      return { nodes, links };
+    },
+
+    /* ---------- Render graph ---------- */
+    async render(container, DB) {
+      await this.loadD3();
+      const d3 = global.d3;
+      this._container = container;
+      container.innerHTML = "";
+
+      const { nodes, links } = this.buildData(DB);
+      if (nodes.length === 0) {
+        container.innerHTML = `<div style="padding:40px;text-align:center;color:var(--ink3);">暂无足够数据生成图谱<br><span style="font-size:12px;">添加带标签和文件夹的书签后可查看关系图谱</span></div>`;
+        return;
+      }
+
+      const rect = container.getBoundingClientRect();
+      const width = rect.width || 800;
+      const height = rect.height || 500;
+
+      // Color scale
+      const colors = { bookmark: "#7ea8ff", tag: "#f2c14e", domain: "#63cfd8", folder: "#b9a4f5" };
+
+      const svg = d3.select(container).append("svg")
+        .attr("width", "100%")
+        .attr("height", "100%")
+        .attr("viewBox", `0 0 ${width} ${height}`);
+      this._svg = svg;
+
+      // Arrow markers
+      svg.append("defs").selectAll("marker")
+        .data(["tag", "domain", "folder"])
+        .enter().append("marker")
+        .attr("id", d => "arrow-" + d)
+        .attr("viewBox", "0 -5 10 10")
+        .attr("refX", 20)
+        .attr("refY", 0)
+        .attr("markerWidth", 6)
+        .attr("markerHeight", 6)
+        .attr("orient", "auto")
+        .append("path")
+        .attr("d", "M0,-5L10,0L0,5")
+        .attr("fill", d => colors[d === "tag" ? "tag" : d === "domain" ? "domain" : "folder"]);
+
+      const g = svg.append("g");
+
+      // Zoom
+      const zoom = d3.zoom()
+        .scaleExtent([0.2, 4])
+        .on("zoom", (event) => g.attr("transform", event.transform));
+      svg.call(zoom);
+
+      // Simulation
+      const simulation = d3.forceSimulation(nodes)
+        .force("link", d3.forceLink(links).id(d => d.id).distance(80))
+        .force("charge", d3.forceManyBody().strength(-200))
+        .force("center", d3.forceCenter(width / 2, height / 2))
+        .force("collision", d3.forceCollide().radius(d => this._nodeRadius(d) + 5));
+      this._simulation = simulation;
+
+      // Links
+      const link = g.append("g").selectAll("line")
+        .data(links).enter().append("line")
+        .attr("stroke", d => {
+          if (d.type === "tag") return "rgba(242,193,78,0.3)";
+          if (d.type === "domain") return "rgba(99,207,216,0.2)";
+          return "rgba(185,164,245,0.2)";
+        })
+        .attr("stroke-width", 1.2)
+        .attr("stroke-dasharray", d => d.type === "folder" ? "4,4" : "");
+
+      // Nodes
+      const node = g.append("g").selectAll("g")
+        .data(nodes).enter().append("g")
+        .attr("cursor", "pointer")
+        .call(d3.drag()
+          .on("start", (event, d) => { if (!event.active) simulation.alphaTarget(0.3).restart(); d.fx = d.fx; d.fy = d.y; })
+          .on("drag", (event, d) => { d.fx = event.x; d.fy = event.y; })
+          .on("end", (event, d) => { if (!event.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }));
+
+      node.append("circle")
+        .attr("r", d => this._nodeRadius(d))
+        .attr("fill", d => colors[d.type] || "#66749a")
+        .attr("fill-opacity", d => d.type === "bookmark" ? 0.85 : 0.7)
+        .attr("stroke", d => d.type === "bookmark" ? "rgba(255,255,255,0.2)" : "transparent")
+        .attr("stroke-width", 1);
+
+      node.append("text")
+        .text(d => d.label)
+        .attr("x", d => this._nodeRadius(d) + 4)
+        .attr("y", 4)
+        .attr("font-size", d => d.type === "bookmark" ? "10px" : "9px")
+        .attr("fill", "#e9eefb")
+        .attr("pointer-events", "none");
+
+      // Tooltip
+      node.append("title").text(d => `${d.type}: ${d.label}\n${d.url || ""}`);
+
+      // Click handlers
+      node.on("click", (event, d) => {
+        event.stopPropagation();
+        if (d.type === "bookmark" && global.__sr_openBookmarkById) {
+          const realId = d.id.replace(/^bm_/, "");
+          global.__sr_openBookmarkById(realId);
+        }
+      });
+
+      node.on("dblclick", (event, d) => {
+        event.stopPropagation();
+        if (d.type === "bookmark" && global.__sr_focusBookmark) {
+          const realId = d.id.replace(/^bm_/, "");
+          global.__sr_focusBookmark(realId);
+        }
+      });
+
+      simulation.on("tick", () => {
+        link
+          .attr("x1", d => d.source.x).attr("y1", d => d.source.y)
+          .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+        node.attr("transform", d => `translate(${d.x},${d.y})`);
+      });
+
+      // Add legend
+      const legend = svg.append("g").attr("transform", `translate(12,12)`);
+      const legendData = [
+        { label: "书签", color: colors.bookmark },
+        { label: "标签", color: colors.tag },
+        { label: "域名", color: colors.domain },
+        { label: "文件夹", color: colors.folder },
+      ];
+      legendData.forEach((item, i) => {
+        const row = legend.append("g").attr("transform", `translate(0,${i * 20})`);
+        row.append("circle").attr("r", 5).attr("fill", item.color).attr("cx", 5).attr("cy", 5);
+        row.append("text").text(item.label).attr("x", 16).attr("y", 9)
+          .attr("font-size", "11px").attr("fill", "#a3b1d2");
+      });
+    },
+
+    _nodeRadius(d) {
+      if (d.type === "bookmark") return Math.min(20, 6 + (d.vitality || 50) / 10);
+      if (d.type === "tag") return Math.min(18, 6 + (d.size || 1) * 2);
+      if (d.type === "domain") return Math.min(16, 5 + (d.size || 1) * 1.5);
+      return 8;
+    },
+
+    destroy() {
+      if (this._simulation) this._simulation.stop();
+      this._svg = null;
+    },
+  };
+
+  function hostOf(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
+  }
+
+  global.GraphView = GraphView;
+})(window);
+
+
+/* ===== MODULE: rss-reader.js ===== */
+/* ================================================================
+   modules/rss-reader.js — RSS Feed Subscription
+   - Docker aggregator (primary)
+   - Frontend temp URL parsing (public CORS proxy)
+   - Feed discovery (auto-detect RSS links)
+   - Web-to-RSS conversion
+   ================================================================ */
+
+(function (global) {
+  "use strict";
+
+  const RssReader = {
+    _parserLoaded: false,
+
+    /* ---------- RSS XML parser (frontend) ---------- */
+    _parseXml(text) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(text, "text/xml");
+      const isAtom = doc.querySelector("feed") !== null;
+      const items = [];
+
+      if (isAtom) {
+        // Atom
+        const entries = doc.querySelectorAll("entry");
+        entries.forEach(entry => {
+          items.push({
+            id: items.length + "_" + Date.now(),
+            title: entry.querySelector("title")?.textContent || "",
+            link: entry.querySelector("link")?.getAttribute("href") || "",
+            pubDate: entry.querySelector("updated")?.textContent || entry.querySelector("published")?.textContent || "",
+            summary: entry.querySelector("summary")?.textContent?.slice(0, 200) || "",
+            content: entry.querySelector("content")?.textContent || "",
+          });
+        });
+      } else {
+        // RSS
+        const entries = doc.querySelectorAll("item");
+        entries.forEach(entry => {
+          items.push({
+            id: items.length + "_" + Date.now(),
+            title: entry.querySelector("title")?.textContent || "",
+            link: entry.querySelector("link")?.textContent || "",
+            pubDate: entry.querySelector("pubDate")?.textContent || entry.querySelector("dc\\:date")?.textContent || "",
+            summary: entry.querySelector("description")?.textContent?.replace(/<[^>]*>/g, "").slice(0, 200) || "",
+            content: entry.querySelector("content\\:encoded")?.textContent || entry.querySelector("description")?.textContent || "",
+          });
+        });
+      }
+
+      const title = doc.querySelector("channel > title, feed > title")?.textContent || "";
+      return { title, items };
+    },
+
+    /* ---------- Discover RSS feeds from a URL ---------- */
+    async discover(url, dockerUrl, apiKey) {
+      // Try Docker discovery first
+      if (dockerUrl) {
+        try {
+          const headers = { "Content-Type": "application/json" };
+          if (apiKey) headers.Authorization = "Bearer " + apiKey;
+          const res = await fetch(dockerUrl.replace(/\/+$/, "") + "/api/rss/discover", {
+            method: "POST", headers, body: JSON.stringify({ url }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.found > 0) return data.feeds;
+          }
+        } catch {}
+      }
+
+      // Fallback: fetch page and parse RSS links
+      try {
+        const proxyUrl = "https://corsproxy.io/?";
+        const resp = await fetch(proxyUrl + encodeURIComponent(url));
+        if (!resp.ok) throw new Error("fetch failed");
+        const html = await resp.text();
+        const rssRegex = /<link[^>]+rel=["']alternate["'][^>]+type=["']application\/(rss|atom)\+xml["'][^>]+href=["']([^"']+)["']/gi;
+        const found = [];
+        let m;
+        while ((m = rssRegex.exec(html)) !== null) {
+          let href = m[2];
+          try { href = new URL(href, url).href; } catch {}
+          if (!found.find(f => f.url === href)) found.push({ url: href, type: "rss" });
+        }
+        return found;
+      } catch { return []; }
+    },
+
+    /* ---------- Add feed via Docker ---------- */
+    async addFeed(url, name, dockerUrl, apiKey) {
+      if (dockerUrl) {
+        const headers = { "Content-Type": "application/json" };
+        if (apiKey) headers.Authorization = "Bearer " + apiKey;
+        const res = await fetch(dockerUrl.replace(/\/+$/, "") + "/api/rss", {
+          method: "POST", headers, body: JSON.stringify({ url, name }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || "HTTP " + res.status);
+        }
+        return await res.json();
+      }
+      throw new Error("No Docker URL configured");
+    },
+
+    /* ---------- Add web-to-RSS via Docker ---------- */
+    async addWebSource(url, name, dockerUrl, apiKey) {
+      if (dockerUrl) {
+        const headers = { "Content-Type": "application/json" };
+        if (apiKey) headers.Authorization = "Bearer " + apiKey;
+        const res = await fetch(dockerUrl.replace(/\/+$/, "") + "/api/rss/convert", {
+          method: "POST", headers, body: JSON.stringify({ url, name }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || "HTTP " + res.status);
+        }
+        return await res.json();
+      }
+      throw new Error("No Docker URL configured");
+    },
+
+    /* ---------- Remove feed ---------- */
+    async removeFeed(id, dockerUrl, apiKey) {
+      if (dockerUrl) {
+        const headers = {};
+        if (apiKey) headers.Authorization = "Bearer " + apiKey;
+        await fetch(dockerUrl.replace(/\/+$/, "") + "/api/rss/" + id, { method: "DELETE", headers });
+      }
+    },
+
+    /* ---------- Get all feeds ---------- */
+    async getFeeds(dockerUrl, apiKey) {
+      if (dockerUrl) {
+        try {
+          const headers = {};
+          if (apiKey) headers.Authorization = "Bearer " + apiKey;
+          const res = await fetch(dockerUrl.replace(/\/+$/, "") + "/api/rss", { headers });
+          if (res.ok) return await res.json();
+        } catch {}
+      }
+      return { feeds: [] };
+    },
+
+    /* ---------- Refresh feed ---------- */
+    async refreshFeed(id, dockerUrl, apiKey) {
+      if (dockerUrl) {
+        const headers = {};
+        if (apiKey) headers.Authorization = "Bearer " + apiKey;
+        const res = await fetch(dockerUrl.replace(/\/+$/, "") + "/api/rss/" + id + "/refresh", {
+          method: "POST", headers,
+        });
+        if (res.ok) return await res.json();
+        throw new Error("Refresh failed");
+      }
+      throw new Error("No Docker URL configured");
+    },
+
+    /* ---------- Get items ---------- */
+    async getItems(id, dockerUrl, apiKey) {
+      if (dockerUrl) {
+        try {
+          const headers = {};
+          if (apiKey) headers.Authorization = "Bearer " + apiKey;
+          const res = await fetch(dockerUrl.replace(/\/+$/, "") + "/api/rss/" + id + "/items", { headers });
+          if (res.ok) return await res.json();
+        } catch {}
+      }
+      return { items: [] };
+    },
+
+    /* ---------- Temp frontend fetch (no Docker) ---------- */
+    async tempFetch(url) {
+      try {
+        const proxyUrl = "https://corsproxy.io/?";
+        const resp = await fetch(proxyUrl + encodeURIComponent(url));
+        if (!resp.ok) throw new Error("fetch failed");
+        const text = await resp.text();
+        return this._parseXml(text);
+      } catch (e) { throw e; }
+    },
+  };
+
+  global.RssReader = RssReader;
+})(window);
+
+
+/* ===== MODULE: version-control.js ===== */
+/* ================================================================
+   modules/version-control.js — Git-like Version History
+   - Commit chain stored in IndexedDB
+   - Auto-commit on data changes (debounced)
+   - Manual commits with messages
+   - Diff visualization
+   - Branch support
+   - Rollback to any commit
+   ================================================================ */
+
+(function (global) {
+  "use strict";
+
+  const VersionControl = {
+    _db: null,
+    _autoCommitTimer: null,
+    _maxCommits: 200,
+    _retentionDays: 30,
+
+    /* ---------- IndexedDB ---------- */
+    async _getDB() {
+      if (this._db) return this._db;
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open("star-reader-versions", 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("commits"))
+            db.createObjectStore("commits", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("branches"))
+            db.createObjectStore("branches", { keyPath: "name" });
+        };
+        req.onsuccess = (e) => { this._db = e.target.result; resolve(this._db); };
+        req.onerror = () => reject(req.error);
+      });
+    },
+
+    /* ---------- Diff computation ---------- */
+    diffDB(oldDB, newDB) {
+      const changes = { added: [], modified: [], deleted: [], addedFolders: [], modifiedFolders: [], deletedFolders: [] };
+
+      const oldBM = oldDB?.bookmarks || {};
+      const newBM = newDB?.bookmarks || {};
+      const oldF = oldDB?.folders || {};
+      const newF = newDB?.folders || {};
+
+      // Bookmarks
+      for (const [id, bm] of Object.entries(newBM)) {
+        if (!oldBM[id]) changes.added.push({ id, title: bm.title, url: bm.url });
+        else if (JSON.stringify(oldBM[id]) !== JSON.stringify(bm)) changes.modified.push({ id, title: bm.title });
+      }
+      for (const id of Object.keys(oldBM)) {
+        if (!newBM[id]) changes.deleted.push({ id, title: oldBM[id].title });
+      }
+
+      // Folders
+      for (const [id, f] of Object.entries(newF)) {
+        if (!oldF[id]) changes.addedFolders.push({ id, name: f.name });
+        else if (JSON.stringify(oldF[id]) !== JSON.stringify(f)) changes.modifiedFolders.push({ id, name: f.name });
+      }
+      for (const id of Object.keys(oldF)) {
+        if (!newF[id]) changes.deletedFolders.push({ id, name: oldF[id].name });
+      }
+
+      const totalChanges = changes.added.length + changes.modified.length + changes.deleted.length +
+        changes.addedFolders.length + changes.modifiedFolders.length + changes.deletedFolders.length;
+
+      return { ...changes, totalChanges, hasChanges: totalChanges > 0 };
+    },
+
+    /* ---------- Create commit ---------- */
+    async commit(DB, message, branch) {
+      const db = await this._getDB();
+      const tx = db.transaction(["commits", "branches"], "readwrite");
+
+      // Get current branch head
+      const branchStore = tx.objectStore("branches");
+      const branchData = await new Promise(res => {
+        const r = branchStore.get(branch || "main");
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+      });
+
+      const parentId = branchData?.head || null;
+      const oldSnapshot = parentId ? await this._getSnapshot(parentId) : null;
+
+      // Compute diff
+      const diff = this.diffDB(oldSnapshot, DB);
+      if (!diff.hasChanges) return null; // No changes, skip commit
+
+      const commitId = "c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const commit = {
+        id: commitId,
+        parentId,
+        branch: branch || "main",
+        timestamp: Date.now(),
+        message: message || this._autoMessage(diff),
+        diff,
+        bookmarkCount: Object.keys(DB.bookmarks || {}).length,
+        folderCount: Object.keys(DB.folders || {}).length,
+      };
+
+      // Store commit
+      const commitStore = tx.objectStore("commits");
+      await new Promise((res, rej) => {
+        const r = commitStore.put(commit);
+        r.onsuccess = res;
+        r.onerror = rej;
+      });
+
+      // Update branch head
+      await new Promise((res, rej) => {
+        const r = branchStore.put({ name: branch || "main", head: commitId, updatedAt: Date.now() });
+        r.onsuccess = res;
+        r.onerror = rej;
+      });
+
+      // Cleanup old commits
+      this._cleanup(db);
+
+      return commit;
+    },
+
+    _autoMessage(diff) {
+      const parts = [];
+      if (diff.added.length) parts.push(`+${diff.added.length} 书签`);
+      if (diff.modified.length) parts.push(`~${diff.modified.length} 修改`);
+      if (diff.deleted.length) parts.push(`-${diff.deleted.length} 删除`);
+      if (diff.addedFolders.length) parts.push(`+${diff.addedFolders.length} 文件夹`);
+      return parts.join(", ") || "自动保存";
+    },
+
+    async _getSnapshot(commitId) {
+      // Reconstruct snapshot by replaying commits from root
+      const db = await this._getDB();
+      const tx = db.transaction("commits", "readonly");
+      const store = tx.objectStore("commits");
+
+      // Build chain
+      const chain = [];
+      let current = commitId;
+      while (current) {
+        const commit = await new Promise(res => {
+          const r = store.get(current);
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => res(null);
+        });
+        if (!commit) break;
+        chain.unshift(commit);
+        current = commit.parentId;
+      }
+
+      // Start from empty DB and replay
+      let snapshot = { bookmarks: {}, folders: {} };
+      for (const c of chain) {
+        snapshot = this._applyDiff(snapshot, c.diff);
+      }
+      return snapshot;
+    },
+
+    _applyDiff(db, diff) {
+      const result = { bookmarks: { ...db.bookmarks }, folders: { ...db.folders } };
+      // Apply additions
+      for (const item of diff.added) result.bookmarks[item.id] = { title: item.title, url: item.url };
+      for (const item of diff.deleted) delete result.bookmarks[item.id];
+      for (const item of diff.addedFolders) result.folders[item.id] = { name: item.name };
+      for (const item of diff.deletedFolders) delete result.folders[item.id];
+      // Note: modifications need full data, simplified here
+      return result;
+    },
+
+    /* ---------- Get commit history ---------- */
+    async getHistory(branch, limit) {
+      const db = await this._getDB();
+      const tx = db.transaction("commits", "readonly");
+      const store = tx.objectStore("commits");
+
+      const all = await new Promise(res => {
+        const r = store.getAll();
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res([]);
+      });
+
+      let commits = all.filter(c => c.branch === (branch || "main"));
+      commits.sort((a, b) => b.timestamp - a.timestamp);
+      return commits.slice(0, limit || 50);
+    },
+
+    /* ---------- Get branches ---------- */
+    async getBranches() {
+      const db = await this._getDB();
+      const tx = db.transaction("branches", "readonly");
+      const store = tx.objectStore("branches");
+      return new Promise(res => {
+        const r = store.getAll();
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res([{ name: "main", head: null }]);
+      });
+    },
+
+    /* ---------- Create branch ---------- */
+    async createBranch(name, fromCommitId) {
+      const db = await this._getDB();
+      const tx = db.transaction("branches", "readwrite");
+      const store = tx.objectStore("branches");
+      await new Promise((res, rej) => {
+        const r = store.put({ name, head: fromCommitId || null, createdAt: Date.now(), updatedAt: Date.now() });
+        r.onsuccess = res;
+        r.onerror = rej;
+      });
+    },
+
+    /* ---------- Rollback ---------- */
+    async rollback(commitId) {
+      const snapshot = await this._getSnapshot(commitId);
+      return snapshot;
+    },
+
+    /* ---------- Cleanup ---------- */
+    async _cleanup(db) {
+      const cutoff = Date.now() - this._retentionDays * 86400000;
+      const tx = db.transaction("commits", "readwrite");
+      const store = tx.objectStore("commits");
+      const all = await new Promise(res => {
+        const r = store.getAll();
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res([]);
+      });
+      // Keep at least 10 commits, remove old ones beyond max
+      if (all.length > this._maxCommits) {
+        const sorted = all.sort((a, b) => a.timestamp - b.timestamp);
+        const toRemove = sorted.slice(0, all.length - this._maxCommits);
+        for (const c of toRemove) {
+          if (c.timestamp < cutoff) store.delete(c.id);
+        }
+      }
+    },
+
+    /* ---------- Auto-commit trigger ---------- */
+    scheduleAutoCommit(DB, delay) {
+      clearTimeout(this._autoCommitTimer);
+      this._autoCommitTimer = setTimeout(() => {
+        this.commit(DB, null, "main").catch(() => {});
+      }, delay || 2000);
+    },
+  };
+
+  global.VersionControl = VersionControl;
+})(window);
+
+
+/* ===== MODULE: crypto-sync.js ===== */
+/* ================================================================
+   modules/crypto-sync.js — End-to-End Encrypted Sync
+   - AES-256-GCM encryption (Web Crypto API)
+   - PBKDF2 key derivation from user password
+   - Ciphertext stored on server, never decrypted there
+   - Salt stored in localStorage, password never persisted
+   ================================================================ */
+
+(function (global) {
+  "use strict";
+
+  const CryptoSync = {
+    PBKDF2_ITERATIONS: 100000,
+    SALT_LENGTH: 16,
+    IV_LENGTH: 12,
+    KEY_LENGTH: 256,
+
+    /* ---------- Key derivation ---------- */
+    async deriveKey(password, salt) {
+      const enc = new TextEncoder();
+      const keyMaterial = await global.crypto.subtle.importKey(
+        "raw",
+        enc.encode(password),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      return global.crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt,
+          iterations: this.PBKDF2_ITERATIONS,
+          hash: "SHA-256",
+        },
+        keyMaterial,
+        { name: "AES-GCM", length: this.KEY_LENGTH },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    },
+
+    /* ---------- Generate salt ---------- */
+    generateSalt() {
+      return global.crypto.getRandomValues(new Uint8Array(this.SALT_LENGTH));
+    },
+
+    /* ---------- Encrypt data ---------- */
+    async encrypt(dataString, password) {
+      const salt = this.generateSalt();
+      const iv = global.crypto.getRandomValues(new Uint8Array(this.IV_LENGTH));
+      const key = await this.deriveKey(password, salt);
+
+      const enc = new TextEncoder();
+      const plaintext = enc.encode(dataString);
+
+      const ciphertext = await global.crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        plaintext
+      );
+
+      // Convert to base64
+      return {
+        ciphertext: this._arrayBufferToBase64(ciphertext),
+        iv: this._arrayBufferToBase64(iv),
+        salt: this._arrayBufferToBase64(salt),
+        algorithm: "AES-256-GCM",
+        kdf: "PBKDF2-SHA256",
+        iterations: this.PBKDF2_ITERATIONS,
+      };
+    },
+
+    /* ---------- Decrypt data ---------- */
+    async decrypt(encryptedObj, password) {
+      const salt = this._base64ToArrayBuffer(encryptedObj.salt);
+      const iv = this._base64ToArrayBuffer(encryptedObj.iv);
+      const ciphertext = this._base64ToArrayBuffer(encryptedObj.ciphertext);
+
+      const key = await this.deriveKey(password, salt);
+
+      const plaintext = await global.crypto.subtle.decrypt(
+        { name: "AES-GCM", iv },
+        key,
+        ciphertext
+      );
+
+      const dec = new TextDecoder();
+      return dec.decode(plaintext);
+    },
+
+    /* ---------- Encrypt DB JSON for sync ---------- */
+    async encryptDB(DB, password, savedAt) {
+      const payload = JSON.stringify({ db: DB, savedAt: savedAt || Date.now(), app: "star-reader-enc" });
+      return await this.encrypt(payload, password);
+    },
+
+    /* ---------- Decrypt DB JSON from sync ---------- */
+    async decryptDB(encryptedObj, password) {
+      const jsonStr = await this.decrypt(encryptedObj, password);
+      return JSON.parse(jsonStr);
+    },
+
+    /* ---------- Verify password ---------- */
+    async verifyPassword(encryptedObj, password) {
+      try {
+        await this.decrypt(encryptedObj, password);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    /* ---------- Helpers ---------- */
+    _arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    },
+
+    _base64ToArrayBuffer(base64) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes.buffer;
+    },
+
+    /* ---------- Check if Web Crypto is available ---------- */
+    isSupported() {
+      return !!(global.crypto && global.crypto.subtle && global.crypto.subtle.encrypt);
+    },
+  };
+
+  global.CryptoSync = CryptoSync;
+})(window);
+
+
+/* ===== MODULE: migration-wizard.js ===== */
+/* ================================================================
+   modules/migration-wizard.js — Data Migration from Competitors
+   - Raindrop.io (JSON export)
+   - Pinboard (JSON/XML)
+   - Pocket (HTML/JSON)
+   - Instapaper (CSV)
+   - Wallabag (JSON)
+   - Generic Netscape HTML (already supported, enhanced)
+   ================================================================ */
+
+(function (global) {
+  "use strict";
+
+  const MigrationWizard = {
+    /* ---------- Detect format ---------- */
+    detectFormat(text, filename) {
+      const ext = (filename || "").toLowerCase();
+      const trimmed = text.trim();
+
+      // Check by extension
+      if (ext.endsWith(".html") || ext.endsWith(".htm")) {
+        // Could be Netscape HTML or Pocket HTML
+        if (trimmed.includes("NETSCAPE-Bookmark-file-1")) return "netscape";
+        if (trimmed.includes("<ul") && trimmed.includes("href")) return "pocket-html";
+        return "netscape";
+      }
+      if (ext.endsWith(".csv")) return "instapaper";
+      if (ext.endsWith(".xml")) {
+        if (trimmed.includes("<rss") || trimmed.includes("<feed")) return "pinboard-xml";
+        return "pinboard-xml";
+      }
+      if (ext.endsWith(".json")) {
+        try {
+          const obj = JSON.parse(trimmed);
+          if (obj.items && Array.isArray(obj.items) && obj.items[0]?.link) return "raindrop";
+          if (obj.posts && Array.isArray(obj.posts)) return "pinboard-json";
+          if (obj.list && typeof obj.list === "object") return "pocket-json";
+          if (obj._embedded?.items) return "wallabag";
+        } catch {}
+      }
+
+      // Try JSON parse for content-based detection
+      try {
+        const obj = JSON.parse(trimmed);
+        if (obj.items?.length) return "raindrop";
+        if (obj.posts?.length) return "pinboard-json";
+        if (obj.list) return "pocket-json";
+        if (obj._embedded?.items) return "wallabag";
+      } catch {}
+
+      // Check for RSS/Atom XML
+      if (trimmed.startsWith("<") && (trimmed.includes("<rss") || trimmed.includes("<feed")))
+        return "pinboard-xml";
+
+      // CSV detection
+      if (trimmed.includes("URL") && trimmed.includes("Title") && trimmed.includes(","))
+        return "instapaper";
+
+      return "unknown";
+    },
+
+    /* ---------- Parse Raindrop.io ---------- */
+    parseRaindrop(json) {
+      const result = { bookmarks: [], folders: [] };
+      for (const item of json.items || []) {
+        result.bookmarks.push({
+          title: item.title || "",
+          url: item.link || "",
+          tags: (item.tags || []).join(", "),
+          notes: item.excerpt || item.note || "",
+          folderId: item.collection?.$id || "",
+          created: item.created ? new Date(item.created).getTime() : Date.now(),
+        });
+      }
+      // Build folder structure from collections
+      for (const col of (json.collections || [])) {
+        result.folders.push({ id: col.$id || ("col_" + col.title), name: col.title, parentId: "" });
+      }
+      return result;
+    },
+
+    /* ---------- Parse Pinboard ---------- */
+    parsePinboard(json) {
+      const posts = json.posts || (Array.isArray(json) ? json : []);
+      const result = { bookmarks: [], folders: [] };
+      for (const post of posts) {
+        result.bookmarks.push({
+          title: post.description || "",
+          url: post.href || "",
+          tags: post.tags || "",
+          notes: post.extended || "",
+          created: post.time ? new Date(post.time).getTime() : Date.now(),
+          starred: post.meta === "yes" || post.shared === "no",
+        });
+      }
+      return result;
+    },
+
+    parsePinboardXml(xmlText) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlText, "text/xml");
+      const result = { bookmarks: [], folders: [] };
+      const posts = doc.querySelectorAll("post");
+      for (const post of posts) {
+        result.bookmarks.push({
+          title: post.getAttribute("description") || "",
+          url: post.getAttribute("href") || "",
+          tags: post.getAttribute("tag") || "",
+          notes: post.getAttribute("extended") || "",
+          created: post.getAttribute("time") ? new Date(post.getAttribute("time")).getTime() : Date.now(),
+        });
+      }
+      return result;
+    },
+
+    /* ---------- Parse Pocket ---------- */
+    parsePocketJson(json) {
+      const list = json.list || {};
+      const result = { bookmarks: [], folders: [] };
+      for (const [id, item] of Object.entries(list)) {
+        result.bookmarks.push({
+          title: item.resolved_title || item.given_title || "",
+          url: item.resolved_url || item.given_url || "",
+          tags: Object.keys(item.tags || {}).join(", "),
+          created: parseInt(item.time_added || "0") * 1000 || Date.now(),
+          starred: item.favorite === "1",
+        });
+      }
+      return result;
+    },
+
+    /* ---------- Parse Instapaper CSV ---------- */
+    parseInstapaperCsv(csvText) {
+      const lines = csvText.split("\\n").filter(l => l.trim());
+      const result = { bookmarks: [], folders: [] };
+      // Skip header
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(",").map(c => c.replace(/^"|"$/g, ""));
+        if (cols[0]) {
+          result.bookmarks.push({
+            title: cols[1] || "",
+            url: cols[0] || "",
+            folderId: cols[3] || "",
+            created: Date.now(),
+          });
+        }
+      }
+      return result;
+    },
+
+    /* ---------- Parse Wallabag ---------- */
+    parseWallabag(json) {
+      const items = json._embedded?.items || [];
+      const result = { bookmarks: [], folders: [] };
+      for (const item of items) {
+        result.bookmarks.push({
+          title: item.title || "",
+          url: item.url || "",
+          tags: (item.tags || []).map(t => t.label).join(", "),
+          content: item.content || "",
+          created: item.createdAt ? new Date(item.createdAt).getTime() : Date.now(),
+          starred: item.isStarred || false,
+        });
+      }
+      return result;
+    },
+
+    /* ---------- Parse Netscape HTML (enhanced) ---------- */
+    parseNetscapeHtml(htmlText) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlText, "text/html");
+      const result = { bookmarks: [], folders: [] };
+
+      const walk = (element, parentId) => {
+        for (const dt of element.querySelectorAll(":scope > dt")) {
+          const a = dt.querySelector("a[href]");
+          if (a) {
+            const h3 = dt.querySelector("h3");
+            const dd = dt.querySelector("dd");
+            result.bookmarks.push({
+              title: a.textContent || "",
+              url: a.getAttribute("href") || "",
+              created: h3 ? parseInt(h3.getAttribute("add_date") || "0") * 1000 : Date.now(),
+              tags: a.getAttribute("tags") || "",
+              notes: dd ? dd.textContent : "",
+              folderId: parentId,
+            });
+          }
+          // Folder
+          const h3 = dt.querySelector("h3");
+          const dl = dt.querySelector("dl");
+          if (h3 && dl) {
+            const folderId = "fld_" + (h3.textContent || "folder").replace(/\s+/g, "_").slice(0, 20);
+            result.folders.push({ id: folderId, name: h3.textContent || "导入文件夹", parentId });
+            walk(dl, folderId);
+          }
+        }
+      };
+
+      const rootDl = doc.querySelector("dl");
+      if (rootDl) walk(rootDl, "");
+      return result;
+    },
+
+    /* ---------- Main parse ---------- */
+    parse(text, filename) {
+      const format = this.detectFormat(text, filename);
+      switch (format) {
+        case "raindrop":
+          return { format, ...this.parseRaindrop(JSON.parse(text)) };
+        case "pinboard-json":
+          return { format, ...this.parsePinboard(JSON.parse(text)) };
+        case "pinboard-xml":
+          return { format, ...this.parsePinboardXml(text) };
+        case "pocket-json":
+          return { format, ...this.parsePocketJson(JSON.parse(text)) };
+        case "pocket-html":
+          return { format, ...this.parseNetscapeHtml(text) };
+        case "instapaper":
+          return { format, ...this.parseInstapaperCsv(text) };
+        case "wallabag":
+          return { format, ...this.parseWallabag(JSON.parse(text)) };
+        case "netscape":
+          return { format, ...this.parseNetscapeHtml(text) };
+        default:
+          throw new Error("无法识别文件格式");
+      }
+    },
+
+    /* ---------- Format label ---------- */
+    formatLabel(format) {
+      const labels = {
+        raindrop: "Raindrop.io",
+        "pinboard-json": "Pinboard (JSON)",
+        "pinboard-xml": "Pinboard (XML)",
+        "pocket-json": "Pocket (JSON)",
+        "pocket-html": "Pocket (HTML)",
+        instapaper: "Instapaper (CSV)",
+        wallabag: "Wallabag",
+        netscape: "浏览器通用 HTML (Netscape)",
+      };
+      return labels[format] || format;
+    },
+  };
+
+  global.MigrationWizard = MigrationWizard;
+})(window);
+
+
+/* ===== MODULE: knowledge-export.js ===== */
+/* ================================================================
+   modules/knowledge-export.js — Export to Knowledge Management Tools
+   - Obsidian (Markdown + Frontmatter, vault structure)
+   - Notion (CSV import-compatible)
+   - Logseq (Markdown + org-mode properties)
+   - OPML (folder → outline, bookmark → item)
+   - CSV (full field spreadsheet)
+   ================================================================ */
+
+(function (global) {
+  "use strict";
+
+  const KnowledgeExport = {
+    /* ---------- Obsidian ---------- */
+    toObsidian(DB) {
+      const files = [];
+      const folderMap = {};
+
+      // Build folder structure
+      for (const [fid, folder] of Object.entries(DB.folders || {})) {
+        folderMap[fid] = folder.name || "未命名";
+      }
+
+      // Generate markdown per folder
+      for (const [fid, folder] of Object.entries(DB.folders || {})) {
+        const bms = this._bookmarksInFolder(DB, fid);
+        if (bms.length === 0) continue;
+        let content = `# ${folder.name || "未命名"}\\n\\n`;
+        for (const bm of bms) {
+          content += this._obsidianNote(bm, DB);
+        }
+        files.push({
+          path: `/${this._safeName(folder.name || "未命名")}.md`,
+          content,
+        });
+      }
+
+      // Root bookmarks (no folder)
+      const rootBms = (DB.bookmarkOrder?.root || []).map(id => DB.bookmarks[id]).filter(Boolean);
+      if (rootBms.length > 0) {
+        let content = `# 根目录书签\\n\\n`;
+        for (const bm of rootBms) {
+          if (!bm.archived) content += this._obsidianNote(bm, DB);
+        }
+        files.push({ path: "/根目录书签.md", content });
+      }
+
+      return files;
+    },
+
+    _obsidianNote(bm, DB) {
+      const tags = (bm.tags || "").split(",").map(t => t.trim()).filter(Boolean).map(t => `  - ${t}`).join("\\n");
+      return `## ${bm.title || bm.url}\\n\\n` +
+        `---\\n` +
+        `url: ${bm.url}\\n` +
+        `created: ${bm.createdAt ? new Date(bm.createdAt).toISOString() : ""}\\n` +
+        `tags:\\n${tags || "  - "}\\n` +
+        `vitality: ${bm.vitality || 50}\\n` +
+        `starred: ${bm.starred ? "true" : "false"}\\n` +
+        `---\\n\\n` +
+        `${bm.notes || bm.excerpt || ""}\\n\\n`;
+    },
+
+    /* ---------- Notion CSV ---------- */
+    toNotionCsv(DB) {
+      const headers = ["Title", "URL", "Tags", "Notes", "Folder", "Starred", "Created", "Vitality"];
+      const rows = [headers.join(",")];
+
+      for (const [id, bm] of Object.entries(DB.bookmarks || {})) {
+        if (bm.archived) continue;
+        const folderName = bm.folderId && DB.folders[bm.folderId] ? DB.folders[bm.folderId].name : "";
+        rows.push([
+          this._csvEscape(bm.title || ""),
+          this._csvEscape(bm.url || ""),
+          this._csvEscape(bm.tags || ""),
+          this._csvEscape(bm.notes || ""),
+          this._csvEscape(folderName),
+          bm.starred ? "⭐" : "",
+          bm.createdAt ? new Date(bm.createdAt).toISOString() : "",
+          bm.vitality || 50,
+        ].join(","));
+      }
+
+      return rows.join("\\n");
+    },
+
+    /* ---------- Logseq ---------- */
+    toLogseq(DB) {
+      const pages = [];
+      for (const [fid, folder] of Object.entries(DB.folders || {})) {
+        const bms = this._bookmarksInFolder(DB, fid);
+        if (bms.length === 0) continue;
+        let content = `title:: ${folder.name || "未命名"}\\n\\n`;
+        for (const bm of bms) {
+          content += `- ${bm.title || bm.url}\\n` +
+            `  url:: ${bm.url}\\n` +
+            `  tags:: ${(bm.tags || "").split(",").map(t => `[[${t.trim()}]]`).filter(t => t !== "[[]]").join(", ") || ""}\\n` +
+            `  created:: ${bm.createdAt ? new Date(bm.createdAt).toLocaleDateString() : ""}\\n` +
+            `  ${bm.notes || bm.excerpt || ""}\\n\\n`;
+        }
+        pages.push({ path: `/${this._safeName(folder.name || "未命名")}.md`, content });
+      }
+      return pages;
+    },
+
+    /* ---------- OPML ---------- */
+    toOpml(DB) {
+      let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+      xml += `<opml version="2.0">\n<head><title>Star Reader Bookmarks</title></head>\n<body>\n`;
+
+      for (const [fid, folder] of Object.entries(DB.folders || {})) {
+        const bms = this._bookmarksInFolder(DB, fid).filter(b => !b.archived);
+        if (bms.length === 0) continue;
+        xml += `  <outline text="${this._xmlEscape(folder.name || "未命名")}" type="folder">\n`;
+        for (const bm of bms) {
+          xml += `    <outline text="${this._xmlEscape(bm.title || bm.url)}" ` +
+            `type="link" ` +
+            `url="${this._xmlEscape(bm.url)}" ` +
+            `tags="${this._xmlEscape(bm.tags || "")}" ` +
+            `/>\n`;
+        }
+        xml += `  </outline>\n`;
+      }
+
+      // Root bookmarks
+      const rootBms = (DB.bookmarkOrder?.root || []).map(id => DB.bookmarks[id]).filter(b => b && !b.archived);
+      for (const bm of rootBms) {
+        xml += `  <outline text="${this._xmlEscape(bm.title || bm.url)}" ` +
+          `type="link" url="${this._xmlEscape(bm.url)}" />\n`;
+      }
+
+      xml += `</body>\n</opml>`;
+      return xml;
+    },
+
+    /* ---------- CSV (full fields) ---------- */
+    toCsv(DB) {
+      const headers = ["ID", "Title", "URL", "Tags", "Notes", "Folder", "Starred", "Archived", "CreatedAt", "LastVisit", "Visits", "Vitality", "Domain"];
+      const rows = [headers.join(",")];
+
+      for (const [id, bm] of Object.entries(DB.bookmarks || {})) {
+        const folderName = bm.folderId && DB.folders[bm.folderId] ? DB.folders[bm.folderId].name : "";
+        const domain = this._extractDomain(bm.url);
+        rows.push([
+          id,
+          this._csvEscape(bm.title || ""),
+          this._csvEscape(bm.url || ""),
+          this._csvEscape(bm.tags || ""),
+          this._csvEscape((bm.notes || "").replace(/\\n/g, " ")),
+          this._csvEscape(folderName),
+          bm.starred ? "true" : "false",
+          bm.archived ? "true" : "false",
+          bm.createdAt ? new Date(bm.createdAt).toISOString() : "",
+          bm.lastVisit ? new Date(bm.lastVisit).toISOString() : "",
+          bm.visits || 0,
+          bm.vitality || 50,
+          domain,
+        ].join(","));
+      }
+
+      return rows.join("\\n");
+    },
+
+    /* ---------- Helpers ---------- */
+    _bookmarksInFolder(DB, folderId) {
+      const order = DB.bookmarkOrder?.[folderId || "root"] || DB.bookmarkOrder?.root || [];
+      return order.map(id => DB.bookmarks[id]).filter(b => b && !b.archived);
+    },
+
+    _safeName(name) {
+      return name.replace(/[/\\?%*:|"<>]/g, "_").slice(0, 60);
+    },
+
+    _csvEscape(str) {
+      if (str == null) return '""';
+      str = String(str);
+      if (str.includes(",") || str.includes('"') || str.includes("\\n")) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return '"' + str + '"';
+    },
+
+    _xmlEscape(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    },
+
+    _extractDomain(url) {
+      try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
+    },
+  };
+
+  global.KnowledgeExport = KnowledgeExport;
+})(window);
+
+
+/* ===== MODULE: dashboard-view.js ===== */
+/* ================================================================
+   modules/dashboard-view.js — Customizable Dashboard
+   - Draggable widget layout (CSS Grid)
+   - Widgets: vitality trend, top domains, tag cloud, recent adds,
+     read stats, RSS unread, calendar heatmap
+   - Pure SVG charts (no external library)
+   ================================================================ */
+
+(function (global) {
+  "use strict";
+
+  const Dashboard = {
+    widgets: ["vitality-trend", "top-domains", "tag-cloud", "recent-adds", "read-stats", "rss-unread", "calendar-heatmap"],
+    layout: null,
+
+    /* ---------- Render dashboard ---------- */
+    render(container, DB, extraData) {
+      extraData = extraData || {};
+      container.innerHTML = "";
+
+      // Default layout
+      const layout = this.layout || {
+        "vitality-trend": { x: 0, y: 0, w: 2, h: 1 },
+        "top-domains": { x: 2, y: 0, w: 1, h: 1 },
+        "tag-cloud": { x: 0, y: 1, w: 1, h: 1 },
+        "recent-adds": { x: 1, y: 1, w: 1, h: 1 },
+        "read-stats": { x: 2, y: 1, w: 1, h: 1 },
+        "rss-unread": { x: 0, y: 2, w: 1, h: 1 },
+        "calendar-heatmap": { x: 1, y: 2, w: 2, h: 1 },
+      };
+
+      const grid = document.createElement("div");
+      grid.className = "dashboard-grid";
+      grid.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:20px;min-height:400px;";
+
+      for (const [widgetId, pos] of Object.entries(layout)) {
+        const el = this._createWidget(widgetId, DB, extraData);
+        if (el) {
+          el.style.gridColumn = `${pos.x + 1} / span ${pos.w}`;
+          el.style.gridRow = `${pos.y + 1} / span ${pos.h}`;
+          grid.appendChild(el);
+        }
+      }
+
+      container.appendChild(grid);
+    },
+
+    _createWidget(id, DB, extraData) {
+      const wrapper = document.createElement("div");
+      wrapper.style.cssText = "background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:16px;position:relative;";
+
+      switch (id) {
+        case "vitality-trend":
+          wrapper.innerHTML = this._widgetVitalityTrend(DB);
+          break;
+        case "top-domains":
+          wrapper.innerHTML = this._widgetTopDomains(DB);
+          break;
+        case "tag-cloud":
+          wrapper.innerHTML = this._widgetTagCloud(DB);
+          break;
+        case "recent-adds":
+          wrapper.innerHTML = this._widgetRecentAdds(DB);
+          break;
+        case "read-stats":
+          wrapper.innerHTML = this._widgetReadStats(DB);
+          break;
+        case "rss-unread":
+          wrapper.innerHTML = this._widgetRssUnread(extraData.rssFeeds);
+          break;
+        case "calendar-heatmap":
+          wrapper.innerHTML = this._widgetCalendar(DB);
+          break;
+        default:
+          return null;
+      }
+      return wrapper;
+    },
+
+    /* ---------- Widget: Vitality Trend (line chart) ---------- */
+    _widgetVitalityTrend(DB) {
+      const bms = Object.values(DB.bookmarks || {}).filter(b => !b.archived);
+      // Group by creation date for last 30 days
+      const days = 30;
+      const today = new Date();
+      const data = [];
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        const dayEnd = dayStart + 86400000;
+        const count = bms.filter(b => b.createdAt >= dayStart && b.createdAt < dayEnd).length;
+        data.push({ date: d, count });
+      }
+
+      const maxVal = Math.max(...data.map(d => d.count), 1);
+      const svgW = 280, svgH = 60, pad = 4;
+      const points = data.map((d, i) => {
+        const x = pad + (i / (data.length - 1)) * (svgW - pad * 2);
+        const y = svgH - pad - (d.count / maxVal) * (svgH - pad * 2);
+        return `${x},${y}`;
+      }).join(" ");
+
+      return `
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">活力分趋势 · 近 30 天</div>
+        <svg width="100%" height="60" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="none">
+          <polyline fill="none" stroke="var(--gold)" stroke-width="1.5" points="${points}"/>
+          <linearGradient id="vitGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--gold)" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="var(--gold)" stop-opacity="0"/>
+          </linearGradient>
+          <polygon fill="url(#vitGrad)" points="${pad},${svgH - pad} ${points} ${svgW - pad},${svgH - pad}"/>
+        </svg>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:var(--ink4);">
+          <span>30天前</span><span style="color:var(--gold);">共 ${bms.length} 条</span><span>今天</span>
+        </div>
+      `;
+    },
+
+    /* ---------- Widget: Top Domains ---------- */
+    _widgetTopDomains(DB) {
+      const domainCount = {};
+      for (const bm of Object.values(DB.bookmarks || {})) {
+        if (bm.archived) continue;
+        try {
+          const d = new URL(bm.url).hostname.replace(/^www\./, "");
+          domainCount[d] = (domainCount[d] || 0) + 1;
+        } catch {}
+      }
+      const sorted = Object.entries(domainCount).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      const maxVal = sorted[0]?.[1] || 1;
+
+      let html = `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">热门域名</div>`;
+      for (const [domain, count] of sorted) {
+        const pct = Math.round((count / maxVal) * 100);
+        html += `
+          <div style="margin-bottom:6px;">
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;">
+              <span style="color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%;">${domain}</span>
+              <span style="color:var(--teal);">${count}</span>
+            </div>
+            <div style="height:3px;background:var(--line);border-radius:2px;overflow:hidden;">
+              <div style="height:100%;width:${pct}%;background:var(--teal);border-radius:2px;"></div>
+            </div>
+          </div>
+        `;
+      }
+      if (sorted.length === 0) html += `<div style="color:var(--ink4);font-size:12px;">暂无数据</div>`;
+      return html;
+    },
+
+    /* ---------- Widget: Tag Cloud ---------- */
+    _widgetTagCloud(DB) {
+      const tagCount = {};
+      for (const bm of Object.values(DB.bookmarks || {})) {
+        if (bm.archived || !bm.tags) continue;
+        for (const tag of bm.tags.split(",").map(t => t.trim()).filter(Boolean)) {
+          tagCount[tag] = (tagCount[tag] || 0) + 1;
+        }
+      }
+      const sorted = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 15);
+      const maxVal = sorted[0]?.[1] || 1;
+
+      let html = `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">标签云</div>`;
+      html += `<div style="display:flex;flex-wrap:wrap;gap:6px;">`;
+      for (const [tag, count] of sorted) {
+        const size = Math.min(16, 10 + Math.round((count / maxVal) * 6));
+        html += `<span style="font-size:${size}px;color:hsl(${Math.abs(tag.split("").reduce((h, c) => h * 31 + c.charCodeAt(0), 0)) % 360},60%,70%);cursor:pointer;" title="${count} 条书签">${tag}</span>`;
+      }
+      html += `</div>`;
+      if (sorted.length === 0) html += `<div style="color:var(--ink4);font-size:12px;">暂无标签</div>`;
+      return html;
+    },
+
+    /* ---------- Widget: Recent Adds ---------- */
+    _widgetRecentAdds(DB) {
+      const bms = Object.values(DB.bookmarks || {})
+        .filter(b => !b.archived)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+        .slice(0, 5);
+
+      let html = `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">最近添加</div>`;
+      for (const bm of bms) {
+        html += `
+          <div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);">
+            <div style="width:8px;height:8px;border-radius:50%;background:hsl(${Math.abs((bm.url || "").split("").reduce((h, c) => h * 31 + c.charCodeAt(0), 0)) % 360},50%,65%);flex:none;"></div>
+            <div style="flex:1;overflow:hidden;">
+              <div style="font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${bm.title || bm.url}</div>
+              <div style="font-size:10px;color:var(--ink4);">${this._relTime(bm.createdAt)}</div>
+            </div>
+          </div>
+        `;
+      }
+      if (bms.length === 0) html += `<div style="color:var(--ink4);font-size:12px;">暂无书签</div>`;
+      return html;
+    },
+
+    /* ---------- Widget: Read Stats ---------- */
+    _widgetReadStats(DB) {
+      const bms = Object.values(DB.bookmarks || {}).filter(b => !b.archived);
+      const read = bms.filter(b => b.read).length;
+      const unread = bms.length - read;
+      const pct = bms.length > 0 ? Math.round((read / bms.length) * 100) : 0;
+
+      return `
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">阅读统计</div>
+        <div style="text-align:center;padding:8px 0;">
+          <div style="font-size:36px;font-family:var(--disp);font-weight:600;color:var(--gold);">${pct}%</div>
+          <div style="font-size:11px;color:var(--ink3);margin-top:4px;">已读率</div>
+          <div style="display:flex;justify-content:center;gap:16px;margin-top:10px;font-size:11px;">
+            <span style="color:var(--green);">✓ ${read} 已读</span>
+            <span style="color:var(--ink3);">○ ${unread} 未读</span>
+          </div>
+        </div>
+      `;
+    },
+
+    /* ---------- Widget: RSS Unread ---------- */
+    _widgetRssUnread(feeds) {
+      feeds = feeds || [];
+      const totalUnread = feeds.reduce((sum, f) => sum + (f.unreadCount || 0), 0);
+      let html = `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">RSS 未读</div>`;
+      html += `<div style="text-align:center;padding:8px 0;"><div style="font-size:36px;font-family:var(--disp);font-weight:600;color:var(--violet);">${totalUnread}</div><div style="font-size:11px;color:var(--ink3);">${feeds.length} 个订阅</div></div>`;
+      for (const f of feeds.slice(0, 4)) {
+        html += `<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;"><span style="color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%;">${f.name || f.url}</span><span style="color:var(--violet);">${f.unreadCount || 0}</span></div>`;
+      }
+      return html;
+    },
+
+    /* ---------- Widget: Calendar Heatmap ---------- */
+    _widgetCalendar(DB) {
+      const bms = Object.values(DB.bookmarks || {}).filter(b => !b.archived && b.createdAt);
+      const today = new Date();
+      const weeks = 12;
+      const cells = [];
+      for (let i = weeks * 7 - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        const dayEnd = dayStart + 86400000;
+        const count = bms.filter(b => b.createdAt >= dayStart && b.createdAt < dayEnd).length;
+        cells.push({ date: d, count });
+      }
+      const maxVal = Math.max(...cells.map(c => c.count), 1);
+
+      let html = `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">活跃度热力图 · 近 ${weeks} 周</div>`;
+      html += `<div style="display:grid;grid-template-columns:repeat(${weeks},1fr);gap:3px;">`;
+      for (const cell of cells) {
+        const intensity = Math.min(1, cell.count / maxVal);
+        const bg = cell.count > 0 ? `rgba(242,193,78,${0.15 + intensity * 0.65})` : "rgba(255,255,255,0.04)";
+        html += `<div style="width:100%;aspect-ratio:1;border-radius:2px;background:${bg};" title="${cell.date.toLocaleDateString()}: ${cell.count} 条"></div>`;
+      }
+      html += `</div>`;
+      return html;
+    },
+
+    /* ---------- Helpers ---------- */
+    _relTime(ts) {
+      if (!ts) return "";
+      const s = (Date.now() - ts) / 1000;
+      if (s < 60) return "刚刚";
+      if (s < 3600) return Math.floor(s / 60) + " 分钟前";
+      if (s < 86400) return Math.floor(s / 3600) + " 小时前";
+      if (s < 86400 * 30) return Math.floor(s / 86400) + " 天前";
+      return new Date(ts).toLocaleDateString();
+    },
+  };
+
+  global.Dashboard = Dashboard;
+})(window);
+
+
+/* ===== MODULE: app-integration.js ===== */
+(function () {
+  "use strict";
+
+  /* === SECTION 1: Command Palette Enhancement === */
+  var origGetCmdActions = window.getCmdActions;
+  window.getCmdActions = function (q) {
+    var items = [];
+    if (q && q.startsWith(">")) {
+      var cmd = q.slice(1).trim().toLowerCase();
+      if ("archive".startsWith(cmd)) {
+        var cond = cmd.slice(7).trim();
+        items.push({ type: "action", id: "cmd-archive", ic: "archive",
+          label: cond ? ">archive " + cond : ">archive 归档",
+          sub: "格式: >archive older:365d visited:0", hint: "命令",
+          fn: function(){ cmdArchive(cond); } });
+      }
+      if ("tag".startsWith(cmd)) {
+        var tagArg = cmd.slice(3).trim();
+        items.push({ type: "action", id: "cmd-tag", ic: "tag",
+          label: tagArg ? ">tag " + tagArg : ">tag 批量打标签",
+          sub: ">tag +前端 / >tag -旧标签", hint: "命令",
+          fn: function(){ cmdTag(tagArg); } });
+      }
+      if ("export".startsWith(cmd)) {
+        var fmt = cmd.slice(6).trim();
+        ["obsidian","notion","logseq","opml","csv"].filter(function(f){ return !fmt || f.startsWith(fmt); }).forEach(function(f) {
+          items.push({ type: "action", id: "cmd-export-"+f, ic: "down",
+            label: "导出 " + f.toUpperCase(), sub: "导出为 " + f, hint: "命令",
+            fn: function(){ cmdExport(f); } });
+        });
+      }
+      if ("graph".startsWith(cmd))
+        items.push({ type: "action", id: "cmd-graph", ic: "spark", label: "知识图谱", sub: "可视化书签关系", hint: "命令", fn: openGraphView });
+      if ("rss".startsWith(cmd))
+        items.push({ type: "action", id: "cmd-rss", ic: "note", label: "RSS 订阅", sub: "管理 Feed", hint: "命令", fn: openRssView });
+      if ("ocr".startsWith(cmd))
+        items.push({ type: "action", id: "cmd-ocr", ic: "spark", label: "图片 OCR", sub: "从图片提取 URL", hint: "命令", fn: openOcrModal });
+      if ("fetch".startsWith(cmd))
+        items.push({ type: "action", id: "cmd-fetch", ic: "refresh", label: "抓取正文", sub: "获取网页全文", hint: "命令", fn: cmdFetchContent });
+      if ("read".startsWith(cmd))
+        items.push({ type: "action", id: "cmd-read", ic: "note", label: "稍后读列表", sub: "查看已缓存文章", hint: "命令", fn: openReaderList });
+      if ("merge".startsWith(cmd))
+        items.push({ type: "action", id: "cmd-merge", ic: "dup", label: "合并重复书签", sub: "检测并合并重复", hint: "命令", fn: cmdMergeDupes });
+      if ("summarize".startsWith(cmd))
+        items.push({ type: "action", id: "cmd-summarize", ic: "spark", label: "AI 摘要(交互)", sub: "逐条生成并确认", hint: "命令", fn: cmdSummarizeInteractive });
+      if ("dashboard".startsWith(cmd))
+        items.push({ type: "action", id: "cmd-dashboard", ic: "chart", label: "仪表盘", sub: "数据可视化总览", hint: "命令", fn: openDashboard });
+      if ("history".startsWith(cmd) || "commit".startsWith(cmd) || "log".startsWith(cmd))
+        items.push({ type: "action", id: "cmd-history", ic: "cam", label: "版本历史", sub: "查看变更和回滚", hint: "命令", fn: openVersionHistory });
+      if ("migrate".startsWith(cmd))
+        items.push({ type: "action", id: "cmd-migrate", ic: "down", label: "数据迁移向导", sub: "从竞品导入", hint: "命令", fn: openMigrationWizard });
+      return items.map(function(d){ return Object.assign({ type: "action" }, d, { score: 100 }); });
+    }
+    return origGetCmdActions(q);
+  };
+
+  /* === SECTION 2: Keyboard Hooks === */
+  window.__sr_focusSearch = function() { var s=$("#search"); if(s){s.focus();s.select();} };
+  window.__sr_goTop = function() { var c=$("#content"); if(c) c.scrollTop=0; };
+  window.__sr_goBottom = function() { var c=$("#content"); if(c) c.scrollTop=c.scrollHeight; };
+  window.__sr_openSelected = function() { if(sel.size===1) openBookmark([...sel][0]); else if(lastList.length>0&&lastIdx>=0) openBookmark(lastList[lastIdx].id); };
+  window.__sr_editSelected = function() { if(sel.size===1) openDrawer([...sel][0]); else if(lastList.length>0&&lastIdx>=0) openDrawer(lastList[lastIdx].id); };
+  window.__sr_newBookmark = function() { openDrawer(null); };
+  window.__sr_newFolder = function() { newFolderDialog(view.type==="folder"?view.id:null); };
+  window.__sr_toggleStar = function() { if(sel.size===1) toggleStar([...sel][0]); else if(lastList.length>0&&lastIdx>=0) toggleStar(lastList[lastIdx].id); };
+  window.__sr_editTags = function() { if(sel.size===1) openBatchTag([...sel]); else if(lastList.length>0&&lastIdx>=0) openBatchTag([lastList[lastIdx].id]); };
+  window.__sr_fetchContent = function() { if(sel.size===1) fetchBookmarkContent([...sel][0]); else if(lastList.length>0&&lastIdx>=0) fetchBookmarkContent(lastList[lastIdx].id); };
+  window.__sr_summarizeSelected = function() { if(sel.size===1) summarizeBookmark([...sel][0]); else if(lastList.length>0&&lastIdx>=0) summarizeBookmark(lastList[lastIdx].id); };
+  window.__sr_toggleSelect = function() { if(lastList.length>0&&lastIdx>=0){var id=lastList[lastIdx].id; if(sel.has(id))sel.delete(id);else sel.add(id);renderMain();} };
+  window.__sr_deleteSelected = function() { if(sel.size>0) deleteBookmarks([...sel]); else if(lastList.length>0&&lastIdx>=0) deleteBookmarks([lastList[lastIdx].id]); };
+  window.__sr_toggleZen = function() { document.body.classList.toggle("zen-mode"); };
+  window.__sr_showKeyboardHelp = function(map) { showKeyboardHelp(map); };
+  window.__sr_openBookmarkById = function(id) { openBookmark(id); };
+  window.__sr_focusBookmark = function(id) { var el=document.querySelector("[data-bm-id=\""+id+"\"]"); if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.style.outline="2px solid var(--gold)";setTimeout(function(){el.style.outline="";},2000);} };
+
+  function showKeyboardHelp(map) {
+    var existing=document.getElementById("keyboard-help-modal");
+    if(existing){existing.remove();return;}
+    var html = "<div class=\"kh-card\"><h2>⌈️ 快捷键一览</h2>";
+    map.map(function(section){
+      html += "<div class=\"kh-section\"><h3>"+section.section+"</h3>";
+      section.items.map(function(item){
+        html += "<div class=\"kh-row\"><span>"+item.desc+"</span><kbd>"+item.keys+"</kbd></div>";
+      });
+      html += "</div>";
+    });
+    html += "</div>";
+    var overlay=document.createElement("div");
+    overlay.id="keyboard-help-modal";
+    overlay.innerHTML = html;
+    overlay.addEventListener("click",function(e){if(e.target===overlay)overlay.remove();});
+    document.body.appendChild(overlay);
+  }
+
+  function openOcrModal() {
+    closeCmdPalette();
+    var html = "<div id=\"ocrModal\" class=\"modal-mask show\" style=\"z-index:200;\">";
+    html += "<div class=\"modal-card\" style=\"width:min(700px,94vw);\">";
+    html += "<div class=\"modal-top\"><div class=\"modal-title\">📷 图片 OCR 识别</div><button class=\"modal-close\" onclick=\"$(\'#ocrModal\').remove()\">×</button></div>";
+    html += "<div class=\"ocr-dropzone\" id=\"ocrDropzone\"><div>🖼️</div><div>拖入图片或点击选择</div><div>支持 PNG、JPG、截图粘贴 (Ctrl+V)</div><input type=\"file\" id=\"ocrFile\" accept=\"image/*\" style=\"display:none;\"></div>";
+    html += "<div class=\"ocr-preview-list\" id=\"ocrPreviewList\"></div>";
+    html += "<div><button class=\"btn primary\" id=\"ocrImportBtn\" disabled>导入选中项 (0)</button><button class=\"btn ghost\" onclick=\"$(\'#ocrModal\').remove()\">取消</button></div>";
+    html += "</div></div>";
+    document.body.insertAdjacentHTML("beforeend", html);
+    var dz=$("#ocrDropzone"), fileInput=$("#ocrFile"), ocrResults=[];
+    dz.onclick=function(){fileInput.click();};
+    fileInput.onchange=function(e){if(e.target.files[0]) processOcrImage(e.target.files[0]);};
+    dz.addEventListener("dragover",function(e){e.preventDefault();dz.classList.add("over");});
+    dz.addEventListener("dragleave",function(){dz.classList.remove("over");});
+    dz.addEventListener("drop",function(e){e.preventDefault();dz.classList.remove("over");if(e.dataTransfer.files[0]) processOcrImage(e.dataTransfer.files[0]);});
+    document.addEventListener("paste", function onPaste(e) {
+      var items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (var j=0; j<items.length; j++) {
+        if (items[j].type.startsWith("image/")) {
+          e.preventDefault(); processOcrImage(items[j].getAsFile());
+          document.removeEventListener("paste", onPaste); break;
+        }
+      }
+    });
+    $("#ocrImportBtn").onclick=function(){
+      var checked=ocrResults.filter(function(r){return r._checked;});
+      var imported=0;
+      checked.forEach(function(r){
+        var bm={id:uid("bm"),title:r._title||r.url||"OCR 导入",url:r.url||"",tags:r._tags||"",notes:"",folderId:r._folder||(view.type==="folder"?view.id:"")||"",createdAt:Date.now(),visits:0,source:"ocr"};
+        if(bm.url&&!DB.bookmarks[bm.id]){addBookmark(bm,bm.folderId||undefined);imported++;}
+      });
+      $("#ocrModal").remove();
+      toast("已导入 "+imported+" 条书签","ok");
+      renderAll();
+    };
+    function renderOcrPreview() {
+      var list=$("#ocrPreviewList");
+      if(ocrResults.length===0){list.innerHTML="";return;}
+      list.innerHTML=ocrResults.map(function(r,i){
+        return "<div class=\"ocr-item\"><input type=\"checkbox\" class=\"ocr-check\" "+(r._checked?"checked=\"\"":"")+" data-idx=\""+i+"\"><div class=\"ocr-text\"><input value=\""+esc(r.url)+"\" data-idx=\""+i+"\" style=\"width:100%;\"><input value=\""+esc(r._title)+"\" data-field=\"title\" data-idx=\""+i+"\" style=\"margin-top:4px;width:100%;\"></div><span class=\"ocr-conf "+((r._confidence>=70?"high":r._confidence>=40?"medium":"low"))+"\">"+Math.round(r._confidence)+"%</span><span class=\"ocr-del\" data-idx=\""+i+"\">✕</span></div>";
+      }).join("");
+      list.querySelectorAll(".ocr-check").forEach(function(el){el.onchange=function(){ocrResults[+el.dataset.idx]._checked=el.checked;updateImportBtn();};});
+      list.querySelectorAll("input[data-field]").forEach(function(el){el.oninput=function(){var idx=+el.dataset.idx;if(el.dataset.field==="title")ocrResults[idx]._title=el.value;};});
+      list.querySelectorAll(".ocr-del").forEach(function(el){el.onclick=function(){ocrResults.splice(+el.dataset.idx,1);renderOcrPreview();};});
+      updateImportBtn();
+    }
+    function updateImportBtn(){var c=ocrResults.filter(function(r){return r._checked;}).length;$("#ocrImportBtn").textContent="导入选中项 ("+c+")";$("#ocrImportBtn").disabled=c===0;}
+    async function processOcrImage(file) {
+      toast("识别中...","info");
+      var result=await OCREngine.recognize(file,{dockerUrl:settings.sync.nas&&settings.sync.nas.url,apiKey:settings.sync.nas&&settings.sync.nas.apiKey});
+      if(result.urls.length>0){result.urls.forEach(function(url){ocrResults.push({_checked:true,url:url,_title:"",_tags:"",_folder:"",_confidence:result.confidence,text:result.text});});}
+      else{ocrResults.push({_checked:true,url:"",_title:result.text.slice(0,50),_tags:"",_folder:"",_confidence:result.confidence,text:result.text});}
+      renderOcrPreview();
+      toast("识别完成 ("+result.source+", "+Math.round(result.confidence)+"%)","ok");
+    }
+  }
+
+  function fetchBookmarkContent(id) {
+    var bm=DB.bookmarks[id]; if(!bm) return;
+    bm.contentStatus="fetching"; renderMain();
+    var opts={dockerUrl:settings.sync.nas&&settings.sync.nas.url,apiKey:settings.sync.nas&&settings.sync.nas.apiKey,localProxyUrl:settings.content&&settings.content.localProxyUrl,proxyUrl:settings.content&&settings.content.corsProxy};
+    ContentFetcher.fetch(bm.url,opts).then(function(result){
+      if(result.contentStatus==="fetched"){
+        bm.content=result.content;bm.excerpt=result.excerpt||(result.textContent||"").slice(0,200);
+        bm.wordCount=result.wordCount;bm.readingTime=result.readingTime;bm.contentStatus="fetched";
+        bm.fetchedAt=result.fetchedAt;bm.fetchSource=result.source;touch();
+        toast("已抓取正文 ("+result.wordCount+" 字, "+result.source+")","ok");
+      } else { bm.contentStatus="failed"; toast("抓取失败","err"); }
+      renderAll();
+    });
+  }
+  function cmdFetchContent() { closeCmdPalette(); if(sel.size>0){sel.forEach(function(id){fetchBookmarkContent(id);});}else{toast("请先选择书签","info");} }
+
+  var _readerBmId=null;
+  function openReader(id){var bm=DB.bookmarks[id];if(!bm)return;_readerBmId=id;$("#readerTitle").textContent=bm.title||bm.url;$("#readerMeta").textContent=hostOf(bm.url)+" · "+(bm.readingTime||"?")+" 分钟阅读";$("#readerView").classList.remove("hidden");readerRender(bm);bm.read=true;bm.readProgress=bm.readProgress||0;touch();}
+  function readerRender(bm){var el=$("#readerContent");if(bm.content){el.innerHTML=bm.content;}else if(bm.excerpt){el.innerHTML="<p>"+esc(bm.excerpt)+"</p>";}else{el.innerHTML="<p>暂无内容</p>";}}
+  function readerFetchContent(){if(_readerBmId)fetchBookmarkContent(_readerBmId);}
+  function readerToggleRead(){var bm=DB.bookmarks[_readerBmId];if(!bm)return;bm.read=!bm.read;toast(bm.read?"已标记为已读":"已标记为未读","ok");touch();}
+  function readerSummarize(){if(_readerBmId)summarizeBookmark(_readerBmId);}
+  function closeReaderView(){$("#readerView").classList.add("hidden");_readerBmId=null;renderAll();}
+  function openReaderList(){closeCmdPalette();view={type:"smart",id:"readlist"};renderAll();}
+
+  function summarizeBookmark(id) {
+    var bm=DB.bookmarks[id]; if(!bm) return;
+    var useDocker=!!(settings.sync.nas&&settings.sync.nas.url);
+    var useFrontend=!!(settings.llm&&settings.llm.directApiKey);
+    if(!useDocker&&!useFrontend){toast("请先在设置中配置 LLM API","info");return;}
+    toast("生成摘要中...","info");
+    var apiUrl, apiKey, body;
+    if(useDocker){apiUrl=settings.sync.nas.url.replace(/\/+$/,"")+"/api/summarize";apiKey=settings.sync.nas.apiKey;body={url:bm.url,content:bm.content,excerpt:bm.excerpt};}
+    else{apiUrl=(settings.llm.apiUrl||"https://api.openai.com/v1")+"/chat/completions";apiKey=settings.llm.directApiKey;body={model:settings.llm.model||"gpt-4o-mini",messages:[{role:"system",content:"生成3句话摘要、3-5个关键词、优先级(1-5)。返回JSON"},{role:"user",content:(bm.excerpt||bm.content||bm.title||"").slice(0,4000)}],temperature:0.3,max_tokens:500};}
+    fetch(apiUrl,{method:"POST",headers:Object.assign({"Content-Type":"application/json"},apiKey?{Authorization:"Bearer "+apiKey}:{}),body:JSON.stringify(body)})
+      .then(function(r){return r.ok?r.json():Promise.reject(new Error("HTTP "+r.status));})
+      .then(function(data){var summary=data.summary||"",keywords=data.keywords||[];if(!useDocker&&data.choices&&data.choices[0]&&data.choices[0].message){var raw=data.choices[0].message.content;try{var match=raw.match(/\{[\s\S]*\}/);var parsed=JSON.parse(match?match[0]:raw);summary=parsed.summary||raw;keywords=parsed.keywords||[];}catch(e){summary=raw;}}showSummaryDialog(id,summary,keywords);})
+      .catch(function(e){toast("摘要生成失败: "+e.message,"err");});
+  }
+  function showSummaryDialog(id,summary,keywords){
+    var bm=DB.bookmarks[id];
+    var html="<div id=\"sumModal\" class=\"modal-mask show\"><div class=\"modal-card\" style=\"width:min(520px,92vw);\"><div class=\"modal-top\"><div class=\"modal-title\">🤖 AI 摘要 · "+esc((bm.title||"").slice(0,30))+"</div><button class=\"modal-close\" onclick=\"$(\'#sumModal\').remove()\">×</button></div><div class=\"field\"><label>摘要</label><textarea id=\"sumText\" style=\"width:100%;min-height:100px;\">"+esc(summary)+"</textarea></div><div class=\"field\"><label>关键词标签</label><input type=\"text\" id=\"sumTags\" value=\""+esc((keywords||[]).join(", "))+"\" style=\"width:100%;\"></div><div><button class=\"btn primary\" id=\"sumConfirm\">确认写入</button><button class=\"btn ghost\" id=\"sumSkip\">跳过</button></div></div></div>";
+    document.body.insertAdjacentHTML("beforeend",html);
+    $("#sumConfirm").onclick=function(){bm.notes=($("#sumText").value||"").trim();var tags=$("#sumTags").value.split(",").map(function(t){return t.trim();}).filter(Boolean);if(tags.length){var existing=(bm.tags||"").split(",").map(function(t){return t.trim();}).filter(Boolean);bm.tags=existing.concat(tags.filter(function(t){return existing.indexOf(t)===-1;})).join(", ");}$("#sumModal").remove();toast("摘要已写入","ok");touch();renderAll();};
+    $("#sumSkip").onclick=function(){$("#sumModal").remove();};
+  }
+  function cmdSummarizeInteractive(){closeCmdPalette();var targets=sel.size>0?[...sel]:(lastList.length>0&&lastIdx>=0?[lastList[lastIdx].id].filter(Boolean):[]);if(targets.length===0){toast("请先选择书签","info");return;}var idx=0;function next(){if(idx>=targets.length){toast("全部处理完成","ok");return;}summarizeBookmark(targets[idx]);idx++;}next();}
+
+  function openGraphView(){closeCmdPalette();$("#graphView").classList.remove("hidden");refreshGraph();}
+  function refreshGraph(){var container=$("#graphContainer");if(window.GraphView){window.GraphView.render(container,DB);}else{container.innerHTML="<div style=\"padding:40px;text-align:center;color:var(--ink3);\">图谱模块加载中...</div>";}}
+  function closeGraphView(){$("#graphView").classList.add("hidden");if(window.GraphView)window.GraphView.destroy();}
+
+  var _rssCurrentFeed=null;
+  async function openRssView(){closeCmdPalette();$("#rssView").classList.remove("hidden");await refreshRssFeedList();}
+  async function refreshRssFeedList(){
+    var dockerUrl=settings.sync.nas&&settings.sync.nas.url;var apiKey=settings.sync.nas&&settings.sync.nas.apiKey;
+    var data=window.RssReader?await RssReader.getFeeds(dockerUrl,apiKey):{feeds:[]};
+    var feeds=data.feeds||[];var list=$("#rssFeedList");
+    if(feeds.length===0){list.innerHTML="<div style=\"color:var(--ink4);text-align:center;padding:20px;\">暂无订阅<br>点击+添加</div>";}
+    else{list.innerHTML=feeds.map(function(f){return "<div class=\"rss-feed-item "+(_rssCurrentFeed===f.id?"active":"")+"\" data-id=\""+f.id+"\"><span class=\"rss-name\">"+esc(f.name||hostOf(f.url))+"</span>"+(f.unreadCount?"<span class=\"rss-badge\">"+f.unreadCount+"</span>":"")+(f.virtual?"<span style=\"font-size:9px;color:var(--violet);\">网页</span>":"")+"</div>";}).join("");
+    list.querySelectorAll(".rss-feed-item").forEach(function(el){el.onclick=function(){_rssCurrentFeed=el.dataset.id;refreshRssFeedList().then(function(){loadRssItems(el.dataset.id);});};});}
+  }
+  async function loadRssItems(feedId){
+    var dockerUrl=settings.sync.nas&&settings.sync.nas.url;var apiKey=settings.sync.nas&&settings.sync.nas.apiKey;
+    var data=window.RssReader?await RssReader.getItems(feedId,dockerUrl,apiKey):{items:[]};
+    var items=data.items||[];$("#rssViewTitle").textContent="文章列表";
+    $("#rssViewActions").innerHTML="<button class=\"btn sm\" onclick=\"refreshRssItems()\">刷新</button>";
+    var list=$("#rssItemList");
+    if(items.length===0){list.innerHTML="<div style=\"color:var(--ink4);padding:20px;\">暂无文章</div>";}
+    else{list.innerHTML=items.slice(0,50).map(function(item){return "<div class=\"rss-item "+(item.read?"read":"")+"\" data-link=\""+esc(item.link)+"\"><div class=\"rss-title\">"+esc(item.title)+"</div>"+(item.summary?"<div class=\"rss-summary\">"+esc(item.summary)+"</div>":"")+"<div class=\"rss-meta\"><span>"+(item.pubDate?new Date(item.pubDate).toLocaleDateString("zh-CN"):"")+"</span><button class=\"btn ghost\" onclick=\"rssSaveAsBookmark(\'"+esc(item.link)+"\',\'"+esc(item.title)+"\')\">收藏</button></div></div>";}).join("");
+    list.querySelectorAll(".rss-item").forEach(function(el){el.onclick=function(e){if(!e.target.closest("button"))window.open(el.dataset.link,"_blank");};});}
+  }
+  async function refreshRssItems(){if(!_rssCurrentFeed)return;var dockerUrl=settings.sync.nas&&settings.sync.nas.url;var apiKey=settings.sync.nas&&settings.sync.nas.apiKey;if(window.RssReader)await RssReader.refreshFeed(_rssCurrentFeed,dockerUrl,apiKey);await loadRssItems(_rssCurrentFeed);await refreshRssFeedList();}
+  function rssSaveAsBookmark(link,title){var bm={id:uid("bm"),title:title||link,url:link,tags:"rss",notes:"",folderId:"",createdAt:Date.now(),visits:0,source:"rss"};addBookmark(bm,undefined);toast("已收藏为书签","ok");touch();renderAll();}
+  function openRssAdd(){
+    var html="<div id=\"rssAddModal\" class=\"modal-mask show\"><div class=\"modal-card\" style=\"width:min(480px,92vw);\"><div class=\"modal-top\"><div class=\"modal-title\">📡 添加订阅源</div><button class=\"modal-close\" onclick=\"$(\'#rssAddModal\').remove()\">×</button></div><div class=\"field\"><label>URL</label><input type=\"text\" id=\"rssAddUrl\" placeholder=\"https://example.com/feed.xml\" class=\"inp mono\" style=\"width:100%;\"></div><div class=\"field\"><label>名称 (可选)</label><input type=\"text\" id=\"rssAddName\" class=\"inp\" style=\"width:100%;\"></div><div><button class=\"btn\" id=\"rssDiscoverBtn\" style=\"flex:1;\">🔍 自动发现</button><button class=\"btn primary\" id=\"rssAddBtn\" style=\"flex:1;\">添加</button></div><div id=\"rssDiscoverResults\"></div></div></div>";
+    document.body.insertAdjacentHTML("beforeend",html);
+    $("#rssAddBtn").onclick=async function(){var url=$("#rssAddUrl").value.trim();var name=$("#rssAddName").value.trim();if(!url)return toast("请输入 URL","err");try{if(window.RssReader){await RssReader.addFeed(url,name,settings.sync.nas&&settings.sync.nas.url,settings.sync.nas&&settings.sync.nas.apiKey);$("#rssAddModal").remove();await refreshRssFeedList();toast("已添加订阅","ok");}}catch(e){toast(e.message,"err");}};
+    $("#rssDiscoverBtn").onclick=async function(){var url=$("#rssAddUrl").value.trim();if(!url)return toast("请输入网页 URL","err");$("#rssDiscoverResults").innerHTML="<div>探测中...</div>";if(window.RssReader){var feeds=await RssReader.discover(url,settings.sync.nas&&settings.sync.nas.url,settings.sync.nas&&settings.sync.nas.apiKey);if(feeds.length===0){$("#rssDiscoverResults").innerHTML="<div>未找到标准 RSS,<button class=\"btn sm\" id=\"rssConvertBtn\">转为网页订阅</button></div>";$("#rssConvertBtn").onclick=async function(){try{await RssReader.addWebSource(url,"",settings.sync.nas&&settings.sync.nas.url,settings.sync.nas&&settings.sync.nas.apiKey);$("#rssAddModal").remove();await refreshRssFeedList();toast("已创建网页订阅","ok");}catch(e){toast(e.message,"err");}};}else{$("#rssDiscoverResults").innerHTML="<div>找到 "+feeds.length+" 个 Feed:</div>"+feeds.map(function(f){return "<div style=\"display:flex;justify-content:space-between;align-items:center;\"><span>"+esc(f.url)+"</span><button class=\"btn sm\" onclick=\"$(\'#rssAddUrl\').value=\'"+esc(f.url)+"\';\">选择</button></div>";}).join("");}}};
+  }
+  function closeRssView(){$("#rssView").classList.add("hidden");_rssCurrentFeed=null;}
+
+  function cmdExport(format){
+    closeCmdPalette();
+    if(!window.KnowledgeExport){toast("导出模块未加载","err");return;}
+    var stamp=function(){var d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");};
+    switch(format){
+      case "obsidian":var files=KnowledgeExport.toObsidian(DB);files.forEach(function(f){dl(f.path.replace(/^\//,""),f.content,"text/markdown");});toast("已导出 "+files.length+" 个 Obsidian 笔记","ok");break;
+      case "notion":dl("star-reader-notion-"+stamp()+".csv",KnowledgeExport.toNotionCsv(DB),"text/csv");toast("已导出 Notion CSV","ok");break;
+      case "logseq":var lfiles=KnowledgeExport.toLogseq(DB);lfiles.forEach(function(f){dl(f.path.replace(/^\//,""),f.content,"text/markdown");});toast("已导出 "+lfiles.length+" 个 Logseq 页面","ok");break;
+      case "opml":dl("star-reader-"+stamp()+".opml",KnowledgeExport.toOpml(DB),"text/xml");toast("已导出 OPML","ok");break;
+      case "csv":dl("star-reader-"+stamp()+".csv",KnowledgeExport.toCsv(DB),"text/csv");toast("已导出 CSV","ok");break;
+      default:toast("未知格式: "+format,"err");
+    }
+  }
+
+  function openDashboard(){closeCmdPalette();$("#dashboardView").classList.remove("hidden");refreshDashboard();}
+  async function refreshDashboard(){var grid=$("#dashboardGrid");var dockerUrl=settings.sync.nas&&settings.sync.nas.url;var apiKey=settings.sync.nas&&settings.sync.nas.apiKey;var rssData=window.RssReader?await RssReader.getFeeds(dockerUrl,apiKey):{feeds:[]};if(window.Dashboard){Dashboard.render(grid,DB,{rssFeeds:rssData.feeds||[]});}}
+  function closeDashboard(){$("#dashboardView").classList.add("hidden");}
+
+  function openVersionHistory(){closeCmdPalette();$("#vhView").classList.remove("hidden");refreshVersionTimeline();}
+  async function refreshVersionTimeline(){
+    var container=$("#vhTimeline");
+    if(!window.VersionControl){container.innerHTML="<div>版本模块未加载</div>";return;}
+    var commits=await VersionControl.getHistory("main",50);
+    if(commits.length===0){container.innerHTML="<div style=\"text-align:center;color:var(--ink4);\">暂无版本记录</div>";return;}
+    container.innerHTML=commits.map(function(c){return "<div class=\"vh-commit\"><div class=\"vh-info\"><div class=\"vh-msg\">"+esc(c.message)+"</div><div class=\"vh-meta\">"+new Date(c.timestamp).toLocaleString("zh-CN")+" · "+c.bookmarkCount+" 书签 / "+c.folderCount+" 文件夹</div><div class=\"vh-diff\">"+esc(formatDiff(c.diff))+"</div></div><div><button class=\"btn ghost\" onclick=\"vhRollback(\'"+c.id+"\')\">回滚</button></div></div>";}).join("");
+  }
+  function formatDiff(diff){var p=[];if(diff.added&&diff.added.length)p.push("+"+diff.added.length+" 新增");if(diff.modified&&diff.modified.length)p.push("~"+diff.modified.length+" 修改");if(diff.deleted&&diff.deleted.length)p.push("-"+diff.deleted.length+" 删除");return p.join(", ")||"无变更";}
+  async function vhRollback(commitId){if(!confirm("回滚到此版本?"))return;if(window.VersionControl){var snapshot=await VersionControl.rollback(commitId);if(snapshot){DB.bookmarks=snapshot.bookmarks;DB.folders=snapshot.folders;touch();renderAll();await refreshVersionTimeline();toast("已回滚","ok");}}}
+  function openCommitDialog(){
+    var html="<div id=\"commitModal\" class=\"modal-mask show\"><div class=\"modal-card\" style=\"width:min(440px,92vw);\"><div class=\"modal-top\"><div class=\"modal-title\">📝 手动提交</div><button class=\"modal-close\" onclick=\"$(\'#commitModal\').remove()\">×</button></div><div class=\"field\"><label>提交信息</label><input type=\"text\" id=\"commitMsg\" placeholder=\"描述这次变更...\" class=\"inp\" style=\"width:100%;\"></div><div><button class=\"btn primary\" id=\"commitConfirm\">提交</button><button class=\"btn ghost\" onclick=\"$(\'#commitModal\').remove()\">取消</button></div></div></div>";
+    document.body.insertAdjacentHTML("beforeend",html);
+    $("#commitConfirm").onclick=async function(){var msg=$("#commitMsg").value.trim()||"手动提交";if(window.VersionControl)await VersionControl.commit(DB,msg,"main");$("#commitModal").remove();await refreshVersionTimeline();toast("已提交","ok");};
+    setTimeout(function(){$("#commitMsg").focus();},100);
+  }
+  function closeVersionHistory(){$("#vhView").classList.add("hidden");}
+
+  function openMigrationWizard(){
+    closeCmdPalette();
+    var step=0, detectedFormat=null, parsedData=null;
+    var html="<div id=\"mwModal\" class=\"modal-mask show\"><div class=\"modal-card\" style=\"width:min(600px,94vw);\"><div class=\"modal-top\"><div class=\"modal-title\">📦 数据迁移向导</div><button class=\"modal-close\" onclick=\"$(\'#mwModal\').remove()\">×</button></div><div class=\"mw-steps\"><div class=\"mw-step "+(step===0?"active":(step>0?"done":""))+"\">1.选择来源</div><div class=\"mw-step "+(step===1?"active":(step>1?"done":""))+"\">2.上传文件</div><div class=\"mw-step "+(step===2?"active":(step>2?"done":""))+"\">3.预览导入</div></div><div id=\"mwBody\"></div></div></div>";
+    document.body.insertAdjacentHTML("beforeend",html);
+    function renderMwStep(){
+      var body=$("#mwBody");
+      if(step===0){var btns=["Raindrop.io","Pinboard","Pocket","Instapaper","Wallabag","浏览器 HTML"];body.innerHTML="<div style=\"display:grid;grid-template-columns:1fr 1fr;gap:10px;\">"+btns.map(function(src){return "<button class=\"btn\" style=\"padding:16px;text-align:left;\" onclick=\"window.__mwSelectSource(\'"+src+"\')\"><div style=\"font-weight:600;\">"+src+"</div><div style=\"font-size:11px;color:var(--ink4);margin-top:4px;\">"+getSrcHint(src)+"</div></button>";}).join("")+"</div>";}
+      else if(step===1){body.innerHTML="<div class=\"ocr-dropzone\" id=\"mwDropzone\"><div>📄</div><div>拖入文件或点击选择</div><div>"+(detectedFormat?"检测到: "+detectedFormat:"支持 JSON / XML / HTML / CSV")+"</div><input type=\"file\" id=\"mwFile\" style=\"display:none;\"></div>";var dz2=$("#mwDropzone"),fi=$("#mwFile");dz2.onclick=function(){fi.click();};fi.onchange=function(e){if(e.target.files[0])handleMwFile(e.target.files[0]);};dz2.addEventListener("dragover",function(e){e.preventDefault();dz2.classList.add("over");});dz2.addEventListener("dragleave",function(){dz2.classList.remove("over");});dz2.addEventListener("drop",function(e){e.preventDefault();dz2.classList.remove("over");if(e.dataTransfer.files[0])handleMwFile(e.dataTransfer.files[0]);});}
+      else if(step===2){body.innerHTML="<div style=\"text-align:center;padding:20px;\"><div style=\"font-size:36px;font-family:var(--disp);color:var(--gold);\">"+(parsedData&&parsedData.bookmarks?parsedData.bookmarks.length:0)+"</div><div>个书签 + "+(parsedData&&parsedData.folders?parsedData.folders.length:0)+" 个文件夹</div><div>来源: "+(detectedFormat||"未知")+"</div><div><button class=\"btn primary\" id=\"mwImportBtn\">导入</button><button class=\"btn ghost\" onclick=\"step=0;renderMwStep()\">返回</button></div></div>";$("#mwImportBtn").onclick=function(){if(!window.MigrationWizard||!parsedData)return;var imported=0;parsedData.bookmarks.forEach(function(bm){var id=uid("bm");DB.bookmarks[id]={id:id,title:bm.title||"",url:bm.url||"",tags:bm.tags||"",notes:bm.notes||"",folderId:bm.folderId||"",createdAt:bm.createdAt||Date.now(),visits:0,source:"migration"};if(DB.bookmarks[id].url)imported++;});(parsedData.folders||[]).forEach(function(f){DB.folders[f.id]={id:f.id,name:f.name||"导入",parentId:f.parentId||""};});touch();renderAll();step=3;renderMwStep();toast("已导入 "+imported+" 条书签","ok");};}
+      else{body.innerHTML="<div style=\"text-align:center;padding:20px;color:var(--green);\">✓ 导入完成!</div>";}
+    }
+    function handleMwFile(file){var reader=new FileReader();reader.onload=function(){try{if(window.MigrationWizard){parsedData=MigrationWizard.parse(reader.result,file.name);detectedFormat=MigrationWizard.formatLabel(parsedData.format);}else{parsedData=parseNetscape(reader.result);detectedFormat="浏览器 HTML";}step=2;renderMwStep();}catch(e){toast("解析失败: "+e.message,"err");}};reader.readAsText(file);}
+    window.__mwSelectSource=function(src){detectedFormat=src;step=1;renderMwStep();};
+  }
+  function getSrcHint(src){var h={"Raindrop.io":"JSON 导出文件",Pinboard:"JSON 或 XML",Pocket:"HTML 导出",Instapaper:"CSV 文件",Wallabag:"JSON 导出","浏览器 HTML":"Netscape 格式"};return h[src]||"";}
+
+  function cmdArchive(condition){
+    closeCmdPalette();var ids=[];
+    for(var id in DB.bookmarks){var bm=DB.bookmarks[id];if(bm.archived)continue;var match=true;
+    if(condition){var om=condition.match(/older:(\d+)d/);if(om){var cutoff=Date.now()-parseInt(om[1])*86400000;if((bm.createdAt||0)>cutoff)match=false;}var vm=condition.match(/visited:(\d+)/);if(vm){if((bm.visits||0)>parseInt(vm[1]))match=false;}}
+    if(match)ids.push(id);}
+    if(ids.length===0){toast("没有符合条件的书签","info");return;}
+    if(confirm("将 "+ids.length+" 条书签归档，确认?")){takeSnapshot("命令归档");archiveBookmarks(ids);toast("已归档 "+ids.length+" 条","ok");}
+  }
+  function cmdTag(tagArg){
+    closeCmdPalette();if(!tagArg){toast("用法: >tag +前端 或 >tag -旧标签","info");return;}
+    var addMode=tagArg.startsWith("+"),removeMode=tagArg.startsWith("-"),tag=tagArg.slice(1).trim();if(!tag)return;
+    var targets=sel.size>0?[...sel]:[];if(targets.length===0){toast("请先选择书签","info");return;}
+    targets.forEach(function(id){var bm=DB.bookmarks[id];if(!bm)return;var tags=(bm.tags||"").split(",").map(function(t){return t.trim();}).filter(Boolean);if(addMode&&tags.indexOf(tag)===-1)tags.push(tag);if(removeMode){var idx=tags.indexOf(tag);if(idx>-1)tags.splice(idx,1);}bm.tags=tags.join(", ");});
+    touch();renderAll();toast((addMode?"已添加":"已移除")+"标签 \""+tag+"\" ("+targets.length+" 项)","ok");
+  }
+  function cmdMergeDupes(){
+    closeCmdPalette();var seen=new Map(),dupes=[];
+    for(var id in DB.bookmarks){var bm=DB.bookmarks[id];if(bm.archived)continue;var nu=normUrl(bm.url);if(seen.has(nu))dupes.push(id);else seen.set(nu,id);}
+    if(dupes.length===0){toast("未发现重复书签","ok");return;}
+    if(confirm("发现 "+dupes.length+" 条重复书签，归档重复项?")){takeSnapshot("去重归档");archiveBookmarks(dupes);toast("已归档 "+dupes.length+" 条重复","ok");}
+  }
+
+  var origRenderMain=window.renderMain;
+  window.renderMain=function(){var c=$("#content");if(searchQ){renderSearch(c);return;}if(view.type==="smart"&&view.id==="readlist"){renderReadList(c);return;}return origRenderMain();};
+  function renderReadList(container){var items=Object.values(DB.bookmarks).filter(function(b){return b.contentStatus==="fetched"&&!b.archived;});items.sort(function(a,b){return(b.fetchedAt||0)-(a.fetchedAt||0);});
+  if(items.length===0){container.innerHTML="<div style=\"text-align:center;color:var(--ink3);\"><div style=\"font-size:40px;margin-bottom:12px;\">📖</div><div>稍后读列表为空</div></div>";return;}
+  container.innerHTML="<div><h2 style=\"font-family:var(--disp);margin-bottom:14px;\">📖 稍后读 ("+items.length+")</h2>"+items.map(function(bm){return "<div style=\"padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:10px;display:flex;align-items:center;gap:12px;\"><div style=\"flex:1;min-width:0;\"><div style=\"font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;color:var(--ink);\" onclick=\"openReader(\'"+bm.id+"\')\">"+esc(bm.title||bm.url)+"</div><div style=\"font-size:11px;color:var(--ink4);margin-top:4px;\">"+hostOf(bm.url)+" · "+(bm.readingTime||"?")+"分钟 · "+(bm.wordCount||"?")+"字 "+(bm.read?"· ✓ 已读":"")+"</div></div><span class=\"cs-badge cs-fetched\">"+bm.fetchSource+"</span><button class=\"btn sm\" onclick=\"openReader(\'"+bm.id+"\')\">阅读</button></div>";}).join("")+"</div>";}
+
+  function addSettingsSections(){
+    var dataPane=document.querySelector("[data-spane=\"data\"]");
+    if(dataPane&&!dataPane.querySelector("#setLocalProxy")){
+      var html="<div style=\"margin-top:20px;border-top:1px solid var(--line);padding-top:16px;\"><div style=\"font-weight:600;margin-bottom:10px;\">📄 正文抓取</div><div class=\"field\"><label>本机代理地址 (可选)</label><input class=\"inp mono\" id=\"setLocalProxy\" placeholder=\"http://localhost:3722\" value=\""+esc((settings.content&&settings.content.localProxyUrl)||"")+"\"></div><div class=\"field\"><label>CORS 代理 (可选)</label><input class=\"inp mono\" id=\"setCorsProxy\" placeholder=\"https://corsproxy.io/?\" value=\""+esc((settings.content&&settings.content.corsProxy)||"")+"\"></div></div>";
+      html += "<div style=\"margin-top:16px;border-top:1px solid var(--line);padding-top:16px;\"><div style=\"font-weight:600;margin-bottom:10px;\">⌨️ 快捷键</div><label style=\"display:flex;align-items:center;gap:8px;cursor:pointer;\"><input type=\"checkbox\" id=\"setKeyboardNav\""+((settings.ui&&settings.ui.keyboardNav)?" checked":"")+"> 启用完整快捷键体系</label></div>";
+      html += "<div style=\"margin-top:16px;border-top:1px solid var(--line);padding-top:16px;\"><div style=\"font-weight:600;margin-bottom:10px;\">🤖 AI 设置</div><div class=\"field\"><label>LLM API URL (前端直连)</label><input class=\"inp mono\" id=\"setLlmUrl\" placeholder=\"https://api.openai.com/v1\" value=\""+esc((settings.llm&&settings.llm.apiUrl)||"")+"\"></div><div class=\"field\"><label>API Key</label><input class=\"inp mono\" id=\"setLlmKey\" type=\"password\" placeholder=\"sk-...\" value=\""+esc((settings.llm&&settings.llm.directApiKey)||"")+"\"></div><div class=\"field\"><label>模型</label><input class=\"inp mono\" id=\"setLlmModel\" placeholder=\"gpt-4o-mini\" value=\""+esc((settings.llm&&settings.llm.model)||"gpt-4o-mini")+"\"></div></div>";
+      html += "<div style=\"margin-top:16px;border-top:1px solid var(--line);padding-top:16px;\"><div style=\"font-weight:600;margin-bottom:10px;\">🔐 端到端加密</div><label style=\"display:flex;align-items:center;gap:8px;cursor:pointer;\"><input type=\"checkbox\" id=\"setE2eEncrypt\""+((settings.sync&&settings.sync.e2eEnabled)?" checked":"")+"> 启用端到端加密同步</label></div>";
+      dataPane.insertAdjacentHTML("beforeend",html);
+      var kbCb=dataPane.querySelector("#setKeyboardNav");if(kbCb)kbCb.onchange=function(){settings.ui=settings.ui||{};settings.ui.keyboardNav=kbCb.checked;if(kbCb.checked&&window.KeyboardNav)KeyboardNav.init();if(!kbCb.checked&&window.KeyboardNav)KeyboardNav.destroy();persistSettings();};
+    }
+    var syncPane=document.querySelector("[data-spane=\"sync\"]");
+    if(syncPane&&!syncPane.querySelector("#setChromeSync")){
+      var html2="<div style=\"margin-top:20px;border-top:1px solid var(--line);padding-top:16px;\"><div style=\"font-weight:600;margin-bottom:10px;\">🌐 浏览器书签同步</div><label style=\"display:flex;align-items:center;gap:8px;cursor:pointer;\"><input type=\"checkbox\" id=\"setChromeSync\""+((settings.sync&&settings.sync.chromeSync)?" checked":"")+"> 双向同步 Chrome 书签</label><div id=\"chromeSyncActions\" style=\"margin-top:8px;"+((settings.sync&&settings.sync.chromeSync)?"":"opacity:.5;pointer-events:none;")+"><div style=\"display:flex;gap:8px;margin-top:8px;\"><button class=\"btn sm\" id=\"chromeImportBtn\">← 从 Chrome 导入</button><button class=\"btn sm\" id=\"chromeExportBtn\">→ 导出到 Chrome</button></div></div></div>";
+      syncPane.insertAdjacentHTML("beforeend",html2);
+      var csCb=syncPane.querySelector("#setChromeSync");if(csCb)csCb.onchange=function(){var actions=document.getElementById("chromeSyncActions");actions.style.opacity=csCb.checked?"1":".5";actions.style.pointerEvents=csCb.checked?"auto":"none";settings.sync=settings.sync||{};settings.sync.chromeSync=csCb.checked;persistSettings();if(csCb.checked&&typeof chrome!=="undefined"&&chrome.runtime)chrome.runtime.sendMessage({type:"CHROME_SYNC_ENABLE"});else if(typeof chrome!=="undefined"&&chrome.runtime)chrome.runtime.sendMessage({type:"CHROME_SYNC_DISABLE"});};
+      var impBtn=syncPane.querySelector("#chromeImportBtn");if(impBtn)impBtn.onclick=async function(){if(typeof chrome!=="undefined"&&chrome.runtime){var res=await chrome.runtime.sendMessage({type:"CHROME_IMPORT"});toast("导入完成: +"+res.added+" / 跳过 "+res.skipped,"ok");renderAll();}};
+      var expBtn=syncPane.querySelector("#chromeExportBtn");if(expBtn)expBtn.onclick=async function(){if(typeof chrome!=="undefined"&&chrome.runtime){var res=await chrome.runtime.sendMessage({type:"CHROME_EXPORT"});toast("导出完成: +"+res.added+" / 更新 "+res.updated,"ok");}};
+    }
+  }
+
+  var origSyncPush=window.syncPush;
+  window.syncPush=async function(){
+    if(window.CryptoSync&&settings.sync.e2eEnabled){
+      var password=prompt("输入加密密码:");if(!password)return;
+      try{var enc=await CryptoSync.encryptDB(DB,password,Date.now());var base=(settings.sync.nas||{}).url;if(!base)throw new Error("NAS 地址未配置");var h={"Content-Type":"application/json"};if(settings.sync.nas.apiKey)h.Authorization="Bearer "+settings.sync.nas.apiKey;var res=await fetch(base.replace(/\/+$/,"")+"/api/sync/encrypted",{method:"PUT",headers:h,body:JSON.stringify(enc)});if(!res.ok)throw new Error("HTTP "+res.status);settings.sync.lastPush=Date.now();persistSettings();updateSyncPill();toast("已加密推送","ok");}catch(e){toast("加密推送失败: "+e.message,"err");}
+    }else{return origSyncPush();}
+  };
+  var origSyncPull=window.syncPull;
+  window.syncPull=async function(){
+    if(window.CryptoSync&&settings.sync.e2eEnabled){
+      var password=prompt("输入解密密码:");if(!password)return 0;
+      try{var base=(settings.sync.nas||{}).url;if(!base)throw new Error("NAS 地址未配置");var h={};if(settings.sync.nas.apiKey)h.Authorization="Bearer "+settings.sync.nas.apiKey;var res=await fetch(base.replace(/\/+$/,"")+"/api/sync/encrypted",{headers:h});if(!res.ok)throw new Error("HTTP "+res.status);var enc=await res.json();var decrypted=await CryptoSync.decryptDB(enc,password);if(totalBookmarks()>0||totalFolders()>0)takeSnapshot("远程加密拉取前快照");DB=Object.assign(emptyDB(),decrypted.db);settings.sync.lastPull=Date.now();persistSettings();updateSyncPill();renderAll();toast("已加密拉取 "+totalBookmarks()+" 条书签","ok");return totalBookmarks();}catch(e){toast("加密拉取失败: "+e.message,"err");return 0;}
+    }else{return origSyncPull();}
+  };
+
+  var origOpenSettings=window.openSettings;
+  window.openSettings=function(){origOpenSettings();setTimeout(addSettingsSections,50);};
+  var origCollectSettings=window.collectSettings;
+  window.collectSettings=function(){if(origCollectSettings)origCollectSettings();
+    var lp=document.querySelector("#setLocalProxy");if(lp){settings.content=settings.content||{};settings.content.localProxyUrl=lp.value.trim();}
+    var cp=document.querySelector("#setCorsProxy");if(cp){settings.content=settings.content||{};settings.content.corsProxy=cp.value.trim();}
+    var llmUrl=document.querySelector("#setLlmUrl");if(llmUrl){settings.llm=settings.llm||{};settings.llm.apiUrl=llmUrl.value.trim();}
+    var llmKey=document.querySelector("#setLlmKey");if(llmKey){settings.llm=settings.llm||{};settings.llm.directApiKey=llmKey.value;}
+    var llmModel=document.querySelector("#setLlmModel");if(llmModel){settings.llm=settings.llm||{};settings.llm.model=llmModel.value.trim()||"gpt-4o-mini";}
+    var e2e=document.querySelector("#setE2eEncrypt");if(e2e){settings.sync=settings.sync||{};settings.sync.e2eEnabled=e2e.checked;}
+  };
+  if(window.VersionControl){var origTouch=window.touch;window.touch=function(){origTouch();VersionControl.scheduleAutoCommit(DB,3000);};}
+  if(settings.ui&&settings.ui.keyboardNav&&window.KeyboardNav){KeyboardNav.init();}
+  console.log("[Star Reader Extensions] v3.0.0 loaded");
+
+  // ===== UI Entry Point Handlers =====
+  $("#btnOcr").onclick=openOcrModal;
+  $("#btnOpenReader").onclick=function(){ openReaderList(); };
+  $("#btnOpenGraph").onclick=openGraphView;
+  $("#btnOpenRss").onclick=openRssView;
+  $("#btnOpenDashboard").onclick=openDashboard;
+  
+  // Nav click handlers for new views
+  document.addEventListener('click', function(e){
+    var nav=e.target.closest('[data-nav]');
+    if(!nav) return;
+    var v=nav.dataset.nav;
+  });})();
+
+
+</script></body>
 </html>

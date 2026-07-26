@@ -14,6 +14,10 @@ services:
       - CHECK_TIMEOUT=${CHECK_TIMEOUT:-12000}
       - CONCURRENCY=${CONCURRENCY:-3}
       - SCREENSHOT_TTL=${SCREENSHOT_TTL:-604800000}
+      - CONTENT_TTL=${CONTENT_TTL:-2592000000}
+      - LLM_API_URL=${LLM_API_URL:-}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_MODEL=${LLM_MODEL:-gpt-4o-mini}
     shm_size: "256mb"
     security_opt:
       - no-new-privileges:true

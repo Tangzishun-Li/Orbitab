@@ -1,0 +1,68 @@
+<!-- ================= Reader View ================= -->
+<div id="readerView" class="reader-view hidden">
+  <div class="reader-header">
+    <button class="btn ghost" onclick="closeReaderView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div style="flex:1;overflow:hidden;">
+      <div id="readerTitle" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+      <div id="readerMeta" style="font-size:11px;color:var(--ink4);"></div>
+    </div>
+    <button class="btn sm" id="readerToggleFetch" onclick="readerFetchContent()">抓取正文</button>
+    <button class="btn sm" onclick="readerToggleRead()">标记已读</button>
+    <button class="btn sm" id="readerSummarize" onclick="readerSummarize()">AI 摘要</button>
+  </div>
+  <div class="reader-progress" id="readerProgressBar" style="width:0;"></div>
+  <div class="reader-body">
+    <div class="reader-content" id="readerContent"></div>
+  </div>
+</div>
+
+<!-- ================= Graph View ================= -->
+<div id="graphView" class="graph-view hidden">
+  <div class="graph-header">
+    <button class="btn ghost" onclick="closeGraphView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div style="font-weight:600;">知识图谱</div>
+    <div style="flex:1;"></div>
+    <button class="btn sm" onclick="refreshGraph()">刷新</button>
+  </div>
+  <div class="graph-container" id="graphContainer"></div>
+</div>
+
+<!-- ================= RSS View ================= -->
+<div id="rssView" class="rss-view hidden">
+  <div class="rss-sidebar">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="font-weight:600;font-size:13px;">订阅源</div>
+      <button class="btn sm primary" onclick="openRssAdd()">+ 添加</button>
+    </div>
+    <div id="rssFeedList"></div>
+  </div>
+  <div class="rss-main">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div id="rssViewTitle" style="font-family:var(--disp);font-size:18px;font-weight:600;">RSS 订阅</div>
+      <div id="rssViewActions"></div>
+    </div>
+    <div id="rssItemList"></div>
+  </div>
+</div>
+
+<!-- ================= Dashboard View ================= -->
+<div id="dashboardView" class="dashboard-view hidden">
+  <div class="dashboard-header">
+    <button class="btn ghost" onclick="closeDashboard()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div style="font-family:var(--disp);font-size:18px;font-weight:600;">仪表盘</div>
+    <div style="flex:1;"></div>
+  </div>
+  <div id="dashboardGrid"></div>
+</div>
+
+<!-- ================= Version History View ================= -->
+<div id="vhView" class="vh-view hidden">
+  <div class="reader-header">
+    <button class="btn ghost" onclick="closeVersionHistory()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div style="font-weight:600;">版本历史</div>
+    <div style="flex:1;"></div>
+    <button class="btn sm primary" onclick="openCommitDialog()">+ 手动提交</button>
+  </div>
+  <div class="vh-timeline" id="vhTimeline"></div>
+</div>
+

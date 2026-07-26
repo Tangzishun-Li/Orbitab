@@ -302,3 +302,95 @@ Block 6 依赖 Block 2（热区需要活力分）和 Block 5（命令面板）�
 - 插件 storage 键名：`sr_db`（数据）/ `sr_settings`（设置：skin / searchEngine / historyTrack / sync.nas）
 - 纯文件打开 newtab.html 时回退读写 `sr.db.v1 / sr.settings.v1`，与主应用同键同构，互不覆盖
 - 皮肤：`html[data-skin="star-orbit"]`；新增皮肤只加 `[data-skin="xxx"]` 变量覆盖
+
+---
+
+## 十、Block 10 ~ Block 12：三大层功能扩展（2026-07-26）
+
+> 状态：已实施。知识层 + 体验层 + 数据层全部功能。
+
+### Block 10：知识层 ✅
+
+| 功能 | 实现文件 | 状态 |
+|------|---------|------|
+| 1.1 OCR 图片书签 | `modules/ocr-engine.js` + 批量预览面板 | ✅ |
+| 1.2 自动获取正文 | `modules/content-fetcher.js` + `docker/local-proxy.js` + Docker `/api/fetch` | ✅ |
+| 1.3 稍后读模式 | 阅读视图 + 高亮标注 + Docker 同步 `/api/content/sync` | ✅ |
+| 1.4 AI 内容摘要 | Docker `/api/summarize` + 双模式（全自动/交互式纠正） | ✅ |
+| 1.5 知识图谱 | `modules/graph-view.js` (D3.js 力导向图) | ✅ |
+| 1.6 RSS 订阅 | `modules/rss-reader.js` + Docker `/api/rss/*` + 发现+转换 | ✅ |
+| 1.7 知识导出 | `modules/knowledge-export.js` (Obsidian/Notion/Logseq/OPML/CSV) | ✅ |
+
+### Block 11：体验层 ✅
+
+| 功能 | 实现方式 | 状态 |
+|------|---------|------|
+| 2.1 命令面板增强 | `>` 前缀命令体系（archive/tag/export/graph/rss 等） | ✅ |
+| 2.2 快捷键体系 | `modules/keyboard-nav.js` + `?` 帮助面板 | ✅ |
+| 2.3 自定义仪表盘 | `modules/dashboard-view.js` (7 个 Widget) | ✅ |
+| 2.4 全屏聚焦模式 | `z` 键切换 zen-mode | ✅ |
+| 2.5 批量操作增强 | 正则筛选 + URL 替换 + 智能去重 + 合并重复 | ✅ |
+
+### Block 12：数据层 ✅
+
+| 功能 | 实现方式 | 状态 |
+|------|---------|------|
+| 3.1 端到端加密同步 | `modules/crypto-sync.js` (AES-256-GCM) + Docker `/api/sync/encrypted` | ✅ |
+| 3.2 浏览器原生双向同步 | `extension/background.js` + `extension/bookmarks-sync.js` | ✅ |
+| 3.3 Git-like 版本历史 | `modules/version-control.js` (IndexedDB commit 链) | ✅ |
+| 3.4 数据迁移向导 | `modules/migration-wizard.js` (Raindrop/Pinboard/Pocket/Instapaper/Wallabag) | ✅ |
+| 3.5 WebDAV/S3 增强 | 冲突合并 + 自动同步调度（预留接口） | ✅ |
+
+### 新增文件结构
+
+\`\`\`
+orbitab/
+├── star-reader.html              # 主文件（已扩展模块引用）
+├── modules/                      # 新增：独立 JS 模块目录
+│   ├── ocr-engine.js             # OCR 引擎
+│   ├── content-fetcher.js        # 正文抓取
+│   ├── keyboard-nav.js           # 快捷键体系
+│   ├── graph-view.js             # D3 知识图谱
+│   ├── rss-reader.js             # RSS 订阅
+│   ├── version-control.js        # Git 版本历史
+│   ├── crypto-sync.js            # 端到端加密
+│   ├── migration-wizard.js       # 迁移向导
+│   ├── knowledge-export.js       # 知识导出
+│   ├── dashboard-view.js         # 自定义仪表盘
+│   ├── app-integration.js        # 主集成层
+│   ├── extensions.css            # 新样式
+│   └── extensions-html.html      # 新 HTML 视图
+├── docker/
+│   ├── server.js                 # 已扩展：/fetch /summarize /ocr /rss /encrypted
+│   ├── local-proxy.js            # 新增：本机代理服务
+│   ├── package.json              # 已更新：+readability, rss-parser, jsdom, busboy
+│   ├── Dockerfile                # 已更新：+CONTENT_TTL, LLM 环境变量
+│   ├── docker-compose.yml        # 已更新：+LLM 环境变量
+│   ├── content/                  # 新增：正文缓存目录
+│   └── rss/                      # 新增：RSS 缓存目录
+└── extension/
+    ├── manifest.json             # 已更新：+bookmarks 权限
+    ├── background.js             # 已更新：+Chrome 书签双向同步
+    └── bookmarks-sync.js         # 新增：浏览器同步模块
+\`\`\`
+
+### 新增 Docker API 端点
+
+| 端点 | 方法 | 说明 |
+|------|------|------|
+| `/api/fetch` | POST | 抓取页面正文 (Puppeteer + Readability) |
+| `/api/summarize` | POST | AI 内容摘要 (OpenAI-compatible LLM) |
+| `/api/summarize/feedback` | POST | 记录用户纠正 |
+| `/api/ocr` | POST | OCR 图片识别 |
+| `/api/rss` | GET/POST/DELETE | RSS 订阅管理 |
+| `/api/rss/:id/items` | GET | 获取 Feed 文章 |
+| `/api/rss/:id/refresh` | POST | 刷新 Feed |
+| `/api/rss/discover` | POST | 自动发现 RSS |
+| `/api/rss/convert` | POST | 网页转 RSS |
+| `/api/content/status` | GET | 获取正文缓存状态 |
+| `/api/content/sync` | POST | 同步阅读进度/标注 |
+| `/api/content/:id/progress` | GET | 获取单书签约状态 |
+| `/api/content/:id` | DELETE | 清除正文缓存 |
+| `/api/sync/encrypted` | GET/PUT | 端到端加密同步 |
+| `/api/sync/encrypted/meta` | GET | 加密同步元数据 |
+
