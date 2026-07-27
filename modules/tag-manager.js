@@ -131,7 +131,7 @@
     var header = document.createElement("div");
     header.className = "tm-header";
     header.innerHTML =
-      \`<div class="tm-header-left">
+      `<div class="tm-header-left">
         <div class="tm-title">\${ic("tag")}标签管理</div>
         <div class="tm-subtitle">\${tags.length} 个标签 · \${totalBms} 个书签</div>
       </div>
@@ -144,20 +144,20 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
           自动提取
         </button>
-      </div>\`;
+      </div>`;
     wrap.appendChild(header);
 
     // Search bar (hidden by default)
     var searchBar = document.createElement("div");
     searchBar.className = "tm-search-bar hidden";
-    searchBar.innerHTML = \`<input class="inp tm-search-input" placeholder="搜索标签..." type="text" id="tm-search-input">\`;
+    searchBar.innerHTML = `<input class="inp tm-search-input" placeholder="搜索标签..." type="text" id="tm-search-input">`;
     wrap.appendChild(searchBar);
 
     // Batch action bar
     var actionBar = document.createElement("div");
     actionBar.className = "tm-action-bar";
     actionBar.innerHTML =
-      \`<div class="tm-action-group">
+      `<div class="tm-action-group">
         <label class="tm-action-label">操作</label>
         <select class="inp tm-mode-select" id="tm-mode">
           <option value="rename">✎ 重命名</option>
@@ -169,7 +169,7 @@
         <input class="inp tm-target-input" placeholder="目标标签..." id="tm-target" list="tm-tag-list">
         <button class="btn primary tm-apply" id="tm-apply">执行</button>
       </div>
-      <div class="tm-status" id="tm-status"></div>\`;
+      <div class="tm-status" id="tm-status"></div>`;
 
     // Datalist for tag autocomplete
     var dl = document.createElement("datalist");
@@ -200,7 +200,7 @@
       var ratio = tag.count / maxCount;
       var size = 11 + Math.round(ratio * 5);
       pill.style.fontSize = size + "px";
-      pill.innerHTML = \`<span class="tm-tag-name">\${esc(tag.name)}</span><span class="tm-tag-count">\${tag.count}</span>\`;
+      pill.innerHTML = `<span class="tm-tag-name">\${esc(tag.name)}</span><span class="tm-tag-count">\${tag.count}</span>`;
       pill.onclick = function () {
         var src = document.getElementById("tm-source");
         if (src) {

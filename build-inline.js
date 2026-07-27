@@ -90,4 +90,32 @@ for (const c of checks) {
   const found = html.includes(c);
   if (!found) { allOk = false; console.log(`MISSING: ${c}`); }
 }
+
+
+// ===== GUARD: Check all window assignments have matching definitions =====
+const windowAssignRegex = /try\{window\.(\w+)=(\w+);\}/g;
+const jsSource = jsInline;
+const assigned = new Set();
+let m;
+while ((m = windowAssignRegex.exec(jsSource)) !== null) {
+  assigned.add(m[2]);
+}
+
+const missing = [];
+for (const fn of assigned) {
+  const defRegex = new RegExp('function\\s+' + fn + '\\s*\\(|(const|let|var)\\s+' + fn + '\\s*=\\s*(async\\s*)?(\\(.*\\)|function)');
+  if (!defRegex.test(jsSource)) {
+    missing.push(fn);
+  }
+}
+
+if (missing.length > 0) {
+  console.error('');
+  console.error('[GUARD FAIL] ' + missing.length + ' function(s) assigned to window but never defined:');
+  missing.forEach(f => console.error('   - ' + f));
+  process.exit(1);
+} else {
+  console.log('[GUARD OK] All ' + assigned.size + ' window assignments have matching definitions');
+}
+
 console.log(`All checks passed: ${allOk}`);

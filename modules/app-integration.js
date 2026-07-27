@@ -1,5 +1,30 @@
 (function () {
   "use strict";
+  // ===== Safe exposure helper =====
+  function _expose(name, fn) {
+    try {
+      window[name] = fn;
+    } catch(e) {
+      console.warn('[SR] Failed to expose ' + name + ': ' + e.message);
+    }
+  }
+
+  // ===== Runtime self-check =====
+  window.__sr_selfcheck = function() {
+    var required = ['openOcrModal','openGraphView','closeGraphView',
+      'openRssView','openDashboard','closeDashboard',
+      'openTagManagerView','closeTagManagerView',
+      'openReadingListView','closeReadingListView',
+      'openTimelineView','closeTimelineView','renderTimelineView'];
+    var missing = required.filter(function(fn) { return typeof window[fn] !== 'function'; });
+    if (missing.length) {
+      console.error('[SR] Self-check FAILED, missing: ' + missing.join(', '));
+      return false;
+    }
+    console.log('[SR] Self-check OK: all ' + required.length + ' functions available');
+    return true;
+  };
+
 
   /* === SECTION 1: Command Palette Enhancement === */
   var origGetCmdActions = window.getCmdActions;
