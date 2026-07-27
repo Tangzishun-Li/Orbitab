@@ -1,4 +1,4 @@
-<!-- ================= Reader View ================= -->
+﻿<!-- ================= Reader View ================= -->
 <div id="readerView" class="reader-view hidden">
   <div class="reader-header">
     <button class="btn ghost" onclick="closeReaderView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
@@ -24,7 +24,7 @@
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="refreshGraph()">刷新</button>
   </div>
-  <div class="graph-container" id="graphContainer"></div>
+  <div class="graph-container" id="graphContainer"><div class="view-empty"><div class="view-empty-icon">🕸️</div><div class="view-empty-title">知识图谱</div><div class="view-empty-desc">添加带标签和文件夹的书签后，可查看书签之间的关系图谱</div><button class="btn primary" onclick="closeAllViews()">返回主页</button></div></div>
 </div>
 
 <!-- ================= RSS View ================= -->
@@ -41,7 +41,7 @@
       <div id="rssViewTitle" style="font-family:var(--disp);font-size:18px;font-weight:600;">RSS 订阅</div>
       <div id="rssViewActions"></div>
     </div>
-    <div id="rssItemList"></div>
+    <div id="rssItemList"><div class="view-empty"><div class="view-empty-icon">📡</div><div class="view-empty-title">RSS 订阅</div><div class="view-empty-desc">点击「+ 添加」订阅源，或输入网页 URL 自动发现 Feed</div><button class="btn primary" onclick="openRssAdd()">添加订阅</button><button class="btn ghost" onclick="closeAllViews()">返回主页</button></div></div>
   </div>
 </div>
 
@@ -52,7 +52,7 @@
     <div style="font-family:var(--disp);font-size:18px;font-weight:600;">仪表盘</div>
     <div style="flex:1;"></div>
   </div>
-  <div id="dashboardGrid"></div>
+  <div id="dashboardGrid"><div class="view-empty"><div class="view-empty-icon">📊</div><div class="view-empty-title">仪表盘</div><div class="view-empty-desc">添加书签后，可查看阅读统计、热门域名、标签云等数据可视化</div><button class="btn primary" onclick="closeAllViews()">返回主页</button></div></div>
 </div>
 
 <!-- ================= Version History View ================= -->
@@ -63,7 +63,7 @@
     <div style="flex:1;"></div>
     <button class="btn sm primary" onclick="openCommitDialog()">+ 手动提交</button>
   </div>
-  <div class="vh-timeline" id="vhTimeline"></div>
+  <div class="vh-timeline" id="vhTimeline"><div class="view-empty"><div class="view-empty-icon">📜</div><div class="view-empty-title">版本历史</div><div class="view-empty-desc">每次修改会自动创建版本快照，可随时回滚到任意版本</div><button class="btn primary" onclick="closeAllViews()">返回主页</button></div></div>
 </div>
 <!-- ================= Tag Manager View ================= -->
 <div id="tagManagerView" class="tag-manager-view hidden">

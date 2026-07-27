@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   "use strict";
   // ===== Safe exposure helper =====
   function _expose(name, fn) {
@@ -199,7 +199,7 @@
   function readerToggleRead(){var bm=DB.bookmarks[_readerBmId];if(!bm)return;bm.read=!bm.read;toast(bm.read?"已标记为已读":"已标记为未读","ok");touch();}
   function readerSummarize(){if(_readerBmId)summarizeBookmark(_readerBmId);}
   function closeReaderView(){$("#readerView").classList.add("hidden");_readerBmId=null;renderAll();}
-  function openReaderList(){closeCmdPalette();view={type:"smart",id:"readlist"};renderAll();}
+  function openReaderList(){closeCmdPalette();closeAllViews();view={type:"smart",id:"readlist"};renderAll();}
 
   function summarizeBookmark(id) {
     var bm=DB.bookmarks[id]; if(!bm) return;
@@ -224,12 +224,13 @@
   }
   function cmdSummarizeInteractive(){closeCmdPalette();var targets=sel.size>0?[...sel]:(lastList.length>0&&lastIdx>=0?[lastList[lastIdx].id].filter(Boolean):[]);if(targets.length===0){toast("请先选择书签","info");return;}var idx=0;function next(){if(idx>=targets.length){toast("全部处理完成","ok");return;}summarizeBookmark(targets[idx]);idx++;}next();}
 
-  function openGraphView(){closeCmdPalette();$("#graphView").classList.remove("hidden");refreshGraph();}
+  function closeAllViews(){["graphView","rssView","dashboardView","vhView","tagManagerView","readingListView","timelineView","readerView"].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add("hidden");});if(window.GraphView)window.GraphView.destroy();}
+  function openGraphView(){closeCmdPalette();closeAllViews();$("#graphView").classList.remove("hidden");refreshGraph();}
   function refreshGraph(){var container=$("#graphContainer");if(window.GraphView){window.GraphView.render(container,DB);}else{container.innerHTML="<div style=\"padding:40px;text-align:center;color:var(--ink3);\">图谱模块加载中...</div>";}}
   function closeGraphView(){$("#graphView").classList.add("hidden");if(window.GraphView)window.GraphView.destroy();}
 
   var _rssCurrentFeed=null;
-  async function openRssView(){closeCmdPalette();$("#rssView").classList.remove("hidden");await refreshRssFeedList();}
+  async function openRssView(){closeCmdPalette();closeAllViews();$("#rssView").classList.remove("hidden");await refreshRssFeedList();}
   async function refreshRssFeedList(){
     var dockerUrl=settings.sync.nas&&settings.sync.nas.url;var apiKey=settings.sync.nas&&settings.sync.nas.apiKey;
     var data=window.RssReader?await RssReader.getFeeds(dockerUrl,apiKey):{feeds:[]};
@@ -272,12 +273,12 @@
     }
   }
 
-  function openDashboard(){closeCmdPalette();$("#dashboardView").classList.remove("hidden");refreshDashboard();}
+  function openDashboard(){closeCmdPalette();closeAllViews();$("#dashboardView").classList.remove("hidden");refreshDashboard();}
   async function refreshDashboard(){var grid=$("#dashboardGrid");var dockerUrl=settings.sync.nas&&settings.sync.nas.url;var apiKey=settings.sync.nas&&settings.sync.nas.apiKey;var rssData=window.RssReader?await RssReader.getFeeds(dockerUrl,apiKey):{feeds:[]};if(window.Dashboard){Dashboard.render(grid,DB,{rssFeeds:rssData.feeds||[]});}
   if(window.ReadingStats){var statsGrid=grid.querySelector('.rs-stats-widget');if(!statsGrid){statsGrid=document.createElement('div');statsGrid.className='rs-stats-widget';grid.appendChild(statsGrid);}ReadingStats.init(statsGrid,DB,{rssFeeds:rssData.feeds||[]});}}
   function closeDashboard(){$("#dashboardView").classList.add("hidden");}
 
-  function openVersionHistory(){closeCmdPalette();$("#vhView").classList.remove("hidden");refreshVersionTimeline();}
+  function openVersionHistory(){closeCmdPalette();closeAllViews();$("#vhView").classList.remove("hidden");refreshVersionTimeline();}
   async function refreshVersionTimeline(){
     var container=$("#vhTimeline");
     if(!window.VersionControl){container.innerHTML="<div>版本模块未加载</div>";return;}
@@ -463,6 +464,7 @@
   }
 
   /* ===== Expose functions for inline onclick ===== */
+  try{window.closeAllViews=closeAllViews;}catch(e){console.warn("[SR] closeAllViews not defined");}
   try{window.openOcrModal=openOcrModal;}catch(e){console.warn("[SR] openOcrModal not defined");}
   try{window.openGraphView=openGraphView;}catch(e){console.warn("[SR] openGraphView not defined");}
   try{window.closeGraphView=closeGraphView;}catch(e){console.warn("[SR] closeGraphView not defined");}

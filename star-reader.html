@@ -1242,6 +1242,12 @@ html[data-skin="hc"] .prev-star-paper{background:#1a1a1a}
 
 ﻿
 
+﻿
+
+﻿
+
+﻿
+
 ﻿/* ===== INJECTED_CSS_START ===== */
 /* ============ BLOCK 10-12: Knowledge · Experience · Data Layer Styles ============
    Theme-aware: uses ONLY CSS custom properties (var(--xxx))
@@ -1251,21 +1257,21 @@ html[data-skin="hc"] .prev-star-paper{background:#1a1a1a}
 /* ─── Sidebar Feature Nav ─── */
 .feature-nav {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 0 4px;
-  margin-bottom: 4px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 0 6px;
+  margin-bottom: 6px;
 }
 .feature-nav .nav-item {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 8px 4px;
+  gap: 3px;
+  padding: 7px 2px;
   border-radius: var(--r-sm);
   color: var(--ink3);
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 500;
   cursor: pointer;
   transition: all .15s var(--ease);
@@ -1273,7 +1279,7 @@ html[data-skin="hc"] .prev-star-paper{background:#1a1a1a}
   position: relative;
   border: 1px solid transparent;
   width: 100%;
-  text-align: left;
+  line-height: 1.2;
 }
 .feature-nav .nav-item:hover {
   background: rgba(255,255,255,.05);
@@ -1287,10 +1293,10 @@ html[data-skin="hc"] .prev-star-paper{background:#1a1a1a}
   font-weight: 600;
 }
 .feature-nav .nav-item svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   flex: none;
-  opacity: .8;
+  opacity: .75;
 }
 .feature-nav .nav-item.active svg {
   opacity: 1;
@@ -2147,6 +2153,39 @@ html[data-skin="hc"] .prev-star-paper{background:#1a1a1a}
   }
 }
 /* ===== INJECTED_CSS_END ===== */
+/* ─── View Empty State ─── */
+.view-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 300px;
+  gap: 12px;
+  padding: 40px;
+  text-align: center;
+}
+.view-empty-icon {
+  font-size: 48px;
+  opacity: 0.6;
+  margin-bottom: 8px;
+}
+.view-empty-title {
+  font-family: var(--disp);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.view-empty-desc {
+  font-size: 13px;
+  color: var(--ink3);
+  max-width: 320px;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+.view-empty .btn {
+  min-width: 120px;
+}
 </style></head>
 <body>
 <canvas id="sky"></canvas>
@@ -8706,8 +8745,104 @@ loadAll().then(function(){
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- INJECTED_VIEWS_START -->
-<!-- ================= Reader View ================= -->
+﻿<!-- ================= Reader View ================= -->
 <div id="readerView" class="reader-view hidden">
   <div class="reader-header">
     <button class="btn ghost" onclick="closeReaderView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
@@ -8733,7 +8868,7 @@ loadAll().then(function(){
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="refreshGraph()">刷新</button>
   </div>
-  <div class="graph-container" id="graphContainer"></div>
+  <div class="graph-container" id="graphContainer"><div class="view-empty"><div class="view-empty-icon">🕸️</div><div class="view-empty-title">知识图谱</div><div class="view-empty-desc">添加带标签和文件夹的书签后，可查看书签之间的关系图谱</div><button class="btn primary" onclick="closeAllViews()">返回主页</button></div></div>
 </div>
 
 <!-- ================= RSS View ================= -->
@@ -8750,7 +8885,7 @@ loadAll().then(function(){
       <div id="rssViewTitle" style="font-family:var(--disp);font-size:18px;font-weight:600;">RSS 订阅</div>
       <div id="rssViewActions"></div>
     </div>
-    <div id="rssItemList"></div>
+    <div id="rssItemList"><div class="view-empty"><div class="view-empty-icon">📡</div><div class="view-empty-title">RSS 订阅</div><div class="view-empty-desc">点击「+ 添加」订阅源，或输入网页 URL 自动发现 Feed</div><button class="btn primary" onclick="openRssAdd()">添加订阅</button><button class="btn ghost" onclick="closeAllViews()">返回主页</button></div></div>
   </div>
 </div>
 
@@ -8761,7 +8896,7 @@ loadAll().then(function(){
     <div style="font-family:var(--disp);font-size:18px;font-weight:600;">仪表盘</div>
     <div style="flex:1;"></div>
   </div>
-  <div id="dashboardGrid"></div>
+  <div id="dashboardGrid"><div class="view-empty"><div class="view-empty-icon">📊</div><div class="view-empty-title">仪表盘</div><div class="view-empty-desc">添加书签后，可查看阅读统计、热门域名、标签云等数据可视化</div><button class="btn primary" onclick="closeAllViews()">返回主页</button></div></div>
 </div>
 
 <!-- ================= Version History View ================= -->
@@ -8772,7 +8907,7 @@ loadAll().then(function(){
     <div style="flex:1;"></div>
     <button class="btn sm primary" onclick="openCommitDialog()">+ 手动提交</button>
   </div>
-  <div class="vh-timeline" id="vhTimeline"></div>
+  <div class="vh-timeline" id="vhTimeline"><div class="view-empty"><div class="view-empty-icon">📜</div><div class="view-empty-title">版本历史</div><div class="view-empty-desc">每次修改会自动创建版本快照，可随时回滚到任意版本</div><button class="btn primary" onclick="closeAllViews()">返回主页</button></div></div>
 </div>
 <!-- ================= Tag Manager View ================= -->
 <div id="tagManagerView" class="tag-manager-view hidden">
@@ -12703,7 +12838,7 @@ loadAll().then(function(){
 
 <script>
 /* ===== MODULE: app-integration.js */
-(function () {
+﻿(function () {
   "use strict";
   // ===== Safe exposure helper =====
   function _expose(name, fn) {
@@ -12904,7 +13039,7 @@ loadAll().then(function(){
   function readerToggleRead(){var bm=DB.bookmarks[_readerBmId];if(!bm)return;bm.read=!bm.read;toast(bm.read?"已标记为已读":"已标记为未读","ok");touch();}
   function readerSummarize(){if(_readerBmId)summarizeBookmark(_readerBmId);}
   function closeReaderView(){$("#readerView").classList.add("hidden");_readerBmId=null;renderAll();}
-  function openReaderList(){closeCmdPalette();view={type:"smart",id:"readlist"};renderAll();}
+  function openReaderList(){closeCmdPalette();closeAllViews();view={type:"smart",id:"readlist"};renderAll();}
 
   function summarizeBookmark(id) {
     var bm=DB.bookmarks[id]; if(!bm) return;
@@ -12929,12 +13064,13 @@ loadAll().then(function(){
   }
   function cmdSummarizeInteractive(){closeCmdPalette();var targets=sel.size>0?[...sel]:(lastList.length>0&&lastIdx>=0?[lastList[lastIdx].id].filter(Boolean):[]);if(targets.length===0){toast("请先选择书签","info");return;}var idx=0;function next(){if(idx>=targets.length){toast("全部处理完成","ok");return;}summarizeBookmark(targets[idx]);idx++;}next();}
 
-  function openGraphView(){closeCmdPalette();$("#graphView").classList.remove("hidden");refreshGraph();}
+  function closeAllViews(){["graphView","rssView","dashboardView","vhView","tagManagerView","readingListView","timelineView","readerView"].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add("hidden");});if(window.GraphView)window.GraphView.destroy();}
+  function openGraphView(){closeCmdPalette();closeAllViews();$("#graphView").classList.remove("hidden");refreshGraph();}
   function refreshGraph(){var container=$("#graphContainer");if(window.GraphView){window.GraphView.render(container,DB);}else{container.innerHTML="<div style=\"padding:40px;text-align:center;color:var(--ink3);\">图谱模块加载中...</div>";}}
   function closeGraphView(){$("#graphView").classList.add("hidden");if(window.GraphView)window.GraphView.destroy();}
 
   var _rssCurrentFeed=null;
-  async function openRssView(){closeCmdPalette();$("#rssView").classList.remove("hidden");await refreshRssFeedList();}
+  async function openRssView(){closeCmdPalette();closeAllViews();$("#rssView").classList.remove("hidden");await refreshRssFeedList();}
   async function refreshRssFeedList(){
     var dockerUrl=settings.sync.nas&&settings.sync.nas.url;var apiKey=settings.sync.nas&&settings.sync.nas.apiKey;
     var data=window.RssReader?await RssReader.getFeeds(dockerUrl,apiKey):{feeds:[]};
@@ -12977,12 +13113,12 @@ loadAll().then(function(){
     }
   }
 
-  function openDashboard(){closeCmdPalette();$("#dashboardView").classList.remove("hidden");refreshDashboard();}
+  function openDashboard(){closeCmdPalette();closeAllViews();$("#dashboardView").classList.remove("hidden");refreshDashboard();}
   async function refreshDashboard(){var grid=$("#dashboardGrid");var dockerUrl=settings.sync.nas&&settings.sync.nas.url;var apiKey=settings.sync.nas&&settings.sync.nas.apiKey;var rssData=window.RssReader?await RssReader.getFeeds(dockerUrl,apiKey):{feeds:[]};if(window.Dashboard){Dashboard.render(grid,DB,{rssFeeds:rssData.feeds||[]});}
   if(window.ReadingStats){var statsGrid=grid.querySelector('.rs-stats-widget');if(!statsGrid){statsGrid=document.createElement('div');statsGrid.className='rs-stats-widget';grid.appendChild(statsGrid);}ReadingStats.init(statsGrid,DB,{rssFeeds:rssData.feeds||[]});}}
   function closeDashboard(){$("#dashboardView").classList.add("hidden");}
 
-  function openVersionHistory(){closeCmdPalette();$("#vhView").classList.remove("hidden");refreshVersionTimeline();}
+  function openVersionHistory(){closeCmdPalette();closeAllViews();$("#vhView").classList.remove("hidden");refreshVersionTimeline();}
   async function refreshVersionTimeline(){
     var container=$("#vhTimeline");
     if(!window.VersionControl){container.innerHTML="<div>版本模块未加载</div>";return;}
@@ -13168,6 +13304,7 @@ loadAll().then(function(){
   }
 
   /* ===== Expose functions for inline onclick ===== */
+  try{window.closeAllViews=closeAllViews;}catch(e){console.warn("[SR] closeAllViews not defined");}
   try{window.openOcrModal=openOcrModal;}catch(e){console.warn("[SR] openOcrModal not defined");}
   try{window.openGraphView=openGraphView;}catch(e){console.warn("[SR] openGraphView not defined");}
   try{window.closeGraphView=closeGraphView;}catch(e){console.warn("[SR] closeGraphView not defined");}
