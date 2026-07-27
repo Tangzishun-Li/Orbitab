@@ -1,38 +1,85 @@
-const fs = require("fs");
+﻿const fs = require("fs");
 const path = require("path");
 
 const basePath = "D:\\Codespace\\orbitab";
 let html = fs.readFileSync(path.join(basePath, "star-reader.html"), "utf8");
 
-// ===== STRIP =====
-const firstScriptEnd = html.indexOf("</script>");
-const bodyIdx = html.indexOf("</body>");
-if (firstScriptEnd !== -1 && bodyIdx !== -1) {
-  html = html.slice(0, firstScriptEnd + 9) + html.slice(bodyIdx);
-}
-
-const block10 = html.indexOf("/* ============ BLOCK 10:");
-if (block10 !== -1) {
-  const prevStyleEnd = html.lastIndexOf("</style>", block10);
-  const headEnd = html.indexOf("</head>", prevStyleEnd);
-  if (prevStyleEnd !== -1 && headEnd !== -1) {
-    html = html.slice(0, prevStyleEnd + 8) + html.slice(headEnd);
+// ===== HELPERS =====
+/** Find the real `</style></head>` (not inside a JS template literal) */
+function findRealStyleHead(html) {
+  let searchFrom = 0;
+  while (true) {
+    const idx = html.indexOf("</style></head>", searchFrom);
+    if (idx === -1) return -1;
+    const after = html.substring(idx + 15, idx + 60);
+    if (after.includes("<body")) return idx;
+    searchFrom = idx + 15;
   }
 }
 
-console.log("Stripped previous injections");
+// ===== STRIP OLD INJECTIONS =====
+// 1. Strip injected CSS by markers
+const cssStartMarker = "/* ===== INJECTED_CSS_START ===== */";
+const cssEndMarker = "/* ===== INJECTED_CSS_END ===== */";
+let cssStripped = 0;
+while (true) {
+  const startIdx = html.indexOf(cssStartMarker);
+  if (startIdx === -1) break;
+  const endIdx = html.indexOf(cssEndMarker, startIdx);
+  if (endIdx === -1) break;
+  html = html.slice(0, startIdx) + html.slice(endIdx + cssEndMarker.length);
+  cssStripped++;
+}
+if (cssStripped) console.log("Stripped " + cssStripped + " old injected CSS blocks");
 
-// ===== INJECT =====
-const styleEnd = html.indexOf("</style>");
+// 2. Strip injected JS modules
+const moduleMarker = "/* ===== MODULE:";
+let scriptStripped = 0;
+while (true) {
+  const modIdx = html.indexOf(moduleMarker);
+  if (modIdx === -1) break;
+  const scriptStart = html.lastIndexOf("<script>", modIdx);
+  const scriptEnd = html.indexOf("</script>", modIdx);
+  if (scriptStart === -1 || scriptEnd === -1) break;
+  html = html.slice(0, scriptStart) + html.slice(scriptEnd + 9);
+  scriptStripped++;
+}
+if (scriptStripped) console.log("Stripped " + scriptStripped + " old module <script> blocks");
+
+// 3. Strip injected HTML views
+const viewStartMarker = "<!-- INJECTED_VIEWS_START -->";
+const viewEndMarker = "<!-- INJECTED_VIEWS_END -->";
+let viewStripped = 0;
+while (true) {
+  const viewStartIdx = html.indexOf(viewStartMarker);
+  if (viewStartIdx === -1) break;
+  const viewEndIdx = html.indexOf(viewEndMarker, viewStartIdx);
+  if (viewEndIdx === -1) break;
+  html = html.slice(0, viewStartIdx) + html.slice(viewEndIdx + viewEndMarker.length);
+  viewStripped++;
+}
+if (viewStripped) console.log("Stripped " + viewStripped + " old injected HTML view blocks");
+
+console.log("Strip complete");
+
+// ===== INJECT CSS =====
+const realStyleHead = findRealStyleHead(html);
+if (realStyleHead === -1) {
+  console.error("ERROR: Cannot find real </style></head>");
+  process.exit(1);
+}
 const css = fs.readFileSync(path.join(basePath, "modules", "extensions.css"), "utf8");
-html = html.slice(0, styleEnd) + "\n" + css + "\n" + html.slice(styleEnd);
-console.log("CSS injected");
+html = html.slice(0, realStyleHead) + "\n" + css + "\n" + html.slice(realStyleHead);
+console.log("CSS injected at " + realStyleHead);
 
+// ===== INJECT HTML VIEWS =====
 const views = fs.readFileSync(path.join(basePath, "modules", "extensions-html.html"), "utf8");
-const bodyPos = html.lastIndexOf("</body>");
-html = html.slice(0, bodyPos) + views + html.slice(bodyPos);
+const lastBodyIdx = html.lastIndexOf("</body>");
+const wrappedViews = "\n<!-- INJECTED_VIEWS_START -->\n" + views + "\n<!-- INJECTED_VIEWS_END -->\n";
+html = html.slice(0, lastBodyIdx) + wrappedViews + html.slice(lastBodyIdx);
 console.log("HTML views injected");
 
+// ===== INJECT JS MODULES =====
 const modules = [
   "ocr-engine.js", "content-fetcher.js", "keyboard-nav.js",
   "graph-view.js", "rss-reader.js", "version-control.js",
@@ -47,14 +94,15 @@ for (const mod of modules) {
   allModJs += "\n<script>\n/* ===== MODULE: " + mod + " */\n" + src + "\n</script>\n";
 }
 
-const bodyPos2 = html.lastIndexOf("</body>");
-html = html.slice(0, bodyPos2) + allModJs + html.slice(bodyPos2);
-console.log("Injected " + modules.length + " separate <script> tags");
+const lastBodyIdx2 = html.lastIndexOf("</body>");
+html = html.slice(0, lastBodyIdx2) + allModJs + html.slice(lastBodyIdx2);
+console.log("Injected " + modules.length + " module <script> blocks");
 
+// ===== WRITE =====
 fs.writeFileSync(path.join(basePath, "star-reader.html"), html, "utf8");
 console.log("Done! " + (html.length / 1024).toFixed(1) + " KB");
 
-// ===== GUARD: simple .includes() checks instead of broken RegExp =====
+// ===== GUARD =====
 const assignRe = /try\{window\.(\w+)=(\w+);\}/g;
 const assigned = new Set();
 let mm;
@@ -62,10 +110,8 @@ while ((mm = assignRe.exec(allModJs)) !== null) assigned.add(mm[2]);
 
 const missing = [];
 for (const fn of assigned) {
-  // Check function declaration: function fnName(
   const hasFuncDecl = allModJs.includes("function " + fn + "(") ||
                       allModJs.includes("function " + fn + " (");
-  // Check const/let/var assignment: const fnName = ... or let fnName = ...
   const hasVarAssign = allModJs.includes("const " + fn + " =") ||
                        allModJs.includes("let " + fn + " =") ||
                        allModJs.includes("var " + fn + " =");

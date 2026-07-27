@@ -1,3 +1,4 @@
+﻿/* ===== INJECTED_CSS_START ===== */
 /* ============ BLOCK 10-12: Knowledge · Experience · Data Layer Styles ============
    Theme-aware: uses ONLY CSS custom properties (var(--xxx))
    Adaptive: no hardcoded colors — inherits from active skin
@@ -901,3 +902,4 @@
     z-index: 200;
   }
 }
+/* ===== INJECTED_CSS_END ===== */
