@@ -1,5 +1,10 @@
 node_modules/
 .DS_Store
 favorites_*.html
-
 _patch*.py
+_*.js
+_*.py
+_*.png
+_*.bak
+package.json
+package-lock.json

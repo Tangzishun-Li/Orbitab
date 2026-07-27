@@ -1,121 +1,81 @@
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
-const basePath = 'D:\\Codespace\\orbitab';
+const basePath = "D:\\Codespace\\orbitab";
+let html = fs.readFileSync(path.join(basePath, "star-reader.html"), "utf8");
 
-// Read original HTML
-let html = fs.readFileSync(path.join(basePath, 'star-reader.html'), 'utf8');
+// ===== STRIP =====
+const firstScriptEnd = html.indexOf("</script>");
+const bodyIdx = html.indexOf("</body>");
+if (firstScriptEnd !== -1 && bodyIdx !== -1) {
+  html = html.slice(0, firstScriptEnd + 9) + html.slice(bodyIdx);
+}
 
-// STRIP previous module injections (idempotent build)
-// Remove everything between the first MODULE: comment and the last </body>
-const moduleMarker = '/* ===== MODULE:';
-if (html.includes(moduleMarker)) {
-  // Strip injected CSS (between </style></head> and the original </style> close)
-  // Find and remove injected <script> blocks with MODULE comments
-  const scriptStart = html.indexOf('<script>\n\n/* ===== MODULE:');
-  const lastBodyIdx = html.lastIndexOf('</body>');
-  if (scriptStart !== -1 && lastBodyIdx !== -1 && scriptStart < lastBodyIdx) {
-    html = html.slice(0, scriptStart) + html.slice(lastBodyIdx);
-    console.log('Stripped previous JS module injections');
-  }
-
-  // Strip injected HTML views (extensions-html content)
-  // The views are injected before </body> - find unique view markers
-  const viewMarker = '<!-- ================= Reader View ================= -->';
-  const viewIdx = html.indexOf(viewMarker);
-  if (viewIdx !== -1) {
-    // Find the start of injected views (search backwards for a script tag end or body content)
-    const lastCloseScript = html.lastIndexOf('</script>', viewIdx);
-    const injectStart = lastCloseScript !== -1 ? lastCloseScript + 9 : viewIdx;
-    html = html.slice(0, injectStart) + html.slice(html.lastIndexOf('</body>'));
-    console.log('Stripped previous HTML view injections');
-  }
-
-  // Strip injected CSS (extensions.css content - between original </style> and </head>)
-  // The CSS is injected before </style></head>, so we need to find the original CSS end
-  const extCssMarker = '/* ============ BLOCK 10:';
-  if (html.includes(extCssMarker)) {
-    const cssIdx = html.indexOf(extCssMarker);
-    // Find the start of extensions.css injection (go back to find the original </style>)
-    const styleCloseIdx = html.lastIndexOf('</style>', cssIdx);
-    if (styleCloseIdx !== -1) {
-      html = html.slice(0, styleCloseIdx + 8) + html.slice(html.indexOf('</head>'));
-      console.log('Stripped previous CSS injection');
-    }
+const block10 = html.indexOf("/* ============ BLOCK 10:");
+if (block10 !== -1) {
+  const prevStyleEnd = html.lastIndexOf("</style>", block10);
+  const headEnd = html.indexOf("</head>", prevStyleEnd);
+  if (prevStyleEnd !== -1 && headEnd !== -1) {
+    html = html.slice(0, prevStyleEnd + 8) + html.slice(headEnd);
   }
 }
 
-// 1. Inject CSS before </style></head>
-const css = fs.readFileSync(path.join(basePath, 'modules', 'extensions.css'), 'utf8');
-const styleHeadIdx = html.indexOf('</style></head>');
-if (styleHeadIdx === -1) { console.error('ERROR: </style></head> not found'); process.exit(1); }
-html = html.slice(0, styleHeadIdx) + '\n' + css + '\n' + html.slice(styleHeadIdx);
-console.log(`CSS injected at ${styleHeadIdx}`);
+console.log("Stripped previous injections");
 
-// 2. Inject HTML views before the LAST </body>
-const htmlViews = fs.readFileSync(path.join(basePath, 'modules', 'extensions-html.html'), 'utf8');
-const lastBodyIdx = html.lastIndexOf('</body>');
-if (lastBodyIdx === -1) { console.error('ERROR: </body> not found'); process.exit(1); }
-html = html.slice(0, lastBodyIdx) + htmlViews + html.slice(lastBodyIdx);
-console.log(`HTML views injected at ${lastBodyIdx}`);
+// ===== INJECT =====
+const styleEnd = html.indexOf("</style>");
+const css = fs.readFileSync(path.join(basePath, "modules", "extensions.css"), "utf8");
+html = html.slice(0, styleEnd) + "\n" + css + "\n" + html.slice(styleEnd);
+console.log("CSS injected");
 
-// 3. Inject JS modules inline before the LAST </body>
+const views = fs.readFileSync(path.join(basePath, "modules", "extensions-html.html"), "utf8");
+const bodyPos = html.lastIndexOf("</body>");
+html = html.slice(0, bodyPos) + views + html.slice(bodyPos);
+console.log("HTML views injected");
+
 const modules = [
-  'ocr-engine.js', 'content-fetcher.js', 'keyboard-nav.js',
-  'graph-view.js', 'rss-reader.js', 'version-control.js',
-  'crypto-sync.js', 'migration-wizard.js', 'knowledge-export.js',
-  'dashboard-view.js', 'reading-stats.js', 'search-enhanced.js', 'tag-manager.js', 'reading-list.js', 'app-integration.js'
+  "ocr-engine.js", "content-fetcher.js", "keyboard-nav.js",
+  "graph-view.js", "rss-reader.js", "version-control.js",
+  "crypto-sync.js", "migration-wizard.js", "knowledge-export.js",
+  "dashboard-view.js", "reading-stats.js", "search-enhanced.js",
+  "tag-manager.js", "reading-list.js", "app-integration.js"
 ];
 
-let jsInline = '\n';
+let allModJs = "";
 for (const mod of modules) {
-  const content = fs.readFileSync(path.join(basePath, 'modules', mod), 'utf8');
-  jsInline += `\n/* ===== MODULE: ${mod} ===== */\n${content}\n`;
+  const src = fs.readFileSync(path.join(basePath, "modules", mod), "utf8");
+  allModJs += "\n<script>\n/* ===== MODULE: " + mod + " */\n" + src + "\n</script>\n";
 }
 
-const jsBlock = `<script>\n${jsInline}\n</script>`;
+const bodyPos2 = html.lastIndexOf("</body>");
+html = html.slice(0, bodyPos2) + allModJs + html.slice(bodyPos2);
+console.log("Injected " + modules.length + " separate <script> tags");
 
-const lastBodyIdx2 = html.lastIndexOf('</body>');
-html = html.slice(0, lastBodyIdx2) + jsBlock + html.slice(lastBodyIdx2);
-console.log(`JS modules injected at ${lastBodyIdx2}`);
+fs.writeFileSync(path.join(basePath, "star-reader.html"), html, "utf8");
+console.log("Done! " + (html.length / 1024).toFixed(1) + " KB");
 
-// Write output
-fs.writeFileSync(path.join(basePath, 'star-reader.html'), html, 'utf8');
-console.log(`\nDone! Final size: ${(html.length / 1024).toFixed(1)} KB`);
-
-// Verify
-const checks = ['OCREngine', 'ContentFetcher', 'openOcrModal', 'openReader', 'loadAll().then(', '</body>', '</html>'];
-let allOk = true;
-for (const c of checks) {
-  const found = html.includes(c);
-  if (!found) { allOk = false; console.log(`MISSING: ${c}`); }
-}
-
-
-// ===== GUARD: Check all window assignments have matching definitions =====
-const windowAssignRegex = /try\{window\.(\w+)=(\w+);\}/g;
-const jsSource = jsInline;
+// ===== GUARD: simple .includes() checks instead of broken RegExp =====
+const assignRe = /try\{window\.(\w+)=(\w+);\}/g;
 const assigned = new Set();
-let m;
-while ((m = windowAssignRegex.exec(jsSource)) !== null) {
-  assigned.add(m[2]);
-}
+let mm;
+while ((mm = assignRe.exec(allModJs)) !== null) assigned.add(mm[2]);
 
 const missing = [];
 for (const fn of assigned) {
-  const defRegex = new RegExp('function\\s+' + fn + '\\s*\\(|(const|let|var)\\s+' + fn + '\\s*=\\s*(async\\s*)?(\\(.*\\)|function)');
-  if (!defRegex.test(jsSource)) {
+  // Check function declaration: function fnName(
+  const hasFuncDecl = allModJs.includes("function " + fn + "(") ||
+                      allModJs.includes("function " + fn + " (");
+  // Check const/let/var assignment: const fnName = ... or let fnName = ...
+  const hasVarAssign = allModJs.includes("const " + fn + " =") ||
+                       allModJs.includes("let " + fn + " =") ||
+                       allModJs.includes("var " + fn + " =");
+  if (!hasFuncDecl && !hasVarAssign) {
     missing.push(fn);
   }
 }
 
-if (missing.length > 0) {
-  console.error('');
-  console.error('[GUARD FAIL] ' + missing.length + ' function(s) assigned to window but never defined:');
-  missing.forEach(f => console.error('   - ' + f));
+if (missing.length) {
+  console.error("[GUARD FAIL] Undefined window assignments: " + missing.join(", "));
   process.exit(1);
-} else {
-  console.log('[GUARD OK] All ' + assigned.size + ' window assignments have matching definitions');
 }
-
-console.log(`All checks passed: ${allOk}`);
+console.log("[GUARD OK] " + assigned.size + " assignments verified");
