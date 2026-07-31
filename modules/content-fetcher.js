@@ -1,8 +1,7 @@
-/* ================================================================
-   modules/content-fetcher.js — Page Content Extraction
+﻿/* ================================================================
+   modules/content-fetcher.js — Page Content Extraction (no external deps)
    - Docker API (primary)
    - Local proxy (fallback)
-   - Public CORS proxy + Readability.js (last resort)
    - Two-level caching (IndexedDB + memory)
    ================================================================ */
 
@@ -10,22 +9,9 @@
   "use strict";
 
   const ContentFetcher = {
-    _readabilityLoaded: false,
     _db: null,
     _cache: new Map(), // in-memory LRU
     _maxCache: 50,
-
-    /* ---------- Readability.js loader ---------- */
-    async loadReadability() {
-      if (this._readabilityLoaded) return;
-      return new Promise((resolve, reject) => {
-        const s = document.createElement("script");
-        s.src = "https://cdn.jsdelivr.net/npm/@mozilla/readability@0.5.0/Readability.js";
-        s.onload = () => { this._readabilityLoaded = true; resolve(); };
-        s.onerror = () => reject(new Error("Failed to load Readability.js"));
-        document.head.appendChild(s);
-      });
-    },
 
     /* ---------- IndexedDB cache ---------- */
     async _getDB() {
@@ -43,9 +29,7 @@
     },
 
     async _cacheGet(id) {
-      // L1: memory
       if (this._cache.has(id)) return this._cache.get(id);
-      // L2: IndexedDB
       try {
         const db = await this._getDB();
         const tx = db.transaction("content", "readonly");
@@ -62,12 +46,10 @@
 
     async _cacheSet(id, data) {
       this._cache.set(id, data);
-      // Trim LRU
       if (this._cache.size > this._maxCache) {
         const firstKey = this._cache.keys().next().value;
         this._cache.delete(firstKey);
       }
-      // Persist to IndexedDB
       try {
         const db = await this._getDB();
         const tx = db.transaction("content", "readwrite");
@@ -83,27 +65,11 @@
       return "cf_" + Math.abs(h).toString(36);
     },
 
-    /* ---------- Parse content from HTML (frontend) ---------- */
+    /* ---------- Simple HTML to text ---------- */
     _extractFromHtml(html, url) {
       try {
         const parser = new DOMParser();
         const doc = parser.parseFromString(html, "text/html");
-        // Use Readability if available
-        if (this._readabilityLoaded && global.Readability) {
-          const reader = new global.Readability(doc);
-          const article = reader.parse();
-          if (article) {
-            return {
-              title: article.title || doc.title || "",
-              content: article.content || "",
-              excerpt: article.excerpt || "",
-              textContent: article.textContent || "",
-              wordCount: (article.textContent || "").split(/\s+/).filter(Boolean).length,
-              readingTime: Math.max(1, Math.round((article.textContent || "").split(/\s+/).filter(Boolean).length / 250)),
-            };
-          }
-        }
-        // Fallback: plain text extraction
         const text = doc.body?.textContent || "";
         const words = text.split(/\s+/).filter(Boolean).length;
         return {
@@ -117,23 +83,13 @@
       } catch { return null; }
     },
 
-    /* ---------- Public CORS proxy ---------- */
-    async _fetchViaProxy(url, proxyUrl) {
-      const proxy = proxyUrl || "https://corsproxy.io/?";
-      const target = proxy + encodeURIComponent(url);
-      const resp = await fetch(target, { method: "GET" });
-      if (!resp.ok) throw new Error("Proxy fetch HTTP " + resp.status);
-      return await resp.text();
-    },
-
     /* ---------- Main fetch method ---------- */
     async fetch(url, options) {
       options = options || {};
       const id = this._id(url);
       const now = Date.now();
-      const ttl = options.ttl || 30 * 24 * 3600 * 1000; // 30 days
+      const ttl = options.ttl || 30 * 24 * 3600 * 1000;
 
-      // Check cache
       if (!options.force) {
         const cached = await this._cacheGet(id);
         if (cached && now - cached.fetchedAt < ttl) {
@@ -183,22 +139,9 @@
         }
       }
 
-      // Strategy 3: Public CORS proxy + frontend Readability
-      try {
-        await this.loadReadability();
-        const html = await this._fetchViaProxy(url, options.proxyUrl);
-        const extracted = this._extractFromHtml(html, url);
-        if (extracted) {
-          Object.assign(result, { ...extracted, contentStatus: "fetched", source: "public-proxy" });
-          await this._cacheSet(id, result);
-          return result;
-        }
-      } catch (e) {
-        console.warn("[ContentFetcher] CORS proxy failed:", e.message);
-      }
-
-      // All strategies failed
-      result.contentStatus = "failed";
+      // No available strategy
+      result.contentStatus = "unavailable";
+      result.error = "请配置 Docker 服务或本地代理以启用正文抓取";
       return result;
     },
 

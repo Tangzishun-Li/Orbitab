@@ -15,7 +15,7 @@
   function _normalizeTags(bm) {
     if (Array.isArray(bm.tags)) return bm.tags;
     if (typeof bm.tags === "string" && bm.tags.trim()) {
-      return bm.tags.split(",").map(function (t) { return t.trim(); }).filter(Boolean);
+      return bm(Array.isArray(bm.tags) ? bm.tags : String(bm.tags).split(",")).map(function (t) { return t.trim(); }).filter(Boolean);
     }
     return [];
   }
@@ -220,7 +220,7 @@
     // Empty state for no tags
     if (tags.length === 0) {
       cloud.innerHTML = `<div class="tm-empty">
-        <div class="tm-empty-icon">🏷️</div>
+        <div class="tm-empty-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
         <div class="tm-empty-text">还没有标签</div>
         <div class="tm-empty-hint">在书签编辑中添加标签，或点击「自动提取」根据 URL 自动生成</div>
       </div>`;

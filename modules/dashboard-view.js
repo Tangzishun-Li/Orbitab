@@ -1,269 +1,330 @@
 /* ================================================================
-   modules/dashboard-view.js — Customizable Dashboard
-   - Draggable widget layout (CSS Grid)
-   - Widgets: vitality trend, top domains, tag cloud, recent adds,
-     read stats, RSS unread, calendar heatmap
-   - Pure SVG charts (no external library)
+   modules/dashboard-view.js — 数据仪表盘（纯 SVG + CSS 动画，零依赖）
+   - 组件：总览 / 活力趋势 / 阅读环 / Top 域名 / 标签云 / 最近添加 / 热力图 / RSS
+   - API：Dashboard.render(container, DB, extraData)
    ================================================================ */
 
 (function (global) {
   "use strict";
 
-  const Dashboard = {
-    widgets: ["vitality-trend", "top-domains", "tag-cloud", "recent-adds", "read-stats", "rss-unread", "calendar-heatmap"],
-    layout: null,
+  var PALETTE = ["#f2c14e", "#63cfd8", "#7ea8ff", "#b9a4f5", "#7ddba4", "#ff7e6e"];
 
-    /* ---------- Render dashboard ---------- */
+  var ICONS = {
+    bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>',
+    tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
+    archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'
+  };
+
+  function _esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function _relTime(ts) {
+    if (!ts) return "";
+    var s = (Date.now() - ts) / 1000;
+    if (s < 60) return "刚刚";
+    if (s < 3600) return Math.floor(s / 60) + " 分钟前";
+    if (s < 86400) return Math.floor(s / 3600) + " 小时前";
+    if (s < 86400 * 30) return Math.floor(s / 86400) + " 天前";
+    return new Date(ts).toLocaleDateString();
+  }
+
+  function _hashColor(str) {
+    var h = 0;
+    for (var i = 0; i < (str || "").length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return "hsl(" + (h % 360) + ",62%,66%)";
+  }
+
+  function _dayBucket(ts) {
+    var d = new Date(ts);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  }
+
+  var Dashboard = {
+
+    /* ---------- 入口 ---------- */
     render(container, DB, extraData) {
       extraData = extraData || {};
+      var all = Object.values(DB.bookmarks || {});
+      var bms = all.filter(function (b) { return !b.archived; });
       container.innerHTML = "";
 
-      // Default layout
-      const layout = this.layout || {
-        "vitality-trend": { x: 0, y: 0, w: 2, h: 1 },
-        "top-domains": { x: 2, y: 0, w: 1, h: 1 },
-        "tag-cloud": { x: 0, y: 1, w: 1, h: 1 },
-        "recent-adds": { x: 1, y: 1, w: 1, h: 1 },
-        "read-stats": { x: 2, y: 1, w: 1, h: 1 },
-        "rss-unread": { x: 0, y: 2, w: 1, h: 1 },
-        "calendar-heatmap": { x: 1, y: 2, w: 2, h: 1 },
-      };
+      var widgets = [
+        { span: "span3", html: this._wOverview(all, bms) },
+        { span: "span2", html: this._wVitality(bms) },
+        { span: "", html: this._wReadRing(bms) },
+        { span: "", html: this._wTopDomains(bms) },
+        { span: "", html: this._wTagCloud(bms) },
+        { span: "", html: this._wRecent(bms) },
+        { span: "span2", html: this._wHeatmap(bms) },
+        { span: "", html: this._wRss(extraData.rssFeeds) }
+      ];
 
-      const grid = document.createElement("div");
-      grid.className = "dashboard-grid";
-      grid.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:20px;min-height:400px;";
+      var frag = document.createDocumentFragment();
+      widgets.forEach(function (w, i) {
+        var card = document.createElement("div");
+        card.className = "dash-card" + (w.span ? " " + w.span : "");
+        card.style.setProperty("--i", i);
+        card.innerHTML = w.html;
+        frag.appendChild(card);
+      });
+      container.appendChild(frag);
 
-      for (const [widgetId, pos] of Object.entries(layout)) {
-        const el = this._createWidget(widgetId, DB, extraData);
-        if (el) {
-          el.style.gridColumn = `${pos.x + 1} / span ${pos.w}`;
-          el.style.gridRow = `${pos.y + 1} / span ${pos.h}`;
-          grid.appendChild(el);
+      this._animateCounters(container);
+      this._animateRing(container);
+    },
+
+    /* ---------- 数字滚动 ---------- */
+    _animateCounters(root) {
+      var nums = root.querySelectorAll(".dash-num");
+      nums.forEach(function (el) {
+        var target = parseInt(el.getAttribute("data-val"), 10) || 0;
+        var suffix = el.getAttribute("data-suffix") || "";
+        var dur = 850, t0 = null;
+        function step(t) {
+          if (!t0) t0 = t;
+          var p = Math.min(1, (t - t0) / dur);
+          var eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = Math.round(target * eased) + suffix;
+          if (p < 1) requestAnimationFrame(step);
         }
-      }
-
-      container.appendChild(grid);
+        if (target > 0) requestAnimationFrame(step);
+        else el.textContent = "0" + suffix;
+      });
     },
 
-    _createWidget(id, DB, extraData) {
-      const wrapper = document.createElement("div");
-      wrapper.style.cssText = "background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:16px;position:relative;";
-
-      switch (id) {
-        case "vitality-trend":
-          wrapper.innerHTML = this._widgetVitalityTrend(DB);
-          break;
-        case "top-domains":
-          wrapper.innerHTML = this._widgetTopDomains(DB);
-          break;
-        case "tag-cloud":
-          wrapper.innerHTML = this._widgetTagCloud(DB);
-          break;
-        case "recent-adds":
-          wrapper.innerHTML = this._widgetRecentAdds(DB);
-          break;
-        case "read-stats":
-          wrapper.innerHTML = this._widgetReadStats(DB);
-          break;
-        case "rss-unread":
-          wrapper.innerHTML = this._widgetRssUnread(extraData.rssFeeds);
-          break;
-        case "calendar-heatmap":
-          wrapper.innerHTML = this._widgetCalendar(DB);
-          break;
-        default:
-          return null;
-      }
-      return wrapper;
+    /* ---------- 圆环描边 ---------- */
+    _animateRing(root) {
+      var ring = root.querySelector(".dash-ring-fg");
+      if (!ring) return;
+      var pct = parseFloat(ring.getAttribute("data-pct")) || 0;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          ring.style.strokeDashoffset = String(100 - pct);
+        });
+      });
     },
 
-    /* ---------- Widget: Vitality Trend (line chart) ---------- */
-    _widgetVitalityTrend(DB) {
-      const bms = Object.values(DB.bookmarks || {}).filter(b => !b.archived);
-      // Group by creation date for last 30 days
-      const days = 30;
-      const today = new Date();
-      const data = [];
-      for (let i = days - 1; i >= 0; i--) {
-        const d = new Date(today);
-        d.setDate(d.getDate() - i);
-        const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-        const dayEnd = dayStart + 86400000;
-        const count = bms.filter(b => b.createdAt >= dayStart && b.createdAt < dayEnd).length;
-        data.push({ date: d, count });
-      }
+    /* ---------- 组件：总览 ---------- */
+    _wOverview(all, bms) {
+      var starred = all.filter(function (b) { return b.starred; }).length;
+      var tagged = all.filter(function (b) {
+        var t = b.tags;
+        return (Array.isArray(t) ? t.length : String(t || "").trim().length) > 0;
+      }).length;
+      var archived = all.filter(function (b) { return b.archived; }).length;
+      var fetched = all.filter(function (b) { return b.contentStatus === "fetched"; }).length;
+      var visits = all.reduce(function (a, b) { return a + (b.visits || 0); }, 0);
 
-      const maxVal = Math.max(...data.map(d => d.count), 1);
-      const svgW = 280, svgH = 60, pad = 4;
-      const points = data.map((d, i) => {
-        const x = pad + (i / (data.length - 1)) * (svgW - pad * 2);
-        const y = svgH - pad - (d.count / maxVal) * (svgH - pad * 2);
-        return `${x},${y}`;
-      }).join(" ");
+      var tiles = [
+        { ic: "bookmark", color: PALETTE[2], val: all.length, label: "书签总数" },
+        { ic: "star", color: PALETTE[0], val: starred, label: "常用收藏" },
+        { ic: "tag", color: PALETTE[3], val: tagged, label: "已打标签" },
+        { ic: "archive", color: PALETTE[1], val: archived, label: "已归档" },
+        { ic: "doc", color: PALETTE[4], val: fetched, label: "已抓正文" },
+        { ic: "eye", color: PALETTE[5], val: visits, label: "总访问次数" }
+      ];
 
-      return `
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">活力分趋势 · 近 30 天</div>
-        <svg width="100%" height="60" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="none">
-          <polyline fill="none" stroke="var(--gold)" stroke-width="1.5" points="${points}"/>
-          <linearGradient id="vitGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--gold)" stop-opacity="0.3"/>
-            <stop offset="100%" stop-color="var(--gold)" stop-opacity="0"/>
-          </linearGradient>
-          <polygon fill="url(#vitGrad)" points="${pad},${svgH - pad} ${points} ${svgW - pad},${svgH - pad}"/>
-        </svg>
-        <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:var(--ink4);">
-          <span>30天前</span><span style="color:var(--gold);">共 ${bms.length} 条</span><span>今天</span>
-        </div>
-      `;
+      return '<div class="dash-head"><span class="dash-title">总览</span><span class="dash-sub">知识库整体状态</span></div>' +
+        '<div class="dash-tiles">' +
+        tiles.map(function (t, i) {
+          return '<div class="dash-tile" style="--i:' + i + ';--tc:' + t.color + '">' +
+            '<span class="dash-tile-ic">' + ICONS[t.ic] + '</span>' +
+            '<div class="dash-tile-body"><b class="dash-num" data-val="' + t.val + '">0</b><span>' + t.label + '</span></div>' +
+            '</div>';
+        }).join("") +
+        '</div>';
     },
 
-    /* ---------- Widget: Top Domains ---------- */
-    _widgetTopDomains(DB) {
-      const domainCount = {};
-      for (const bm of Object.values(DB.bookmarks || {})) {
-        if (bm.archived) continue;
-        try {
-          const d = new URL(bm.url).hostname.replace(/^www\./, "");
-          domainCount[d] = (domainCount[d] || 0) + 1;
-        } catch {}
-      }
-      const sorted = Object.entries(domainCount).sort((a, b) => b[1] - a[1]).slice(0, 6);
-      const maxVal = sorted[0]?.[1] || 1;
+    /* ---------- 组件：活力趋势（30 天面积图） ---------- */
+    _wVitality(bms) {
+      var days = 30, today = new Date();
+      var buckets = {};
+      bms.forEach(function (b) { if (b.createdAt) { var k = _dayBucket(b.createdAt); buckets[k] = (buckets[k] || 0) + 1; } });
 
-      let html = `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">热门域名</div>`;
-      for (const [domain, count] of sorted) {
-        const pct = Math.round((count / maxVal) * 100);
-        html += `
-          <div style="margin-bottom:6px;">
-            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;">
-              <span style="color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%;">${domain}</span>
-              <span style="color:var(--teal);">${count}</span>
-            </div>
-            <div style="height:3px;background:var(--line);border-radius:2px;overflow:hidden;">
-              <div style="height:100%;width:${pct}%;background:var(--teal);border-radius:2px;"></div>
-            </div>
-          </div>
-        `;
+      var data = [], peak = 0;
+      for (var i = days - 1; i >= 0; i--) {
+        var d = new Date(today); d.setDate(d.getDate() - i);
+        var key = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        var count = buckets[key] || 0;
+        if (count > peak) peak = count;
+        data.push({ date: d, count: count });
       }
-      if (sorted.length === 0) html += `<div style="color:var(--ink4);font-size:12px;">暂无数据</div>`;
-      return html;
-    },
 
-    /* ---------- Widget: Tag Cloud ---------- */
-    _widgetTagCloud(DB) {
-      const tagCount = {};
-      for (const bm of Object.values(DB.bookmarks || {})) {
-        if (bm.archived || !bm.tags) continue;
-        for (const tag of bm.tags.split(",").map(t => t.trim()).filter(Boolean)) {
-          tagCount[tag] = (tagCount[tag] || 0) + 1;
+      var W = 300, H = 84, padX = 4, padY = 8, max = Math.max(peak, 1);
+      var pts = data.map(function (d, idx) {
+        var x = padX + (idx / (days - 1)) * (W - padX * 2);
+        var y = H - padY - (d.count / max) * (H - padY * 2);
+        return [x, y];
+      });
+      var lineD = pts.map(function (p, idx) { return (idx === 0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
+      var areaD = lineD + " L" + (W - padX) + " " + (H - 2) + " L" + padX + " " + (H - 2) + " Z";
+
+      var dots = "";
+      pts.forEach(function (p, idx) {
+        if (data[idx].count > 0) {
+          var isToday = idx === days - 1;
+          dots += '<circle class="dash-dot' + (isToday ? " today" : "") + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.6">' +
+            '<title>' + data[idx].date.toLocaleDateString() + ' · ' + data[idx].count + ' 条</title></circle>';
         }
-      }
-      const sorted = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 15);
-      const maxVal = sorted[0]?.[1] || 1;
+      });
 
-      let html = `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">标签云</div>`;
-      html += `<div style="display:flex;flex-wrap:wrap;gap:6px;">`;
-      for (const [tag, count] of sorted) {
-        const size = Math.min(16, 10 + Math.round((count / maxVal) * 6));
-        html += `<span style="font-size:${size}px;color:hsl(${Math.abs(tag.split("").reduce((h, c) => h * 31 + c.charCodeAt(0), 0)) % 360},60%,70%);cursor:pointer;" title="${count} 条书签">${tag}</span>`;
-      }
-      html += `</div>`;
-      if (sorted.length === 0) html += `<div style="color:var(--ink4);font-size:12px;">暂无标签</div>`;
-      return html;
+      var midY = (H / 2).toFixed(1);
+      return '<div class="dash-head"><span class="dash-title">活力趋势</span><span class="dash-sub">近 30 天新增</span></div>' +
+        '<svg class="dash-chart" viewBox="0 0 ' + W + ' ' + H + '">' +
+        '<line class="dash-gridline" x1="' + padX + '" y1="' + midY + '" x2="' + (W - padX) + '" y2="' + midY + '"/>' +
+        '<defs><linearGradient id="dashVitGrad" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="#f2c14e" stop-opacity=".34"/>' +
+        '<stop offset="100%" stop-color="#f2c14e" stop-opacity="0"/>' +
+        '</linearGradient></defs>' +
+        '<path class="dash-area" d="' + areaD + '" fill="url(#dashVitGrad)"/>' +
+        '<path class="dash-line" pathLength="1" d="' + lineD + '"/>' +
+        dots +
+        '</svg>' +
+        '<div class="dash-chart-foot"><span>30 天前</span><span class="peak">峰值 ' + peak + ' 条 / 天 · 共 <b class="dash-num" data-val="' + bms.length + '">0</b> 条</span><span>今天</span></div>';
     },
 
-    /* ---------- Widget: Recent Adds ---------- */
-    _widgetRecentAdds(DB) {
-      const bms = Object.values(DB.bookmarks || {})
-        .filter(b => !b.archived)
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-        .slice(0, 5);
+    /* ---------- 组件：阅读进度环 ---------- */
+    _wReadRing(bms) {
+      var read = bms.filter(function (b) { return b.read; }).length;
+      var unread = bms.length - read;
+      var pct = bms.length > 0 ? Math.round((read / bms.length) * 100) : 0;
 
-      let html = `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">最近添加</div>`;
-      for (const bm of bms) {
-        html += `
-          <div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);">
-            <div style="width:8px;height:8px;border-radius:50%;background:hsl(${Math.abs((bm.url || "").split("").reduce((h, c) => h * 31 + c.charCodeAt(0), 0)) % 360},50%,65%);flex:none;"></div>
-            <div style="flex:1;overflow:hidden;">
-              <div style="font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${bm.title || bm.url}</div>
-              <div style="font-size:10px;color:var(--ink4);">${this._relTime(bm.createdAt)}</div>
-            </div>
-          </div>
-        `;
+      return '<div class="dash-head"><span class="dash-title">阅读进度</span><span class="dash-sub">已读率</span></div>' +
+        '<div class="dash-ring-wrap">' +
+        '<svg class="dash-ring" viewBox="0 0 120 120">' +
+        '<defs><linearGradient id="dashRingGrad" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0%" stop-color="#ffd98a"/><stop offset="100%" stop-color="#f2c14e"/>' +
+        '</linearGradient></defs>' +
+        '<circle class="dash-ring-bg" cx="60" cy="60" r="50" pathLength="100"/>' +
+        '<circle class="dash-ring-fg" cx="60" cy="60" r="50" pathLength="100" data-pct="' + pct + '" stroke-dashoffset="100"/>' +
+        '</svg>' +
+        '<div class="dash-ring-center"><b class="dash-num" data-val="' + pct + '" data-suffix="%">0%</b><span>已读率</span></div>' +
+        '</div>' +
+        '<div class="dash-ring-legend">' +
+        '<span class="lg-read">✓ <b class="dash-num" data-val="' + read + '">0</b> 已读</span>' +
+        '<span class="lg-unread">○ <b class="dash-num" data-val="' + unread + '">0</b> 未读</span>' +
+        '</div>';
+    },
+
+    /* ---------- 组件：Top 域名 ---------- */
+    _wTopDomains(bms) {
+      var hosts = {};
+      bms.forEach(function (b) {
+        try { var h = new URL(b.url).hostname; if (h) hosts[h] = (hosts[h] || 0) + 1; } catch (e) {}
+      });
+      var top = Object.entries(hosts).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 6);
+
+      var body;
+      if (!top.length) {
+        body = '<div class="dash-empty">🌐<span>暂无数据，添加书签后自动统计</span></div>';
+      } else {
+        var max = top[0][1];
+        body = '<div class="dash-bars">' + top.map(function (h, i) {
+          var pct = Math.max(6, Math.round((h[1] / max) * 100));
+          return '<div class="dash-bar-row" style="--i:' + i + '">' +
+            '<span class="dash-bar-rank">' + (i + 1) + '</span>' +
+            '<span class="dash-bar-name" title="' + _esc(h[0]) + '">' + _esc(h[0]) + '</span>' +
+            '<span class="dash-bar-track"><i style="width:' + pct + '%;--i:' + i + '"></i></span>' +
+            '<b class="dash-bar-val">' + h[1] + '</b>' +
+            '</div>';
+        }).join("") + '</div>';
       }
-      if (bms.length === 0) html += `<div style="color:var(--ink4);font-size:12px;">暂无书签</div>`;
-      return html;
+      return '<div class="dash-head"><span class="dash-title">Top 域名</span><span class="dash-sub">来源分布</span></div>' + body;
     },
 
-    /* ---------- Widget: Read Stats ---------- */
-    _widgetReadStats(DB) {
-      const bms = Object.values(DB.bookmarks || {}).filter(b => !b.archived);
-      const read = bms.filter(b => b.read).length;
-      const unread = bms.length - read;
-      const pct = bms.length > 0 ? Math.round((read / bms.length) * 100) : 0;
+    /* ---------- 组件：标签云 ---------- */
+    _wTagCloud(bms) {
+      var tagMap = {};
+      bms.forEach(function (b) {
+        var t = b.tags;
+        var arr = Array.isArray(t) ? t : String(t || "").split(",");
+        arr.forEach(function (x) { x = String(x).trim(); if (x) tagMap[x] = (tagMap[x] || 0) + 1; });
+      });
+      var top = Object.entries(tagMap).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 14);
 
-      return `
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">阅读统计</div>
-        <div style="text-align:center;padding:8px 0;">
-          <div style="font-size:36px;font-family:var(--disp);font-weight:600;color:var(--gold);">${pct}%</div>
-          <div style="font-size:11px;color:var(--ink3);margin-top:4px;">已读率</div>
-          <div style="display:flex;justify-content:center;gap:16px;margin-top:10px;font-size:11px;">
-            <span style="color:var(--green);">✓ ${read} 已读</span>
-            <span style="color:var(--ink3);">○ ${unread} 未读</span>
-          </div>
-        </div>
-      `;
+      var body;
+      if (!top.length) {
+        body = '<div class="dash-empty">🏷️<span>暂无标签，在书签详情里添加</span></div>';
+      } else {
+        var max = top[0][1];
+        body = '<div class="dash-cloud">' + top.map(function (t, i) {
+          var size = t[1] >= max * 0.66 ? "lg" : (t[1] >= max * 0.33 ? "md" : "sm");
+          var c = PALETTE[i % PALETTE.length];
+          return '<span class="dash-chip ' + size + '" style="--i:' + i + ';--cc:' + c + '">' + _esc(t[0]) + '<b>' + t[1] + '</b></span>';
+        }).join("") + '</div>';
+      }
+      return '<div class="dash-head"><span class="dash-title">标签云</span><span class="dash-sub">知识主题</span></div>' + body;
     },
 
-    /* ---------- Widget: RSS Unread ---------- */
-    _widgetRssUnread(feeds) {
+    /* ---------- 组件：最近添加 ---------- */
+    _wRecent(bms) {
+      var recent = bms.filter(function (b) { return b.createdAt; })
+        .sort(function (a, b) { return b.createdAt - a.createdAt; })
+        .slice(0, 6);
+
+      var body;
+      if (!recent.length) {
+        body = '<div class="dash-empty">🕐<span>暂无书签，从导入开始吧</span></div>';
+      } else {
+        body = '<div class="dash-recent">' + recent.map(function (b, i) {
+          return '<div class="dash-recent-row" style="--i:' + i + '">' +
+            '<span class="dash-recent-dot" style="background:' + _hashColor(b.url || b.id) + '"></span>' +
+            '<span class="dash-recent-title" title="' + _esc(b.title || b.url) + '">' + _esc(b.title || b.url) + '</span>' +
+            '<span class="dash-recent-time">' + _relTime(b.createdAt) + '</span>' +
+            '</div>';
+        }).join("") + '</div>';
+      }
+      return '<div class="dash-head"><span class="dash-title">最近添加</span><span class="dash-sub">最新入库</span></div>' + body;
+    },
+
+    /* ---------- 组件：活跃度热力图（16 周） ---------- */
+    _wHeatmap(bms) {
+      var weeks = 16, today = new Date();
+      var buckets = {};
+      bms.forEach(function (b) { if (b.createdAt) { var k = _dayBucket(b.createdAt); buckets[k] = (buckets[k] || 0) + 1; } });
+
+      var cells = [], max = 1;
+      for (var i = weeks * 7 - 1; i >= 0; i--) {
+        var d = new Date(today); d.setDate(d.getDate() - i);
+        var key = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        var count = buckets[key] || 0;
+        if (count > max) max = count;
+        cells.push({ date: d, count: count, col: Math.floor((weeks * 7 - 1 - i) / 7) });
+      }
+
+      var grid = cells.map(function (c) {
+        var a = c.count > 0 ? (0.18 + Math.min(1, c.count / max) * 0.72) : 0.05;
+        return '<div class="dash-heat-cell" style="--c:' + c.col + ';background:rgba(242,193,78,' + a.toFixed(2) + ')" title="' +
+          c.date.toLocaleDateString() + ' · ' + c.count + ' 条"></div>';
+      }).join("");
+
+      return '<div class="dash-head"><span class="dash-title">活跃度热力图</span><span class="dash-sub">近 ' + weeks + ' 周</span></div>' +
+        '<div class="dash-heat">' + grid + '</div>' +
+        '<div class="dash-heat-foot"><span>' + weeks + ' 周前</span><span class="dash-heat-scale">少 ' +
+        [0.12, 0.35, 0.6, 0.9].map(function (a) { return '<i style="background:rgba(242,193,78,' + a + ')"></i>'; }).join("") +
+        ' 多</span><span>今天</span></div>';
+    },
+
+    /* ---------- 组件：RSS 未读 ---------- */
+    _wRss(feeds) {
       feeds = feeds || [];
-      const totalUnread = feeds.reduce((sum, f) => sum + (f.unreadCount || 0), 0);
-      let html = `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">RSS 未读</div>`;
-      html += `<div style="text-align:center;padding:8px 0;"><div style="font-size:36px;font-family:var(--disp);font-weight:600;color:var(--violet);">${totalUnread}</div><div style="font-size:11px;color:var(--ink3);">${feeds.length} 个订阅</div></div>`;
-      for (const f of feeds.slice(0, 4)) {
-        html += `<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;"><span style="color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%;">${f.name || f.url}</span><span style="color:var(--violet);">${f.unreadCount || 0}</span></div>`;
-      }
-      return html;
-    },
+      var unread = feeds.reduce(function (a, f) { return a + (f.unread || f.unreadCount || 0); }, 0);
 
-    /* ---------- Widget: Calendar Heatmap ---------- */
-    _widgetCalendar(DB) {
-      const bms = Object.values(DB.bookmarks || {}).filter(b => !b.archived && b.createdAt);
-      const today = new Date();
-      const weeks = 12;
-      const cells = [];
-      for (let i = weeks * 7 - 1; i >= 0; i--) {
-        const d = new Date(today);
-        d.setDate(d.getDate() - i);
-        const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-        const dayEnd = dayStart + 86400000;
-        const count = bms.filter(b => b.createdAt >= dayStart && b.createdAt < dayEnd).length;
-        cells.push({ date: d, count });
+      var body;
+      if (!feeds.length) {
+        body = '<div class="dash-empty">📡<span>暂无订阅源</span><em>去「RSS 订阅」里添加</em></div>';
+      } else {
+        body = '<div class="dash-rss-hero"><b class="dash-num" data-val="' + unread + '">0</b><span>' + feeds.length + ' 个订阅源</span></div>' +
+          feeds.slice(0, 4).map(function (f, i) {
+            return '<div class="dash-rss-row" style="--i:' + i + '"><span>' + _esc(f.name || f.url) + '</span><b>' + (f.unread || f.unreadCount || 0) + '</b></div>';
+          }).join("");
       }
-      const maxVal = Math.max(...cells.map(c => c.count), 1);
-
-      let html = `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4);margin-bottom:8px;">活跃度热力图 · 近 ${weeks} 周</div>`;
-      html += `<div style="display:grid;grid-template-columns:repeat(${weeks},1fr);gap:3px;">`;
-      for (const cell of cells) {
-        const intensity = Math.min(1, cell.count / maxVal);
-        const bg = cell.count > 0 ? `rgba(242,193,78,${0.15 + intensity * 0.65})` : "rgba(255,255,255,0.04)";
-        html += `<div style="width:100%;aspect-ratio:1;border-radius:2px;background:${bg};" title="${cell.date.toLocaleDateString()}: ${cell.count} 条"></div>`;
-      }
-      html += `</div>`;
-      return html;
-    },
-
-    /* ---------- Helpers ---------- */
-    _relTime(ts) {
-      if (!ts) return "";
-      const s = (Date.now() - ts) / 1000;
-      if (s < 60) return "刚刚";
-      if (s < 3600) return Math.floor(s / 60) + " 分钟前";
-      if (s < 86400) return Math.floor(s / 3600) + " 小时前";
-      if (s < 86400 * 30) return Math.floor(s / 86400) + " 天前";
-      return new Date(ts).toLocaleDateString();
-    },
+      return '<div class="dash-head"><span class="dash-title">RSS 未读</span><span class="dash-sub">信息流</span></div>' + body;
+    }
   };
 
   global.Dashboard = Dashboard;

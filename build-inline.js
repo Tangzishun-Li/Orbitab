@@ -5,6 +5,9 @@ const basePath = "D:\\Codespace\\orbitab";
 let html = fs.readFileSync(path.join(basePath, "star-reader.html"), "utf8");
 
 // ===== HELPERS =====
+/** Strip UTF-8 BOM that some editors prepend to module files */
+const stripBom = (s) => s.replace(/^\uFEFF/, "");
+
 /** Find the real `</style></head>` (not inside a JS template literal) */
 function findRealStyleHead(html) {
   let searchFrom = 0;
@@ -68,12 +71,14 @@ if (realStyleHead === -1) {
   console.error("ERROR: Cannot find real </style></head>");
   process.exit(1);
 }
-const css = fs.readFileSync(path.join(basePath, "modules", "extensions.css"), "utf8");
-html = html.slice(0, realStyleHead) + "\n" + css + "\n" + html.slice(realStyleHead);
+const css = stripBom(fs.readFileSync(path.join(basePath, "modules", "extensions.css"), "utf8"));
+html = html.slice(0, realStyleHead) +
+  "\n/* ===== INJECTED_CSS_START ===== */\n" + css + "\n/* ===== INJECTED_CSS_END ===== */\n" +
+  html.slice(realStyleHead);
 console.log("CSS injected at " + realStyleHead);
 
 // ===== INJECT HTML VIEWS =====
-const views = fs.readFileSync(path.join(basePath, "modules", "extensions-html.html"), "utf8");
+const views = stripBom(fs.readFileSync(path.join(basePath, "modules", "extensions-html.html"), "utf8"));
 const lastBodyIdx = html.lastIndexOf("</body>");
 const wrappedViews = "\n<!-- INJECTED_VIEWS_START -->\n" + views + "\n<!-- INJECTED_VIEWS_END -->\n";
 html = html.slice(0, lastBodyIdx) + wrappedViews + html.slice(lastBodyIdx);
@@ -91,7 +96,7 @@ const modules = [
 let allModJs = "";
 for (const mod of modules) {
   const src = fs.readFileSync(path.join(basePath, "modules", mod), "utf8");
-  allModJs += "\n<script>\n/* ===== MODULE: " + mod + " */\n" + src + "\n</script>\n";
+  allModJs += "\n<script>\n/* ===== MODULE: " + mod + " */\n" + stripBom(src) + "\n</script>\n";
 }
 
 const lastBodyIdx2 = html.lastIndexOf("</body>");

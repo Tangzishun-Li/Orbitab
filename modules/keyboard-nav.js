@@ -186,7 +186,7 @@
       overlay.innerHTML = `
         <div style="background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-lg);padding:32px 36px;max-width:580px;width:90%;max-height:80vh;overflow:auto;box-shadow:var(--shadow-2);">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-            <h2 style="font-family:var(--disp);font-size:22px;">⌨️ 快捷键一览</h2>
+            <h2 style="font-family:var(--disp);font-size:22px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"/></svg>快捷键一览</h2>
             <button onclick="document.getElementById('sr-keyboard-help').remove()" style="background:none;border:none;color:var(--ink3);font-size:20px;cursor:pointer;">×</button>
           </div>
           ${this._shortcutMap.map(section => `

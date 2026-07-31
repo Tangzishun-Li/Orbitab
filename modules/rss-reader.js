@@ -70,7 +70,7 @@
 
       // Fallback: fetch page and parse RSS links
       try {
-        const proxyUrl = "https://corsproxy.io/?";
+        const proxyUrl = "";
         const resp = await fetch(proxyUrl + encodeURIComponent(url));
         if (!resp.ok) throw new Error("fetch failed");
         const html = await resp.text();
@@ -172,7 +172,7 @@
     /* ---------- Temp frontend fetch (no Docker) ---------- */
     async tempFetch(url) {
       try {
-        const proxyUrl = "https://corsproxy.io/?";
+        const proxyUrl = "";
         const resp = await fetch(proxyUrl + encodeURIComponent(url));
         if (!resp.ok) throw new Error("fetch failed");
         const text = await resp.text();

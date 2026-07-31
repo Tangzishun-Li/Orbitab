@@ -1,7 +1,6 @@
-/* ================================================================
-   modules/ocr-engine.js — OCR Image Bookmark Engine
+﻿/* ================================================================
+   modules/ocr-engine.js — OCR Image Bookmark Engine (no external deps)
    - BarcodeDetector API (native browser)
-   - Tesseract.js fallback (CDN loaded on demand)
    - Docker OCR service (optional high-precision)
    ================================================================ */
 
@@ -9,15 +8,12 @@
   "use strict";
 
   const OCREngine = {
-    _tesseractLoaded: false,
-    _tesseractReady: null,
-
     /* ---------- BarcodeDetector (native) ---------- */
     async detectBarcode(imageSource) {
       if (typeof BarcodeDetector === "undefined") return null;
       try {
         const detector = new BarcodeDetector({
-          formats: ["qr_code", "ean_13", "ean_8", "code_128", "code_39", "qr_code", "data_matrix"],
+          formats: ["qr_code", "ean_13", "ean_8", "code_128", "code_39", "data_matrix"],
         });
         let img;
         if (typeof imageSource === "string") {
@@ -33,14 +29,12 @@
         }
         const barcodes = await detector.detect(img);
         if (barcodes.length > 0) {
-          // Return first URL-like barcode
           for (const bc of barcodes) {
             const val = bc.rawValue || "";
             if (/^https?:\/\//i.test(val)) {
               return { type: "url", value: val, format: bc.format, confidence: 95 };
             }
           }
-          // Return first non-URL barcode
           const first = barcodes[0];
           return { type: "text", value: first.rawValue || "", format: first.format, confidence: 90 };
         }
@@ -48,69 +42,6 @@
         console.warn("[OCR] BarcodeDetector failed:", e.message);
       }
       return null;
-    },
-
-    /* ---------- Tesseract.js (CDN fallback) ---------- */
-    async loadTesseract() {
-      if (this._tesseractLoaded) return;
-      if (this._tesseractReady) return this._tesseractReady;
-
-      this._tesseractReady = new Promise((resolve, reject) => {
-        // Load Tesseract.js from CDN
-        const script = document.createElement("script");
-        script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
-        script.onload = () => {
-          this._tesseractLoaded = true;
-          this._tesseractReady = null;
-          resolve();
-        };
-        script.onerror = () => {
-          this._tesseractReady = null;
-          reject(new Error("Failed to load Tesseract.js"));
-        };
-        document.head.appendChild(script);
-      });
-      return this._tesseractReady;
-    },
-
-    async ocrWithTesseract(imageSource, langs) {
-      await this.loadTesseract();
-      const { createWorker } = global.Tesseract;
-      const lang = langs || "eng+chi_sim";
-      const worker = await createWorker(lang);
-      try {
-        let imgData;
-        if (typeof imageSource === "string") {
-          imgData = imageSource; // dataURL
-        } else if (imageSource instanceof Blob) {
-          imgData = await this._blobToDataURL(imageSource);
-        } else if (imageSource instanceof HTMLImageElement) {
-          imgData = imageSource.src;
-        } else {
-          imgData = imageSource;
-        }
-        const result = await worker.recognize(imgData);
-        return {
-          text: result.data.text || "",
-          confidence: result.data.confidence || 0,
-          lines: (result.data.lines || []).map(l => ({
-            text: l.text,
-            confidence: l.confidence,
-            bbox: l.bbox,
-          })),
-        };
-      } finally {
-        await worker.terminate();
-      }
-    },
-
-    _blobToDataURL(blob) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
     },
 
     /* ---------- Docker OCR ---------- */
@@ -132,7 +63,6 @@
     extractUrls(text) {
       const urlRegex = /https?:\/\/[^\s<>"')\]]+/g;
       const matches = text.match(urlRegex) || [];
-      // Clean trailing punctuation
       return matches.map(u => u.replace(/[.,;:!?]+$/, ""));
     },
 
@@ -176,18 +106,8 @@
         }
       }
 
-      // Step 3: Tesseract.js fallback
-      try {
-        const tessResult = await this.ocrWithTesseract(imageSource, options.langs);
-        result.text = tessResult.text || "";
-        result.urls = this.extractUrls(result.text);
-        result.confidence = tessResult.confidence || 0;
-        result.source = "tesseract";
-        result.raw = tessResult;
-      } catch (e) {
-        console.warn("[OCR] Tesseract failed:", e.message);
-      }
-
+      // No available strategy
+      result.error = "未检测到二维码/条形码。请配置 Docker OCR 服务以支持普通文字识别。";
       return result;
     },
 

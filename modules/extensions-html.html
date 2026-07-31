@@ -1,102 +1,221 @@
-﻿<!-- ================= Reader View ================= -->
-<div id="readerView" class="reader-view hidden">
-  <div class="reader-header">
-    <button class="btn ghost" onclick="closeReaderView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
-    <div style="flex:1;overflow:hidden;">
-      <div id="readerTitle" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
-      <div id="readerMeta" style="font-size:11px;color:var(--ink4);"></div>
-    </div>
-    <button class="btn sm" id="readerToggleFetch" onclick="readerFetchContent()">抓取正文</button>
-    <button class="btn sm" onclick="readerToggleRead()">标记已读</button>
-    <button class="btn sm" id="readerSummarize" onclick="readerSummarize()">AI 摘要</button>
-  </div>
-  <div class="reader-progress" id="readerProgressBar" style="width:0;"></div>
-  <div class="reader-body">
-    <div class="reader-content" id="readerContent"></div>
-  </div>
-</div>
+<!-- ============================
+   extensions-html.html — All Feature Views
+   Layout: full-screen overlay, return to main on close
+   ============================ -->
 
-<!-- ================= Graph View ================= -->
-<div id="graphView" class="graph-view hidden">
-  <div class="graph-header">
-    <button class="btn ghost" onclick="closeGraphView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
-    <div style="font-weight:600;">知识图谱</div>
+<!-- 1. Knowledge Graph View -->
+<div id="graphView" class="view-panel hidden">
+  <div class="view-header">
+    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>知识图谱</div>
     <div style="flex:1;"></div>
-    <button class="btn sm" onclick="refreshGraph()">刷新</button>
+    <button class="btn sm" onclick="refreshGraph()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> 刷新</button>
+    <button class="btn sm" onclick="toggleGraphLegend()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> 图例</button>
   </div>
-  <div class="graph-container" id="graphContainer"><div class="view-empty"><div class="view-empty-icon">🕸️</div><div class="view-empty-title">知识图谱</div><div class="view-empty-desc">添加带标签和文件夹的书签后，可查看书签之间的关系图谱</div><button class="btn primary" onclick="closeAllViews()">返回主页</button></div></div>
-</div>
-
-<!-- ================= RSS View ================= -->
-<div id="rssView" class="rss-view hidden">
-  <div class="rss-sidebar">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <div style="font-weight:600;font-size:13px;">订阅源</div>
-      <button class="btn sm primary" onclick="openRssAdd()">+ 添加</button>
+  <div class="view-body graph-body">
+    <div id="graphContainer" class="graph-container"></div>
+    <div id="graphLegend" class="graph-legend hidden">
+      <div class="gl-item"><span class="gl-dot" style="background:#7ea8ff"></span>书签</div>
+      <div class="gl-item"><span class="gl-dot" style="background:#f2c14e"></span>标签</div>
+      <div class="gl-item"><span class="gl-dot" style="background:#63cfd8"></span>域名</div>
+      <div class="gl-item"><span class="gl-dot" style="background:#b9a4f5"></span>文件夹</div>
     </div>
-    <div id="rssFeedList"></div>
-  </div>
-  <div class="rss-main">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-      <div id="rssViewTitle" style="font-family:var(--disp);font-size:18px;font-weight:600;">RSS 订阅</div>
-      <div id="rssViewActions"></div>
-    </div>
-    <div id="rssItemList"><div class="view-empty"><div class="view-empty-icon">📡</div><div class="view-empty-title">RSS 订阅</div><div class="view-empty-desc">点击「+ 添加」订阅源，或输入网页 URL 自动发现 Feed</div><button class="btn primary" onclick="openRssAdd()">添加订阅</button><button class="btn ghost" onclick="closeAllViews()">返回主页</button></div></div>
   </div>
 </div>
 
-<!-- ================= Dashboard View ================= -->
-<div id="dashboardView" class="dashboard-view hidden">
-  <div class="dashboard-header">
-    <button class="btn ghost" onclick="closeDashboard()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
-    <div style="font-family:var(--disp);font-size:18px;font-weight:600;">仪表盘</div>
+<!-- 2. RSS Subscription View -->
+<div id="rssView" class="view-panel hidden">
+  <div class="view-header">
+    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>RSS 订阅</div>
     <div style="flex:1;"></div>
+    <button class="btn sm" onclick="refreshAllRssFeeds()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> 刷新</button>
+    <button class="btn sm primary" onclick="openRssAddDialog()">+ 添加订阅</button>
   </div>
-  <div id="dashboardGrid"><div class="view-empty"><div class="view-empty-icon">📊</div><div class="view-empty-title">仪表盘</div><div class="view-empty-desc">添加书签后，可查看阅读统计、热门域名、标签云等数据可视化</div><button class="btn primary" onclick="closeAllViews()">返回主页</button></div></div>
+  <div class="view-body">
+    <div class="rss-layout">
+      <div class="rss-sidebar">
+        <div class="rss-sidebar-header">
+          <span class="rss-sidebar-title">订阅源</span>
+          <span id="rssTotalBadge" class="rss-badge">0</span>
+        </div>
+        <div id="rssFeedList" class="rss-feed-list"></div>
+      </div>
+      <div class="rss-main">
+        <div id="rssViewTitle" class="rss-main-title">选择订阅源查看文章</div>
+        <div id="rssItemList" class="rss-item-list"></div>
+      </div>
+    </div>
+  </div>
 </div>
 
-<!-- ================= Version History View ================= -->
-<div id="vhView" class="vh-view hidden">
-  <div class="reader-header">
-    <button class="btn ghost" onclick="closeVersionHistory()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
-    <div style="font-weight:600;">版本历史</div>
+<!-- RSS Add Dialog (inline modal) -->
+<div id="rssAddModal" class="ext-modal hidden">
+  <div class="ext-modal-mask" onclick="closeRssAddDialog()"></div>
+  <div class="ext-modal-card" style="width:min(500px,94vw)">
+    <div class="ext-modal-head">
+      <div class="ext-modal-title">添加 RSS 订阅</div>
+      <button class="btn ghost" onclick="closeRssAddDialog()">✖</button>
+    </div>
+    <div class="ext-modal-body">
+      <label class="form-label">Feed URL 网址</label>
+      <input id="rssAddUrl" class="form-input" type="url" placeholder="https://example.com/feed.xml">
+      <label class="form-label">名称（可选）</label>
+      <input id="rssAddName" class="form-input" type="text" placeholder="自动检测">
+      <div id="rssDiscoverResults" class="rss-discover-results"></div>
+    </div>
+    <div class="ext-modal-foot">
+      <button class="btn ghost" onclick="closeRssAddDialog()">取消</button>
+      <button class="btn sm" onclick="discoverRssFeed()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> 自动发现</button>
+      <button class="btn sm primary" onclick="confirmAddRssFeed()">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Dashboard View -->
+<div id="dashboardView" class="view-panel hidden">
+  <div class="view-header">
+    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>仪表盘</div>
+    <div style="flex:1;"></div>
+    <button class="btn sm" onclick="refreshDashboard()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> 刷新</button>
+  </div>
+  <div class="view-body dashboard-body">
+    <div id="dashboardGrid" class="dashboard-grid"></div>
+  </div>
+</div>
+
+<!-- 4. Version History View -->
+<div id="vhView" class="view-panel hidden">
+  <div class="view-header">
+    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>版本历史</div>
     <div style="flex:1;"></div>
     <button class="btn sm primary" onclick="openCommitDialog()">+ 手动提交</button>
   </div>
-  <div class="vh-timeline" id="vhTimeline"><div class="view-empty"><div class="view-empty-icon">📜</div><div class="view-empty-title">版本历史</div><div class="view-empty-desc">每次修改会自动创建版本快照，可随时回滚到任意版本</div><button class="btn primary" onclick="closeAllViews()">返回主页</button></div></div>
-</div>
-<!-- ================= Tag Manager View ================= -->
-<div id="tagManagerView" class="tag-manager-view hidden">
-  <div class="reader-header">
-    <button class="btn ghost" onclick="closeTagManagerView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
-    <div style="font-weight:600;">🏷️ 标签管理</div>
-    <div style="flex:1;"></div>
+  <div class="view-body vh-body">
+    <div id="vhTimeline" class="vh-timeline"></div>
   </div>
-  <div id="tagManagerContent" style="padding:20px;"></div>
 </div>
 
-<!-- ================= Reading List View ================= -->
-<div id="readingListView" class="reading-list-view hidden">
-  <div class="reader-header">
-    <button class="btn ghost" onclick="closeReadingListView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
-    <div style="font-weight:600;">📋 阅读清单</div>
-    <div style="flex:1;"></div>
-    <button class="btn sm" onclick="ReadingList && ReadingList.clearReadingList()">清空</button>
-    <button class="btn sm primary" onclick="if(ReadingList) ReadingList.startReadingSession(DB)">开始阅读</button>
-  </div>
-  <div id="readingListContent" style="padding:20px;"></div>
-</div>
-
-<!-- ================= Timeline View ================= -->
-<div id="timelineView" class="timeline-view hidden">
-  <div class="reader-header">
-    <button class="btn ghost" onclick="closeTimelineView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
-    <div style="font-weight:600;">📅 时间线</div>
-    <div style="flex:1;"></div>
-    <div class="seg" style="display:flex;gap:0;">
-      <button class="active" data-timeline-mode="month" onclick="renderTimelineView('month')">月</button>
-      <button data-timeline-mode="day" onclick="renderTimelineView('day')">日</button>
+<!-- Commit Dialog -->
+<div id="commitModal" class="ext-modal hidden">
+  <div class="ext-modal-mask" onclick="closeCommitDialog()"></div>
+  <div class="ext-modal-card" style="width:min(440px,94vw)">
+    <div class="ext-modal-head">
+      <div class="ext-modal-title">手动提交</div>
+      <button class="btn ghost" onclick="closeCommitDialog()">✖</button>
+    </div>
+    <div class="ext-modal-body">
+      <label class="form-label">提交信息</label>
+      <input id="commitMsg" class="form-input" type="text" placeholder="例如：整理标签、新增书签...">
+    </div>
+    <div class="ext-modal-foot">
+      <button class="btn ghost" onclick="closeCommitDialog()">取消</button>
+      <button class="btn sm primary" onclick="confirmCommit()">提交</button>
     </div>
   </div>
-  <div id="timelineContent" style="padding:20px;"></div>
+</div>
+
+<!-- 5. Tag Manager View -->
+<div id="tagManagerView" class="view-panel hidden">
+  <div class="view-header">
+    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>标签管理</div>
+    <div style="flex:1;"></div>
+    <button class="btn sm" onclick="mergeDuplicateTags()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> 合并</button>
+  </div>
+  <div class="view-body">
+    <div class="tm-layout">
+      <div class="tm-sidebar">
+        <div class="tm-sidebar-header">
+          <span class="tm-sidebar-title">标签列表</span>
+          <span id="tagTotalBadge" class="rss-badge">0</span>
+        </div>
+        <div id="tagManagerList" class="tm-tag-list"></div>
+      </div>
+      <div class="tm-main">
+        <div id="tagManagerDetail" class="tm-detail">
+          <div class="view-empty">
+            <div class="view-empty-icon"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
+            <div class="view-empty-title">选择标签</div>
+            <div class="view-empty-desc">点击左侧标签查看详情</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 6. Reading List View -->
+<div id="readingListView" class="view-panel hidden">
+  <div class="view-header">
+    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>阅读清单</div>
+    <div style="flex:1;"></div>
+    <button class="btn sm" onclick="clearReadingList()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 清空</button>
+    <button class="btn sm primary" onclick="startReadingSession()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg> 开始阅读</button>
+  </div>
+  <div class="view-body rl-body">
+    <div id="readingListContent" class="rl-content"></div>
+  </div>
+</div>
+
+<!-- 7. Timeline View -->
+<div id="timelineView" class="view-panel hidden">
+  <div class="view-header">
+    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>时间线</div>
+    <div style="flex:1;"></div>
+    <div class="seg">
+      <button class="active" data-tl-mode="month" onclick="switchTimelineMode('month')">月</button>
+      <button data-tl-mode="day" onclick="switchTimelineMode('day')">日</button>
+    </div>
+  </div>
+  <div class="view-body tl-body">
+    <div id="timelineContent" class="tl-content"></div>
+  </div>
+</div>
+
+<!-- 8. Reader View (for reading list session) -->
+<div id="readerView" class="view-panel hidden">
+  <div class="view-header">
+    <button class="btn ghost" onclick="closeReaderView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <div class="view-title" id="readerTitle">阅读</div>
+    <div style="flex:1;"></div>
+    <button class="btn sm" onclick="readerFetchContent()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> 抓取</button>
+    <button class="btn sm" onclick="readerToggleRead()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg> 已读</button>
+    <button class="btn sm" onclick="readerSummarize()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> 摘要</button>
+  </div>
+  <div class="view-body reader-body">
+    <div id="readerMeta" class="reader-meta"></div>
+    <div id="readerContent" class="reader-content"></div>
+  </div>
+</div>
+
+<!-- 9. OCR Modal -->
+<div id="ocrModal" class="ext-modal hidden">
+  <div class="ext-modal-mask" onclick="closeOcrModal()"></div>
+  <div class="ext-modal-card" style="width:min(700px,94vw);max-height:82vh">
+    <div class="ext-modal-head">
+      <div class="ext-modal-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>图片 OCR</div>
+      <button class="btn ghost" onclick="closeOcrModal()">✖</button>
+    </div>
+    <div class="ext-modal-body">
+      <div id="ocrDropzone" class="ocr-dropzone" ondragover="this.classList.add('over');event.preventDefault()" ondragleave="this.classList.remove('over')" ondrop="handleOcrDrop(event)">
+        <div class="ocr-drop-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+        <div class="ocr-drop-text">拖放图片到此处</div>
+        <div class="ocr-drop-sub">或点击选择文件</div>
+        <input id="ocrFileInput" type="file" accept="image/*" multiple style="display:none" onchange="handleOcrFiles(this.files)">
+        <button class="btn sm primary" onclick="document.getElementById('ocrFileInput').click()">选择图片</button>
+      </div>
+      <div id="ocrPreviewList" class="ocr-preview-list"></div>
+    </div>
+    <div class="ext-modal-foot">
+      <span id="ocrStatus" class="ocr-status"></span>
+      <div style="flex:1"></div>
+      <button class="btn ghost" onclick="closeOcrModal()">取消</button>
+      <button class="btn sm primary" id="ocrImportBtn" onclick="importOcrResults()" disabled>导入已选 (0)</button>
+    </div>
+  </div>
 </div>
