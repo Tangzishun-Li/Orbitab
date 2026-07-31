@@ -21,6 +21,11 @@ function _parseTags(tags) {
   if (Array.isArray(tags)) return tags.map(function (t) { return String(t).trim(); }).filter(Boolean);
   return String(tags).split(",").map(function (t) { return t.trim(); }).filter(Boolean);
 }
+function _hashColor(str) {
+  var h = 0; str = String(str || "");
+  for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return "hsl(" + (h % 360) + ",60%,64%)";
+}
 function _hostOf(url) { try { return new URL(url).hostname; } catch (e) { return ""; } }
 function _esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function _relTime(ts) {
@@ -425,30 +430,129 @@ function switchTimelineMode(mode) {
 function renderTimelineView(mode) {
   var c = document.getElementById("timelineContent");
   if (!c) return;
-  var bms = Object.values(DB.bookmarks);
+  var all = Object.values(DB.bookmarks || {});
+  var bms = all.filter(function (b) { return (b.createdAt || b.updatedAt) > 0; })
+    .sort(function (a, b) { return (b.createdAt || b.updatedAt) - (a.createdAt || a.updatedAt); });
+
   if (bms.length === 0) {
-    c.innerHTML = "<div class=\"view-empty\"><div class=\"view-empty-icon\">&#x1F4C5;</div><div class=\"view-empty-title\">暂无数据</div></div>";
+    c.innerHTML = "<div class=\"view-empty tl-empty\"><div class=\"tl-empty-orb\">" +
+      "<svg width=\"40\" height=\"40\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\" ry=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg>" +
+      "</div><div class=\"view-empty-title\">时间线还是空的</div>" +
+      "<div class=\"view-empty-desc\">添加或导入书签后，这里会按时间串成一条星河轨迹，记录你收藏的每一步</div></div>";
     return;
   }
+
+  /* ---- 分组 ---- */
   var groups = {};
   bms.forEach(function (b) {
-    if (!b.createdAt) return;
-    var d = new Date(b.createdAt);
+    var d = new Date(b.createdAt || b.updatedAt);
     var key = mode === "day"
       ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")
       : d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
-    if (!groups[key]) groups[key] = [];
-    groups[key].push(b);
+    (groups[key] = groups[key] || []).push(b);
   });
   var keys = Object.keys(groups).sort().reverse();
-  c.innerHTML = keys.map(function (k) {
-    return "<div class=\"tl-month\"><div class=\"tl-month-title\">" + k + " <span class=\"tl-month-count\">(" + groups[k].length + ")</span></div>" +
-      groups[k].sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).map(function (b) {
-        var dt = new Date(b.createdAt);
-        var ds = mode === "day" ? "" : String(dt.getMonth() + 1) + "/" + String(dt.getDate()).padStart(2, "0");
-        return "<div class=\"tl-item\"><span class=\"tl-dot\"></span><span class=\"tl-title\">" + _esc(b.title || b.url) + "</span><span class=\"tl-date\">" + ds + "</span></div>";
-      }).join("") + "</div>";
-  }).join("");
+
+  /* ---- 统计 ---- */
+  var peak = keys.reduce(function (m, k) { return groups[k].length > groups[m].length ? k : m; }, keys[0]);
+  var first = bms[bms.length - 1], last = bms[0];
+  var spanMs = (last.createdAt || last.updatedAt) - (first.createdAt || first.updatedAt);
+  var spanMonths = Math.max(1, Math.round(spanMs / (86400000 * 30.44)));
+  var readN = bms.filter(function (b) { return b.read; }).length;
+  var starN = bms.filter(function (b) { return b.starred; }).length;
+
+  /* 12 期分布（用于迷你柱状图） */
+  var today = new Date();
+  var dist = [];
+  for (var i = 11; i >= 0; i--) {
+    var dt = new Date(today.getFullYear(), today.getMonth() - i, 1);
+    var k2 = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0");
+    dist.push({ label: (dt.getMonth() + 1) + "月", n: (mode === "month" ? (groups[k2] || []).length : 0) });
+  }
+  var distMax = Math.max.apply(null, dist.map(function (d) { return d.n; }).concat([1]));
+  var spark = (mode === "month")
+    ? "<div class=\"tl-spark\" title=\"近 12 个月新增\">" + dist.map(function (d, idx) {
+        var h = Math.max(8, Math.round((d.n / distMax) * 100));
+        return "<i style=\"height:" + h + "%;--i:" + idx + "\"><span>" + (d.n || "") + "</span></i>";
+      }).join("") + "</div><div class=\"tl-spark-axis\"><span>12 个月前</span><span>本月</span></div>"
+    : "<div class=\"tl-spark-note\">按日查看时，分布图按月聚合</div>";
+
+  var peakLabel = mode === "day" ? peak : (function () { var p = peak.split("-"); return p[0] + " 年 " + parseInt(p[1], 10) + " 月"; })();
+
+  var hero = "<div class=\"tl-hero\">" +
+    "<div class=\"tl-stats\">" +
+    "<div class=\"tl-stat\"><b class=\"tl-num\" data-val=\"" + bms.length + "\">0</b><span>收录条目</span></div>" +
+    "<div class=\"tl-stat\"><b class=\"tl-num\" data-val=\"" + keys.length + "\">0</b><span>" + (mode === "day" ? "活跃天数" : "跨越月份") + "</span></div>" +
+    "<div class=\"tl-stat\"><b class=\"tl-num\" data-val=\"" + groups[peak].length + "\">0</b><span>峰值 · " + _esc(peakLabel) + "</span></div>" +
+    "<div class=\"tl-stat\"><b class=\"tl-num\" data-val=\"" + readN + "\">0</b><span>已读</span></div>" +
+    "<div class=\"tl-stat\"><b class=\"tl-num\" data-val=\"" + starN + "\">0</b><span>常用</span></div>" +
+    "</div>" +
+    "<div class=\"tl-spark-wrap\">" + spark + "</div>" +
+    "</div>";
+
+  /* ---- 时间线主体 ---- */
+  var body = "<div class=\"tl-track\">";
+  keys.forEach(function (k, gi) {
+    var list = groups[k];
+    var parts = k.split("-");
+    var label = mode === "day"
+      ? (function () { var wd = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][new Date(k).getDay()]; return parseInt(parts[1], 10) + " 月 " + parseInt(parts[2], 10) + " 日 · " + wd; })()
+      : (parts[0] + " 年 " + parseInt(parts[1], 10) + " 月");
+    body += "<section class=\"tl-group\" style=\"--g:" + gi + "\">" +
+      "<div class=\"tl-group-head\"><span class=\"tl-group-node\"></span>" +
+      "<h3 class=\"tl-group-title\">" + _esc(label) + "</h3>" +
+      "<span class=\"tl-group-count\">" + list.length + " 条</span></div>" +
+      "<div class=\"tl-cards\">";
+    list.forEach(function (b, idx) {
+      var ts = b.createdAt || b.updatedAt;
+      var host = _hostOf(b.url);
+      var dc = _hashColor(host || b.id || "");
+      var tags = _parseTags(b.tags).slice(0, 3);
+      var badges = "";
+      if (b.starred) badges += "<span class=\"tl-badge star\">★</span>";
+      if (b.read) badges += "<span class=\"tl-badge read\">已读</span>";
+      if (b.contentStatus === "fetched") badges += "<span class=\"tl-badge fetched\">正文</span>";
+      var d = new Date(ts);
+      var timeStr = mode === "day"
+        ? String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")
+        : (String(d.getMonth() + 1) + "/" + String(d.getDate()).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"));
+      body += "<article class=\"tl-card\" style=\"--i:" + idx + ";--dc:" + dc + "\" onclick=\"openBookmark('" + b.id + "')\">" +
+        "<span class=\"tl-card-node\"></span>" +
+        "<span class=\"tl-card-fav\" style=\"background:" + dc + "\">" + _esc((b.title || host || "?").trim().charAt(0).toUpperCase()) + "</span>" +
+        "<div class=\"tl-card-body\">" +
+        "<div class=\"tl-card-title\">" + _esc(b.title || b.url) + "</div>" +
+        "<div class=\"tl-card-meta\">" +
+        (host ? "<span class=\"tl-card-host\">" + _esc(host) + "</span>" : "") +
+        "<span class=\"tl-card-time\">" + _relTime(ts) + " · " + timeStr + "</span>" +
+        "</div>" +
+        (tags.length ? "<div class=\"tl-card-tags\">" + tags.map(function (t) { return "<span class=\"tl-chip\">" + _esc(t) + "</span>"; }).join("") + "</div>" : "") +
+        "</div>" +
+        (badges ? "<div class=\"tl-card-badges\">" + badges + "</div>" : "") +
+        "</article>";
+    });
+    body += "</div></section>";
+  });
+  body += "</div>";
+
+  c.classList.remove("tl-anim");
+  c.innerHTML = hero + body;
+  void c.offsetWidth;
+  c.classList.add("tl-anim");
+  _tlAnimateNumbers(c);
+}
+function _tlAnimateNumbers(root) {
+  root.querySelectorAll(".tl-num").forEach(function (el) {
+    var target = parseInt(el.getAttribute("data-val"), 10) || 0;
+    if (target <= 0) { el.textContent = "0"; return; }
+    var dur = 800, t0 = null;
+    function step(t) {
+      if (!t0) t0 = t;
+      var p = Math.min(1, (t - t0) / dur);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
 }
 
 /* ---------- ocr ---------- */
