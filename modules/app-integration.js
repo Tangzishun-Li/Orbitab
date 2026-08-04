@@ -93,6 +93,41 @@ function toggleGraphLegend() { var l = document.getElementById("graphLegend"); i
 /* ---------- rss ---------- */
 function openRssView() { closeAllViews(); var el = document.getElementById("rssView"); if (el) { el.classList.remove("hidden"); _enterFeatureMode(el, "rss"); } refreshRssFeedList(); }
 function closeRssView() { var el = document.getElementById("rssView"); if (el) el.classList.add("hidden"); _rssCurrentFeed = null; }
+/* ---------- literary layer: constellation empty states & epigraphs ---------- */
+var RSS_RECS = [
+  { name: "阮一峰的网络日志", url: "https://www.ruanyifeng.com/blog/atom.xml", desc: "科技爱好者的周刊，每周五如约而至" },
+  { name: "少数派", url: "https://sspai.com/feed", desc: "高效工作与品质生活的数字指南" },
+  { name: "Hacker News", url: "https://news.ycombinator.com/rss", desc: "硅谷风向，世界早潮" },
+  { name: "Solidot", url: "https://www.solidot.org/index.rss", desc: "奇闻异事，科技江湖" },
+  { name: "V2EX", url: "https://www.v2ex.com/index.xml", desc: "创意工作者的清晨社区" },
+  { name: "机核 GCORES", url: "https://www.gcores.com/rss", desc: "不止是游戏的声音" }
+];
+function _litConst(v) {
+  var P = (v === "b")
+    ? [[14, 30], [52, 62], [94, 40], [136, 68], [176, 36], [206, 60]]
+    : [[14, 66], [50, 34], [92, 54], [132, 22], [172, 48], [206, 26]];
+  var pts = P.map(function (p) { return p[0] + "," + p[1]; }).join(" ");
+  var stars = P.map(function (p, i) {
+    var r = i % 3 === 0 ? 2.6 : (i % 2 === 0 ? 1.9 : 1.4);
+    return "<circle style=\"animation-delay:" + (i * 0.45).toFixed(2) + "s\" cx=\"" + p[0] + "\" cy=\"" + p[1] + "\" r=\"" + r + "\"/>";
+  }).join("");
+  return "<svg class=\"lit-const\" width=\"220\" height=\"92\" viewBox=\"0 0 220 92\" fill=\"none\" aria-hidden=\"true\">" +
+    "<polyline points=\"" + pts + "\" stroke=\"currentColor\" stroke-opacity=\".28\" stroke-width=\"1\" stroke-dasharray=\"3 5\"/>" + stars + "</svg>";
+}
+function _litEmpty(o) {
+  return "<div class=\"lit-empty" + (o.cls ? " " + o.cls : "") + "\">" + _litConst(o.const || "a") +
+    "<div class=\"lit-title\">" + o.title + "</div>" +
+    (o.quote ? "<div class=\"lit-quote\">" + o.quote + "</div>" : "") +
+    (o.desc ? "<div class=\"lit-desc\">" + o.desc + "</div>" : "") +
+    (o.acts ? "<div class=\"lit-acts\">" + o.acts + "</div>" : "") + "</div>";
+}
+function rssSubscribeRec(url, name) {
+  for (var i = 0; i < _rssFeeds.length; i++) if (_rssFeeds[i].url === url) { toast("已订阅过「" + name + "」", "info"); return; }
+  _rssFeeds.push({ name: name, url: url, unread: 0, items: [], addedAt: Date.now() });
+  try { localStorage.setItem("sr_rss_feeds", JSON.stringify(_rssFeeds)); } catch (e) {}
+  refreshRssFeedList();
+  toast("已订阅「" + name + "」，潮水将按时抵达", "ok");
+}
 function refreshRssFeedList() {
   var list = document.getElementById("rssFeedList");
   if (!list) return;
@@ -101,11 +136,18 @@ function refreshRssFeedList() {
   var badge = document.getElementById("rssTotalBadge");
   if (badge) badge.textContent = _rssFeeds.length;
   if (_rssFeeds.length === 0) {
-    list.innerHTML = "<div class=\"view-empty\" style=\"padding:20px;\"><div class=\"view-empty-icon\">&#x1F4E1;</div><div class=\"view-empty-title\">暂无订阅</div><div class=\"view-empty-desc\">点击右上角 + 添加 RSS 源</div></div>";
+    list.innerHTML = _litEmpty({ const: "a", cls: "lit-empty--side", title: "海平面还很安静", quote: "潮水未至，先备灯塔", desc: "世界的消息，正等在海平线外。" });
     var il = document.getElementById("rssItemList");
-    if (il) il.innerHTML = "";
+    if (il) il.innerHTML = "<div class=\"rss-rec-wrap\">" +
+      _litEmpty({ const: "b", title: "拾几路潮水", quote: "潮信有期，不负等待", desc: "下面几路是不错的起点，一键订阅；也可以在右上角自定义添加。" }) +
+      "<div class=\"rss-rec-list\">" + RSS_RECS.map(function (r) {
+        return "<div class=\"rss-rec\"><div class=\"rss-rec-name\">" + _esc(r.name) + "</div>" +
+          "<div class=\"rss-rec-desc\">" + _esc(r.desc) + "</div>" +
+          "<div class=\"rss-rec-foot\"><span class=\"rss-rec-host\">" + _esc(_hostOf(r.url)) + "</span>" +
+          "<button class=\"rss-rec-btn\" data-url=\"" + _esc(r.url) + "\" data-name=\"" + _esc(r.name) + "\" onclick=\"rssSubscribeRec(this.dataset.url,this.dataset.name)\">订阅</button></div></div>";
+      }).join("") + "</div></div>";
     var t = document.getElementById("rssViewTitle");
-    if (t) t.textContent = "选择订阅源查看文章";
+    if (t) t.textContent = "拾几路潮水";
     return;
   }
   list.innerHTML = _rssFeeds.map(function (f, i) {
@@ -130,7 +172,7 @@ function loadRssItems(feedIdx) {
   if (!il) return;
   var items = feed.items || [];
   if (items.length === 0) {
-    il.innerHTML = "<div class=\"view-empty\"><div class=\"view-empty-icon\">&#x1F4E1;</div><div class=\"view-empty-title\">暂无文章</div></div>";
+    il.innerHTML = _litEmpty({ const: "b", title: "这一源暂时无文", quote: "潮水有信，终会再来", desc: "点右上角「刷新」去取一次潮水，或稍后再来。" });
     return;
   }
   il.innerHTML = items.map(function (item) {
@@ -237,10 +279,10 @@ function refreshVersionTimeline() {
   var commits = [];
   try { var s = localStorage.getItem("sr_version_history"); if (s) commits = JSON.parse(s); } catch (e) {}
   if (!commits || commits.length === 0) {
-    c.innerHTML = "<div class=\"view-empty\"><div class=\"view-empty-icon\">&#x1F4C5;</div><div class=\"view-empty-title\">暂无历史</div><div class=\"view-empty-desc\">书签发生变更后会自动生成快照版本，也可以点右上角手动提交</div></div>";
+    c.innerHTML = _litEmpty({ const: "a", title: "还没有快照", quote: "凡走过，必留痕", desc: "书签发生变更时会自动生成快照；也可以在右上角手动提交，为此刻立碑。", acts: "<button class=\"btn sm primary\" onclick=\"openCommitDialog()\">为此刻立碑</button>" });
     return;
   }
-  var head = "<div class=\"vh-summary\"><b>" + commits.length + "</b> 个版本 · 当前 <b>" + Object.values(DB.bookmarks || {}).length + "</b> 条书签 · 点「回滚」可恢复到任意快照</div>";
+  var head = "<div class=\"vh-epigraph\">每一次提交，都是写给过去自己的一封信</div><div class=\"vh-summary\"><b>" + commits.length + "</b> 个版本 · 当前 <b>" + Object.values(DB.bookmarks || {}).length + "</b> 条书签 · 点「回滚」可恢复到任意快照</div>";
   c.innerHTML = head + commits.slice().reverse().map(function (cm, i) {
     var p = [];
     if (cm.diff) {
@@ -332,8 +374,8 @@ function renderTagManager() {
   var badge = document.getElementById("tagTotalBadge");
   if (badge) badge.textContent = tags.length;
   if (tags.length === 0) {
-    list.innerHTML = "<div class=\"view-empty\" style=\"padding:20px;\"><div class=\"view-empty-icon\">&#x1F3F7;&#xFE0F;</div><div class=\"view-empty-title\">暂无标签</div><div class=\"view-empty-desc\">在书签详情里添加标签</div></div>";
-    var d0 = document.getElementById("tagManagerDetail"); if (d0) d0.innerHTML = "<div class=\"view-empty\"><div class=\"view-empty-desc\">暂无标签</div></div>";
+    list.innerHTML = _litEmpty({ const: "a", cls: "lit-empty--side", title: "还没有标签", quote: "命名即占有", desc: "在书签抽屉里为它起个名字，它会在这里升成一颗星。" });
+    var d0 = document.getElementById("tagManagerDetail"); if (d0) d0.innerHTML = _litEmpty({ const: "b", title: "标签星图", quote: "标签是你给星辰起的名字", desc: "先给一枚书签打上标签，这里便会亮起第一颗星。" });
     return;
   }
   if (_tmActiveTag && !tagMap[_tmActiveTag]) _tmActiveTag = null;
@@ -343,7 +385,7 @@ function renderTagManager() {
     return "<div class=\"tm-tag-item" + active + "\" onclick=\"selectTagManagerTag('" + safe + "')\">" +
       "<span class=\"tm-tag-name\">" + _esc(t[0]) + "</span><span class=\"tm-tag-count\">" + t[1] + "</span></div>";
   }).join("");
-  if (_tmActiveTag) _renderTagDetail(_tmActiveTag);
+  if (_tmActiveTag) _renderTagDetail(_tmActiveTag); else _renderTagOverview();
 }
 function selectTagManagerTag(name) { _tmActiveTag = name; renderTagManager(); }
 function _renderTagDetail(name) {
@@ -358,7 +400,75 @@ function _renderTagDetail(name) {
   }).join("");
   d.innerHTML = html;
 }
-function mergeDuplicateTags() { toast("敬请期待", "ok"); }
+function _renderTagOverview() {
+  var d = document.getElementById("tagManagerDetail");
+  if (!d) return;
+  var tagMap = _tmTagMap();
+  var tags = Object.entries(tagMap).sort(function (a, b) { return b[1] - a[1]; });
+  var all = Object.values(DB.bookmarks || {}).filter(function (b) { return !b.archived; });
+  var untagged = all.filter(function (b) { return _parseTags(b.tags).length === 0; }).length;
+  var named = all.length - untagged;
+  var top = tags.slice(0, 8);
+  d.innerHTML = "<div class=\"tm-ov\">" +
+    "<div class=\"tm-ov-head\">" + _litConst("a") +
+    "<div class=\"tm-ov-quote\">标签是你给星辰起的名字</div>" +
+    "<div class=\"tm-ov-sub\">TAG ATLAS · 标签星图</div></div>" +
+    "<div class=\"tm-ov-stats\">" +
+    "<div class=\"tm-ov-stat\"><b>" + tags.length + "</b><span>枚标签</span></div>" +
+    "<div class=\"tm-ov-stat\"><b>" + named + "</b><span>条已命名</span></div>" +
+    "<div class=\"tm-ov-stat\"><b>" + untagged + "</b><span>条待命名</span></div></div>" +
+    (top.length ? "<div class=\"tm-ov-sec\">最亮的几颗</div><div class=\"tm-ov-chips\">" + top.map(function (t) {
+      var safe = _esc(t[0]).replace(/'/g, "&#39;");
+      return "<button class=\"tm-ov-chip\" onclick=\"selectTagManagerTag('" + safe + "')\">" + _esc(t[0]) + "<i>" + t[1] + "</i></button>";
+    }).join("") + "</div>" : "") +
+    "<div class=\"tm-ov-hint\">点左侧任意标签，看它名下的星辰</div></div>";
+}
+function mergeDuplicateTags() {
+  var norm = function (t) { return t.trim().toLowerCase().replace(/\s+/g, " "); };
+  var groups = {};
+  Object.values(DB.bookmarks || {}).forEach(function (b) {
+    _parseTags(b.tags).forEach(function (t) {
+      var k = norm(t); if (!k) return;
+      (groups[k] = groups[k] || {});
+      groups[k][t] = (groups[k][t] || 0) + 1;
+    });
+  });
+  var canonOf = {}, pairs = 0;
+  Object.keys(groups).forEach(function (k) {
+    var variants = Object.keys(groups[k]);
+    if (variants.length < 2) return;
+    pairs++;
+    variants.sort(function (x, y) { return groups[k][y] - groups[k][x] || x.length - y.length; });
+    canonOf[k] = variants[0];
+  });
+  /* 大小写/空白变体归一；同 norm 的精确重复也一并去重 */
+  var touched = 0;
+  Object.values(DB.bookmarks || {}).forEach(function (b) {
+    var tags = _parseTags(b.tags);
+    if (!tags.length) return;
+    var out = [], seenNorm = {}, changed = false;
+    tags.forEach(function (t) {
+      var k = norm(t);
+      var rep = canonOf[k] || t.trim();
+      if (seenNorm[k]) { changed = true; return; }
+      seenNorm[k] = true;
+      if (rep !== t) changed = true;
+      out.push(rep);
+    });
+    if (changed) {
+      b.tags = Array.isArray(b.tags) ? out : out.join(",");
+      touched++;
+    }
+  });
+  if (touched) {
+    if (typeof touch === "function") touch();
+    renderTagManager();
+    if (typeof renderAll === "function") renderAll();
+    toast("已合并 " + pairs + " 组重复标签，涉及 " + touched + " 条书签", "ok");
+  } else {
+    toast("没有发现重复标签，星图依旧", "info");
+  }
+}
 
 /* ---------- reading list & reader ---------- */
 function openReadingListView(navKey) { closeAllViews(); var el = document.getElementById("readingListView"); if (el) { el.classList.remove("hidden"); _enterFeatureMode(el, navKey || "reading-list"); } renderReadList(); }
@@ -368,10 +478,13 @@ function renderReadList() {
   if (!c) return;
   var items = Object.values(DB.bookmarks).filter(function (b) { return b.contentStatus === "fetched" || b.content; });
   if (items.length === 0) {
-    c.innerHTML = "<div class=\"view-empty\"><div class=\"view-empty-icon\">&#x1F4CB;</div><div class=\"view-empty-title\">稍后读清单</div><div class=\"view-empty-desc\">抓取书签正文后，文章会出现在这里</div></div>";
+    c.innerHTML = _litEmpty({ const: "a", title: "今夜无未读", quote: "书架空着，是在等一篇好文章", desc: "在书签抽屉里点「抓取正文」，文章便会进入这片夜空。", acts: "<button class=\"btn sm\" onclick=\"closeAllViews()\">回到书签</button>" });
     return;
   }
-  c.innerHTML = "<div class=\"rl-summary\">" + items.length + " 篇文章</div>" + items.map(function (b) {
+  var mins = items.reduce(function (s2, b) { return s2 + (parseInt(b.readingTime, 10) || 5); }, 0);
+  c.innerHTML = "<div class=\"rl-band\">" + _litConst("b") +
+    "<div><div class=\"rl-band-quote\">未读如星，攒了 " + items.length + " 颗</div>" +
+    "<div class=\"rl-band-sub\">预计 " + mins + " 分钟读完 · 今夜挑一颗摘下吧</div></div></div>" + items.map(function (b) {
     return "<div class=\"rl-item\"><span class=\"rl-title\" onclick=\"openReaderSession('" + b.id + "')\">" + _esc(b.title || b.url) + "</span><span class=\"rl-meta\">" + (b.readingTime || "?") + " min</span></div>";
   }).join("");
 }
@@ -401,7 +514,7 @@ function readerRender(bm) {
   if (c) {
     if (bm.content) c.innerHTML = bm.content;
     else if (bm.excerpt) c.innerHTML = "<p>" + _esc(bm.excerpt) + "</p>";
-    else c.innerHTML = "<div class=\"view-empty\"><div class=\"view-empty-icon\">&#x1F4D6;</div><div class=\"view-empty-title\">暂无正文</div><div class=\"view-empty-desc\">点击「抓取正文」获取内容</div></div>";
+    else c.innerHTML = _litEmpty({ const: "a", title: "正文还未到来", quote: "灯已点亮，只欠一卷", desc: "点右上角「抓取」，把文章请到灯下。", acts: "<button class=\"btn sm primary\" onclick=\"readerFetchContent()\">抓取正文</button>" });
   }
   bm.read = true;
   if (typeof touch === "function") touch();
@@ -501,11 +614,7 @@ function renderTimelineView(mode) {
     .sort(function (a, b) { return (b.createdAt || b.updatedAt) - (a.createdAt || a.updatedAt); });
 
   if (bms.length === 0) {
-    c.innerHTML = "<div class=\"view-empty tl-empty\"><div class=\"tl-empty-orb\">" +
-      "<svg width=\"40\" height=\"40\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\" ry=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg>" +
-      "</div><div class=\"view-empty-title\">时间线还是空的</div>" +
-      "<div class=\"view-empty-desc\">添加或导入书签后，这里会按时间串成一条星河轨迹，记录你收藏的每一步</div>" +
-      "<div class=\"ve-acts\"><button class=\"btn sm primary\" onclick=\"seedExampleData()\">载入示例数据</button></div>";
+    c.innerHTML = _litEmpty({ const: "a", title: "时间线还是空的", quote: "星河在等第一枚足迹", desc: "添加或导入书签后，这里会按时间串成一条星河轨迹，记录你收藏的每一步。", acts: "<button class=\"btn sm primary\" onclick=\"seedExampleData()\">载入示例数据</button>" });
     return;
   }
 
@@ -843,7 +952,8 @@ window.closeAllViews = closeAllViews;
 window.openGraphView = openGraphView; window.closeGraphView = closeGraphView; window.refreshGraph = refreshGraph; window.toggleGraphLegend = toggleGraphLegend;
 window.openRssView = openRssView; window.closeRssView = closeRssView; window.refreshRssFeedList = refreshRssFeedList; window.loadRssItems = loadRssItems;
 window.openRssAddDialog = openRssAddDialog; window.closeRssAddDialog = closeRssAddDialog; window.discoverRssFeed = discoverRssFeed; window.confirmAddRssFeed = confirmAddRssFeed;
-window.refreshAllRssFeeds = refreshAllRssFeeds; window.rssSaveAsBookmark = rssSaveAsBookmark;
+window.refreshAllRssFeeds = refreshAllRssFeeds; window.rssSaveAsBookmark = rssSaveAsBookmark; window.rssSubscribeRec = rssSubscribeRec;
+window._litEmpty = _litEmpty; window._litConst = _litConst;
 window.openDashboard = openDashboard; window.closeDashboard = closeDashboard; window.refreshDashboard = refreshDashboard;
 window.openVersionHistory = openVersionHistory; window.closeVersionHistory = closeVersionHistory; window.refreshVersionTimeline = refreshVersionTimeline;
 window.openCommitDialog = openCommitDialog; window.closeCommitDialog = closeCommitDialog; window.confirmCommit = confirmCommit; window.vhRollback = vhRollback;

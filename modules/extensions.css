@@ -1893,3 +1893,142 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
 /* topbar 滚动抬升 */
 #topbar{transition:box-shadow .3s var(--ease),border-color .3s var(--ease)}
 #topbar.sr-lift{box-shadow:var(--shadow-1);border-bottom-color:var(--line2)}
+
+
+/* ================================================================
+   LITERARY LAYER · 文学层
+   ----------------------------------------------------------------
+   为功能视图注入文学质感：
+   - .vh-sub        视图标题旁的一行题铭（epigraph）
+   - .lit-empty     文学空态：星座图 + 题名 + 引语 + 小注
+   - .rss-rec-*     RSS 空态的推荐订阅卡片
+   - .tm-ov-*       标签管理右侧默认的「标签星图」总览
+   - .rl-band       阅读清单的文学头幅
+   - .vh-epigraph   版本历史的引语
+   ================================================================ */
+
+/* ─── 题铭 ─── */
+.vh-sub{
+  font-family:var(--disp);font-size:11.5px;color:var(--ink3);
+  letter-spacing:.18em;position:relative;padding-left:13px;white-space:nowrap;
+}
+.vh-sub::before{
+  content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:7px;height:1px;background:linear-gradient(90deg,var(--gold),transparent);
+}
+
+/* ─── 文学空态 ─── */
+.lit-empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:44px 24px;min-height:300px;height:100%;box-sizing:border-box;
+  background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--gold) 5%,transparent),transparent 62%);
+}
+.lit-empty--side{min-height:230px;padding:30px 12px}
+.lit-const{color:var(--gold);margin-bottom:14px;overflow:visible}
+.lit-const circle{
+  fill:currentColor;
+  filter:drop-shadow(0 0 6px color-mix(in srgb,currentColor 55%,transparent));
+  animation:lit-tw 2.8s ease-in-out infinite;
+}
+@keyframes lit-tw{0%,100%{opacity:.32}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.lit-const circle{animation:none}}
+.lit-title{font-family:var(--disp);font-size:21px;font-weight:600;letter-spacing:.08em;color:var(--ink)}
+.lit-quote{font-family:var(--disp);font-size:12px;color:var(--gold2);letter-spacing:.14em;margin-top:9px;opacity:.92}
+.lit-quote::before{content:"「 "}
+.lit-quote::after{content:" 」"}
+.lit-desc{font-size:12px;color:var(--ink3);max-width:380px;line-height:1.9;margin-top:10px}
+.lit-acts{display:flex;gap:10px;margin-top:22px}
+
+/* ─── RSS 推荐订阅 ─── */
+.rss-rec-wrap{max-width:660px;margin:0 auto;padding:4px 6px 28px}
+.rss-rec-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+@media (max-width:900px){.rss-rec-list{grid-template-columns:1fr}}
+.rss-rec{
+  display:flex;flex-direction:column;gap:4px;text-align:left;
+  padding:13px 15px;border:1px solid var(--line);border-radius:var(--r-md);
+  background:var(--card-bg);
+  transition:border-color .2s var(--ease),transform .2s var(--ease),box-shadow .2s var(--ease);
+}
+.rss-rec:hover{
+  border-color:color-mix(in srgb,var(--gold) 35%,var(--line));
+  transform:translateY(-1px);box-shadow:var(--shadow-1);
+}
+.rss-rec-name{font-size:13px;font-weight:600;color:var(--ink)}
+.rss-rec-desc{font-family:var(--disp);font-size:11.5px;color:var(--ink3);letter-spacing:.05em;line-height:1.7}
+.rss-rec-foot{display:flex;align-items:center;justify-content:space-between;margin-top:7px}
+.rss-rec-host{font-family:var(--mono);font-size:10px;color:var(--ink4)}
+.rss-rec-btn{
+  padding:4px 13px;border-radius:99px;font-size:11px;letter-spacing:.1em;cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);
+  background:var(--gold-dim);color:var(--gold2);transition:all .18s var(--ease);
+}
+.rss-rec-btn:hover{background:var(--gold);color:var(--btn-primary-ink);box-shadow:var(--btn-primary-shadow)}
+
+/* ─── 标签星图总览 ─── */
+.tm-ov{display:flex;flex-direction:column;gap:16px;padding:10px 8px 22px;box-sizing:border-box}
+.tm-ov-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding-top:6px}
+.tm-ov-head .lit-const{margin-bottom:2px}
+.tm-ov-quote{font-family:var(--disp);font-size:17px;font-weight:600;letter-spacing:.1em;color:var(--ink)}
+.tm-ov-sub{font-family:var(--mono);font-size:10px;color:var(--ink4);letter-spacing:.22em}
+.tm-ov-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tm-ov-stat{
+  padding:14px 8px;text-align:center;border:1px solid var(--line);
+  border-radius:var(--r-md);background:var(--card-bg);
+}
+.tm-ov-stat b{display:block;font-family:var(--disp);font-size:24px;font-weight:600;color:var(--gold2)}
+.tm-ov-stat span{font-size:10.5px;color:var(--ink3);letter-spacing:.12em}
+.tm-ov-sec{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--ink3);letter-spacing:.16em}
+.tm-ov-sec::after{content:"";flex:1;height:1px;background:var(--line)}
+.tm-ov-chips{display:flex;flex-wrap:wrap;gap:8px}
+.tm-ov-chip{
+  display:inline-flex;align-items:baseline;gap:6px;padding:6px 12px;cursor:pointer;
+  border-radius:99px;border:1px solid var(--line2);background:var(--raise-bg);
+  color:var(--ink2);font-size:12px;transition:all .18s var(--ease);
+}
+.tm-ov-chip:hover{border-color:var(--gold);color:var(--gold2);transform:translateY(-1px)}
+.tm-ov-chip i{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink4)}
+.tm-ov-hint{
+  font-family:var(--disp);font-size:11.5px;color:var(--ink4);letter-spacing:.08em;
+  text-align:center;margin-top:auto;padding-top:10px;
+}
+
+/* ─── 阅读清单头幅 ─── */
+.rl-band{
+  position:relative;display:flex;align-items:center;gap:16px;overflow:hidden;
+  padding:16px 20px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card-bg);
+}
+.rl-band .lit-const{position:absolute;right:8px;top:50%;transform:translateY(-50%);margin:0;opacity:.55}
+.rl-band-quote{font-family:var(--disp);font-size:15px;font-weight:600;letter-spacing:.08em;color:var(--ink)}
+.rl-band-sub{font-size:11.5px;color:var(--ink3);margin-top:4px;letter-spacing:.05em}
+
+/* ─── 版本历史引语 ─── */
+.vh-epigraph{font-family:var(--disp);font-size:12px;color:var(--ink3);letter-spacing:.14em;margin:0 0 14px;padding-left:2px}
+.vh-epigraph::before{content:"「 ";color:var(--gold)}
+.vh-epigraph::after{content:" 」";color:var(--gold)}
+
+/* ================================================================
+   视图转场 & 右缘返回手势（NavController）
+   ================================================================ */
+@media (prefers-reduced-motion: no-preference) {
+  .view-panel.view-enter { animation: srViewIn .3s var(--ease) both; }
+  .view-panel.view-exit  { animation: srViewOut .24s var(--ease) both; pointer-events: none; }
+  @keyframes srViewIn  { from { opacity: 0; transform: translateX(26px); } }
+  @keyframes srViewOut { to   { opacity: 0; transform: translateX(26px); } }
+}
+
+/* 右缘滑动返回：跟手的返回箭头提示 */
+.sr-edge-hint {
+  position: fixed; right: 14px; top: 50%; z-index: 95;
+  width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center;
+  color: var(--ink); background: var(--panel2);
+  border: 1px solid var(--line2); box-shadow: var(--shadow-2);
+  opacity: 0; pointer-events: none;
+  transform: translateY(-50%);
+}
+.sr-edge-hint svg { width: 20px; height: 20px; }
+
+/* 统一返回按钮的微交互（data-back） */
+@media (prefers-reduced-motion: no-preference) {
+  .vh-back[data-back]:active { transform: translateX(-2px); }
+}

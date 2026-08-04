@@ -8,6 +8,10 @@
 
    新增主题：只需在 THEMES 里加一份完整 token，即可自动获得
    涟漪 / 波浪转场 / 卡片流光 / 天空画布配色等全部动效。
+
+   场景层（--scene-img / --scene-opacity / --scene-blur / --scene-scrim）：
+   水墨主题内置手绘 SVG 山水场景；自定义主题使用用户上传的图片，
+   并按图片平均亮度自动决定「亮图暗字 / 暗图亮字」。
    ================================================================ */
 (function (global) {
   "use strict";
@@ -21,6 +25,149 @@
     try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
   }
   var NEB = function (c) { return "radial-gradient(circle," + c + ",transparent 68%)"; };
+  function svgUri(svg) {
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg.replace(/\s+/g, " ").trim()) + '")';
+  }
+
+  /* ---------- 颜色小工具（自定义主题取色 / 反色用） ---------- */
+  function rgbToHex(r, g, b) {
+    var h = function (x) { var s = Math.max(0, Math.min(255, Math.round(x))).toString(16); return s.length < 2 ? "0" + s : s; };
+    return "#" + h(r) + h(g) + h(b);
+  }
+  function hexToRgb(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+    if (!m) return null;
+    var n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = 0, s = 0, l = (mx + mn) / 2;
+    if (mx !== mn) {
+      var d = mx - mn;
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (mx === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    return [h, s, l];
+  }
+  function hslToRgb(h, s, l) {
+    if (s === 0) { var v = l * 255; return [v, v, v]; }
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    var f = function (t) {
+      if (t < 0) t += 1; if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+  }
+  /** 把图片主色压到可作强调色的区间：浅底要够深、深底要够亮 */
+  function tuneAccent(hex, mode) {
+    var rgb = hexToRgb(hex);
+    if (!rgb) return mode === "light" ? "#44566a" : "#d6c9a6";
+    var hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+    var h = hsl[0], s = Math.min(Math.max(hsl[1], 0.16), 0.62), l = hsl[2];
+    if (mode === "light") l = Math.min(Math.max(l, 0.26), 0.44);
+    else l = Math.min(Math.max(l, 0.62), 0.8);
+    var out = hslToRgb(h, s, l);
+    return rgbToHex(out[0], out[1], out[2]);
+  }
+  function rgba(hex, a) {
+    var rgb = hexToRgb(hex) || [128, 128, 128];
+    return "rgba(" + Math.round(rgb[0]) + "," + Math.round(rgb[1]) + "," + Math.round(rgb[2]) + "," + a + ")";
+  }
+
+  /* ================================================================
+     水墨场景 —— 手绘 SVG（黑白灰为主，水墨云图意境）
+     ================================================================ */
+  var INK_MIST_SCENE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">' +
+    '<defs>' +
+    '<filter id="m18" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>' +
+    '<filter id="m9" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>' +
+    '<filter id="m4" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>' +
+    '<filter id="m1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.2"/></filter>' +
+    '<linearGradient id="mSky" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#8f8b80" stop-opacity=".12"/>' +
+    '<stop offset=".55" stop-color="#8f8b80" stop-opacity="0"/></linearGradient>' +
+    '</defs>' +
+    '<rect width="1600" height="900" fill="url(#mSky)"/>' +
+    '<path filter="url(#m18)" fill="#8f8b80" opacity=".36" d="M0 560 C120 498 250 468 372 504 C494 540 566 468 686 442 C806 416 906 480 1024 500 C1142 520 1262 458 1382 448 C1462 442 1542 470 1600 490 L1600 900 L0 900 Z"/>' +
+    '<ellipse cx="780" cy="568" rx="700" ry="58" fill="#f3f0e9" opacity=".9" filter="url(#m18)"/>' +
+    '<path filter="url(#m9)" fill="#6f6b61" opacity=".48" d="M0 642 C150 560 262 544 382 590 C502 636 622 538 762 518 C902 498 982 590 1122 606 C1262 622 1402 558 1600 600 L1600 900 L0 900 Z"/>' +
+    '<ellipse cx="400" cy="648" rx="430" ry="44" fill="#f3f0e9" opacity=".85" filter="url(#m9)"/>' +
+    '<ellipse cx="1240" cy="620" rx="330" ry="36" fill="#f3f0e9" opacity=".7" filter="url(#m9)"/>' +
+    '<path filter="url(#m4)" fill="#4b4942" opacity=".62" d="M0 732 C180 640 322 660 462 700 C602 740 722 638 882 628 C1042 618 1162 700 1322 712 C1442 720 1522 690 1600 700 L1600 900 L0 900 Z"/>' +
+    '<g filter="url(#m1)">' +
+    '<path fill="#2c2b27" opacity=".88" d="M0 832 C120 780 222 796 322 820 C422 844 522 800 642 810 C762 820 862 850 982 846 C1122 842 1242 802 1382 816 C1482 826 1562 812 1600 820 L1600 900 L0 900 Z"/>' +
+    '<g fill="#262521" opacity=".9">' +
+    '<path d="M236 830 l4 -62 4 62 Z"/>' +
+    '<path d="M240 770 c-27 9 -35 4 -48 17 c19 2 25 6 31 6 c-21 8 -31 9 -42 19 c17 0 27 4 35 2 c-14 10 -23 12 -31 21 c23 -3 31 -2 43 -8 c13 6 21 5 43 8 c-8 -9 -17 -11 -31 -21 c8 2 18 -2 35 -2 c-11 -10 -21 -11 -42 -19 c6 0 12 -4 31 -6 c-13 -13 -21 -8 -48 -17 Z"/>' +
+    '<path d="M1096 768 q34 -26 68 0 l-7 5 q-27 -19 -54 0 Z"/>' +
+    '<path d="M1101 775 h58 v4 h-58 Z"/>' +
+    '<path d="M1108 779 h3 v24 h-3 Z M1149 779 h3 v24 h-3 Z"/>' +
+    '<path d="M1102 803 h56 v3 h-56 Z"/>' +
+    '</g>' +
+    '</g>' +
+    '<g stroke="#3a3833" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".5">' +
+    '<path d="M520 296 q7 -9 14 0 q7 -9 14 0"/>' +
+    '<path d="M566 278 q6 -8 12 0 q6 -8 12 0"/>' +
+    '<path d="M494 264 q5 -7 10 0 q5 -7 10 0"/></g>' +
+    '<g transform="translate(1474,120)" opacity=".72">' +
+    '<rect width="34" height="34" rx="4" fill="#a8574d"/>' +
+    '<path d="M8 9 h18 M8 17 h12 M8 25 h18 M17 9 v16" stroke="#f3f0e9" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>' +
+    '</svg>';
+
+  var INK_NIGHT_SCENE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">' +
+    '<defs>' +
+    '<filter id="n16" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="16"/></filter>' +
+    '<filter id="n8" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="8"/></filter>' +
+    '<filter id="n3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>' +
+    '<filter id="n1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1"/></filter>' +
+    '<radialGradient id="nMoon" cx=".5" cy=".5" r=".5">' +
+    '<stop offset="0" stop-color="#ece8dc" stop-opacity=".34"/>' +
+    '<stop offset=".55" stop-color="#ece8dc" stop-opacity=".1"/>' +
+    '<stop offset="1" stop-color="#ece8dc" stop-opacity="0"/></radialGradient>' +
+    '</defs>' +
+    '<circle cx="1206" cy="186" r="190" fill="url(#nMoon)"/>' +
+    '<circle cx="1206" cy="186" r="44" fill="#e9e5d9" opacity=".95" filter="url(#n1)"/>' +
+    '<ellipse cx="1140" cy="200" rx="200" ry="17" fill="#0b0d10" opacity=".5" filter="url(#n8)"/>' +
+    '<ellipse cx="1300" cy="150" rx="150" ry="12" fill="#0b0d10" opacity=".36" filter="url(#n8)"/>' +
+    '<path filter="url(#n16)" fill="#41464e" opacity=".52" d="M0 560 C140 500 260 470 390 506 C520 542 610 468 730 446 C850 424 950 486 1070 502 C1190 518 1300 460 1420 452 C1500 447 1560 470 1600 484 L1600 900 L0 900 Z"/>' +
+    '<ellipse cx="760" cy="576" rx="660" ry="50" fill="#9aa0aa" opacity=".1" filter="url(#n16)"/>' +
+    '<path filter="url(#n8)" fill="#23262c" opacity=".9" d="M0 646 C150 562 262 546 382 592 C502 638 622 540 762 520 C902 500 982 592 1122 608 C1262 624 1402 560 1600 602 L1600 900 L0 900 Z"/>' +
+    '<ellipse cx="420" cy="652" rx="400" ry="38" fill="#0b0d10" opacity=".8" filter="url(#n8)"/>' +
+    '<path filter="url(#n3)" fill="#12151a" d="M0 736 C180 644 322 664 462 704 C602 744 722 642 882 632 C1042 622 1162 704 1322 716 C1442 724 1522 694 1600 704 L1600 900 L0 900 Z"/>' +
+    '<path fill="#d9d3c2" opacity=".07" filter="url(#n8)" d="M1150 758 C1170 780 1160 812 1186 838 C1200 852 1224 850 1236 834 C1256 808 1246 780 1262 758 Z"/>' +
+    '<g filter="url(#n1)">' +
+    '<path fill="#08090b" d="M0 842 C150 806 260 822 380 838 C520 856 640 820 780 828 C920 836 1040 856 1180 850 C1320 844 1460 820 1600 834 L1600 900 L0 900 Z"/>' +
+    '<g fill="#060708">' +
+    '<path d="M600 826 q40 16 96 4 l-10 10 q-40 10 -76 -4 Z"/>' +
+    '<path d="M642 824 q3 -22 6 -30 l3 30 Z"/>' +
+    '<path d="M676 800 q14 8 12 24 l-8 -2 q2 -12 -8 -18 Z"/></g>' +
+    '<circle cx="649" cy="792" r="3.2" fill="#e6dfca" opacity=".9"/>' +
+    '<circle cx="649" cy="792" r="9" fill="#e6dfca" opacity=".22" filter="url(#n3)"/></g>' +
+    '<g transform="translate(96,96)" opacity=".6">' +
+    '<rect width="34" height="34" rx="4" fill="#8d4a43"/>' +
+    '<path d="M8 9 h18 M8 17 h12 M8 25 h18 M17 9 v16" stroke="#0b0d10" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>' +
+    '</svg>';
+
+  /* ---------- 自定义主题默认值 ---------- */
+  var CUSTOM_DEFAULTS = { img: "", opacity: 100, blur: 0, scheme: "auto", lum: null, accent: "" };
+
+  /** 调整颜色明度（+ 提亮 / - 压暗），用于派生 gold2 */
+  function shade(hex, dl) {
+    var rgb = hexToRgb(hex);
+    if (!rgb) return hex;
+    var hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+    hsl[2] = Math.max(0, Math.min(1, hsl[2] + dl));
+    var out = hslToRgb(hsl[0], hsl[1], hsl[2]);
+    return rgbToHex(out[0], out[1], out[2]);
+  }
+
+
 
   /* ================================================================
      THEMES —— 唯一的主题真源（Single Source of Truth）
@@ -546,15 +693,142 @@
         shoot: ["0,255,204", "255,221,0", "255,255,255"],
         constel: "255,255,255", constDot: "255,255,255"
       }
+    },
+
+    /* ---------- 水墨 · 宣纸云山（亮） ---------- */
+    "ink-mist": {
+      meta: { name: "水墨", sub: "米氏云山 · 宣纸雾白", dark: false },
+      vars: {
+        "--bg0": "#f3f0e9", "--bg1": "#eeeae1", "--bg2": "#e9e4d9", "--panel": "#f6f3ec", "--panel2": "#efece3",
+        "--line": "rgba(35,32,26,.10)", "--line2": "rgba(35,32,26,.22)",
+        "--ink": "#211f1b", "--ink2": "#4a463d", "--ink3": "#7d776b", "--ink4": "#a8a094",
+        "--gold": "#3f5566", "--gold2": "#5a7186", "--gold-dim": "rgba(63,85,102,.11)",
+        "--teal": "#4d7c6f", "--teal-dim": "rgba(77,124,111,.09)",
+        "--rose": "#a8574d", "--rose-dim": "rgba(168,87,77,.08)",
+        "--green": "#567d5e", "--blue": "#4a6a8a", "--violet": "#6d5f7d",
+        "--r-sm": "7px", "--r-md": "10px", "--r-lg": "14px", "--r-xl": "18px",
+        "--r-card": "13px", "--r-btn": "9px", "--r-input": "9px", "--r-chip": "99px",
+        "--shadow-1": "0 2px 8px rgba(52,46,38,.07)", "--shadow-2": "0 8px 28px rgba(52,46,38,.12)",
+        "--shadow-glow": "0 6px 22px rgba(63,85,102,.10)",
+        "--cmd-shadow": "0 24px 80px rgba(52,46,38,.18),0 0 0 1px rgba(35,32,26,.08)",
+        "--topbar-bg": "rgba(243,240,233,.82)", "--search-bg": "rgba(35,32,26,.05)", "--overlay-bg": "rgba(43,40,34,.35)",
+        "--hover-bg": "rgba(35,32,26,.05)", "--sky-end": "#e8e4d9",
+        "--well-bg": "rgba(35,32,26,.045)", "--raise-bg": "rgba(35,32,26,.04)",
+        "--card-bg": "linear-gradient(172deg,rgba(250,248,242,.92),rgba(240,236,227,.94))",
+        "--sidebar-bg": "rgba(238,234,225,.62)", "--mask-bg": "rgba(43,40,34,.35)",
+        "--toast-bg": "linear-gradient(170deg,#f6f3ec,#ebe7dc)", "--toast-ink": "#211f1b",
+        "--float-bg": "linear-gradient(170deg,#f7f4ed,#ece8dd)",
+        "--btn-bg": "rgba(35,32,26,.04)", "--btn-hover": "rgba(35,32,26,.08)",
+        "--btn-primary-bg": "linear-gradient(160deg,#47596b,#2c3a48)",
+        "--btn-primary-ink": "#f4f1e9",
+        "--btn-primary-shadow": "0 2px 10px rgba(44,58,72,.22)",
+        "--btn-primary-shadow-h": "0 4px 18px rgba(44,58,72,.32)",
+        "--inp-bg": "rgba(35,32,26,.05)",
+        "--sel-bg": "rgba(63,85,102,.20)", "--scrollbar": "rgba(35,32,26,.16)", "--scrollbar-hov": "rgba(35,32,26,.3)",
+        "--check-ink": "#f4f1e9", "--scheme": "light", "--glass-blur": "12px",
+        "--rip-c": "rgba(63,85,102,.14)",
+        "--neb1": NEB("rgba(110,106,96,.12)"), "--neb2": NEB("rgba(90,86,78,.10)"),
+        "--neb3": NEB("rgba(63,85,102,.08)"), "--neb4": NEB("rgba(120,116,106,.08)"),
+        "--orb1": "rgba(110,106,96,.12)", "--orb2": "rgba(63,85,102,.10)", "--orb3": "rgba(90,86,78,.10)",
+        "--orb-dot1": "#4d7c6f", "--orb-dot1-glow": "rgba(77,124,111,.4)",
+        "--orb-dot2": "#3f5566", "--orb-dot2-glow": "rgba(63,85,102,.4)",
+        "--orb-dot3": "#6d5f7d", "--orb-dot3-glow": "rgba(109,95,125,.4)",
+        "--pulse-c": "rgba(63,85,102,.4)",
+        "--title-glow": "rgba(63,85,102,.14)",
+        "--land-glow": "radial-gradient(circle,rgba(63,85,102,.07),rgba(110,106,96,.04) 45%,transparent 72%)",
+        "--modal-glow": "rgba(63,85,102,.06)",
+        "--modal-ring": "0 24px 80px rgba(52,46,38,.16),0 0 0 1px rgba(35,32,26,.06),0 0 110px -30px rgba(63,85,102,.16)",
+        "--chip-hot-b": "rgba(168,87,77,.40)", "--chip-hot-bg": "rgba(168,87,77,.09)",
+        "--chip-warm-b": "rgba(86,125,94,.36)", "--chip-warm-bg": "rgba(86,125,94,.08)",
+        "--chip-cool-b": "rgba(74,106,138,.36)", "--chip-cool-bg": "rgba(74,106,138,.08)",
+        "--chip-cold-b": "rgba(35,32,26,.20)", "--chip-cold-bg": "rgba(35,32,26,.03)",
+        "--vfill-hot": "linear-gradient(90deg,#2c3a48,var(--gold))",
+        "--rank2": "#8a8478", "--rank3": "#a8574d", "--tile-l": "34%", "--card-sheen": "rgba(255,255,255,.4)",
+        "--scene-img": svgUri(INK_MIST_SCENE), "--scene-opacity": "1", "--scene-blur": "0px",
+        "--scene-scrim": "linear-gradient(180deg,rgba(243,240,233,.4),rgba(243,240,233,.14) 34%,rgba(243,240,233,.26) 78%,rgba(243,240,233,.46))"
+      },
+      sky: {
+        stars: ["125,120,110", "125,120,110", "125,120,110", "95,105,115", "110,106,96", "130,126,116"],
+        hero: ["63,85,102", "95,105,115"],
+        shoot: ["120,116,106", "63,85,102", "150,146,136"],
+        constel: "100,96,88", constDot: "130,126,116"
+      }
+    },
+
+    /* ---------- 墨夜 · 寒江夜山（暗） ---------- */
+    "ink-night": {
+      meta: { name: "墨夜", sub: "寒江夜山 · 玄墨月色", dark: true },
+      vars: {
+        "--bg0": "#0b0d10", "--bg1": "#0e1115", "--bg2": "#131720", "--panel": "#101318", "--panel2": "#161a21",
+        "--line": "rgba(214,214,206,.10)", "--line2": "rgba(214,214,206,.22)",
+        "--ink": "#e8e6df", "--ink2": "#a9a79e", "--ink3": "#6f6e66", "--ink4": "#464540",
+        "--gold": "#c9c2ae", "--gold2": "#e4ded0", "--gold-dim": "rgba(201,194,174,.12)",
+        "--teal": "#8ba89f", "--teal-dim": "rgba(139,168,159,.10)",
+        "--rose": "#b08078", "--rose-dim": "rgba(176,128,120,.10)",
+        "--green": "#90a890", "--blue": "#8ea0b8", "--violet": "#a09ab0",
+        "--r-sm": "7px", "--r-md": "10px", "--r-lg": "14px", "--r-xl": "18px",
+        "--r-card": "13px", "--r-btn": "9px", "--r-input": "9px", "--r-chip": "99px",
+        "--shadow-1": "0 2px 10px rgba(0,0,0,.5)", "--shadow-2": "0 10px 34px rgba(0,0,0,.62)",
+        "--shadow-glow": "0 0 34px rgba(201,194,174,.08)",
+        "--cmd-shadow": "0 24px 80px rgba(0,0,0,.75),0 0 0 1px rgba(214,214,206,.06)",
+        "--topbar-bg": "rgba(11,13,16,.72)", "--search-bg": "rgba(8,10,12,.65)", "--overlay-bg": "rgba(5,6,8,.62)",
+        "--hover-bg": "rgba(232,230,223,.05)", "--sky-end": "#07080a",
+        "--well-bg": "rgba(8,10,12,.55)", "--raise-bg": "rgba(232,230,223,.05)",
+        "--card-bg": "linear-gradient(170deg,rgba(22,26,32,.78),rgba(14,17,21,.88))",
+        "--sidebar-bg": "rgba(10,12,15,.5)", "--mask-bg": "rgba(5,6,8,.6)",
+        "--toast-bg": "linear-gradient(170deg,#1c2027,#12151a)", "--toast-ink": "#e8e6df",
+        "--float-bg": "linear-gradient(170deg,#1a1e24,#101318)",
+        "--btn-bg": "rgba(232,230,223,.04)", "--btn-hover": "rgba(232,230,223,.08)",
+        "--btn-primary-bg": "linear-gradient(160deg,var(--gold2),var(--gold))",
+        "--btn-primary-ink": "#191c20",
+        "--btn-primary-shadow": "0 2px 14px rgba(201,194,174,.2)",
+        "--btn-primary-shadow-h": "0 4px 22px rgba(201,194,174,.32)",
+        "--inp-bg": "rgba(8,10,12,.6)",
+        "--sel-bg": "rgba(201,194,174,.24)", "--scrollbar": "rgba(214,214,206,.16)", "--scrollbar-hov": "rgba(214,214,206,.32)",
+        "--check-ink": "#191c20", "--scheme": "dark", "--glass-blur": "14px",
+        "--rip-c": "rgba(201,194,174,.16)",
+        "--neb1": NEB("rgba(150,152,158,.10)"), "--neb2": NEB("rgba(120,124,132,.08)"),
+        "--neb3": NEB("rgba(201,194,174,.07)"), "--neb4": NEB("rgba(100,104,112,.08)"),
+        "--orb1": "rgba(150,152,158,.12)", "--orb2": "rgba(201,194,174,.10)", "--orb3": "rgba(120,124,132,.10)",
+        "--orb-dot1": "#c9c2ae", "--orb-dot1-glow": "rgba(201,194,174,.6)",
+        "--orb-dot2": "#8ea0b8", "--orb-dot2-glow": "rgba(142,160,184,.6)",
+        "--orb-dot3": "#a09ab0", "--orb-dot3-glow": "rgba(160,154,176,.6)",
+        "--pulse-c": "rgba(201,194,174,.4)",
+        "--title-glow": "rgba(201,194,174,.2)",
+        "--land-glow": "radial-gradient(circle,rgba(201,194,174,.10),rgba(142,160,184,.05) 45%,transparent 72%)",
+        "--modal-glow": "rgba(201,194,174,.07)",
+        "--modal-ring": "0 24px 80px rgba(0,0,0,.78),0 0 0 1px rgba(214,214,206,.08),0 0 120px -30px rgba(201,194,174,.22)",
+        "--chip-hot-b": "rgba(176,128,120,.42)", "--chip-hot-bg": "rgba(176,128,120,.10)",
+        "--chip-warm-b": "rgba(144,168,144,.36)", "--chip-warm-bg": "rgba(144,168,144,.08)",
+        "--chip-cool-b": "rgba(142,160,184,.38)", "--chip-cool-bg": "rgba(142,160,184,.08)",
+        "--chip-cold-b": "rgba(214,214,206,.22)", "--chip-cold-bg": "rgba(214,214,206,.04)",
+        "--vfill-hot": "linear-gradient(90deg,#8a8474,var(--gold))",
+        "--rank2": "#9aa0aa", "--rank3": "#b08078", "--tile-l": "74%", "--card-sheen": "rgba(255,255,255,.06)",
+        "--scene-img": svgUri(INK_NIGHT_SCENE), "--scene-opacity": "1", "--scene-blur": "0px",
+        "--scene-scrim": "linear-gradient(180deg,rgba(11,13,16,.5),rgba(11,13,16,.22) 34%,rgba(11,13,16,.34) 78%,rgba(11,13,16,.52))"
+      },
+      sky: {
+        stars: ["196,198,204", "196,198,204", "196,198,204", "226,222,208", "168,176,188", "186,182,196"],
+        hero: ["226,222,208", "168,176,188"],
+        shoot: ["196,198,204", "226,222,208", "150,156,166"],
+        constel: "150,152,158", constDot: "200,200,196"
+      }
+    },
+
+    /* ---------- 自定义 · 动态主题（token 表由上传图片实时构建） ---------- */
+    "custom": {
+      meta: { name: "自定义", sub: "上传图片 · 亮度自动反色", dark: false, dynamic: true },
+      vars: null
     }
   };
 
   /* select 下拉箭头随主题 ink3 着色 */
   Object.keys(THEMES).forEach(function (id) {
+    if (!THEMES[id].vars) return;
     THEMES[id].vars["--select-arrow"] = arrowUri(THEMES[id].vars["--ink3"]);
   });
 
-  var ORDER = ["star-orbit", "dusk", "star-paper", "aurora", "jike", "neon", "ocean", "parchment", "hc"];
+  var ORDER = ["star-orbit", "dusk", "star-paper", "aurora", "jike", "neon", "ocean", "parchment", "hc", "ink-mist", "ink-night", "custom"];
   var _rzTimer = 0;
 
   /* ================================================================
@@ -571,11 +845,16 @@
     /** 把一份主题 token 全量写入 <html> 内联变量 */
     static apply(id, opts) {
       opts = opts || {};
-      if (!THEMES[id]) id = ThemeEngine.DEFAULT;
-      var t = THEMES[id];
+      if (id !== "custom" && !THEMES[id]) id = ThemeEngine.DEFAULT;
+      var t = id === "custom" ? ThemeEngine.buildCustomTheme() : THEMES[id];
       var root = document.documentElement;
       var v = t.vars;
       for (var k in v) root.style.setProperty(k, v[k]);
+      /* 场景层重置：切回无场景主题时不残留旧值 */
+      root.style.setProperty("--scene-img", v["--scene-img"] || "none");
+      root.style.setProperty("--scene-opacity", v["--scene-opacity"] != null ? v["--scene-opacity"] : "1");
+      root.style.setProperty("--scene-blur", v["--scene-blur"] || "0px");
+      root.style.setProperty("--scene-scrim", v["--scene-scrim"] || "none");
       root.style.colorScheme = v["--scheme"];
       root.setAttribute("data-skin", id);
       ThemeEngine._cur = id;
@@ -644,8 +923,13 @@
       var skin = ThemeEngine.DEFAULT;
       try {
         var raw = localStorage.getItem(ThemeEngine.LSKEY);
-        if (raw) { var s = JSON.parse(raw); if (s && s.skin && THEMES[s.skin]) skin = s.skin; }
+        if (raw) {
+          var s = JSON.parse(raw);
+          if (s && s.custom) ThemeEngine._custom = Object.assign({}, CUSTOM_DEFAULTS, s.custom);
+          if (s && s.skin && (THEMES[s.skin] || s.skin === "custom")) skin = s.skin;
+        }
       } catch (e) {}
+      if (skin === "custom" && !ThemeEngine.customCfg().img) skin = ThemeEngine.DEFAULT;
       ThemeEngine.apply(skin, { early: true });
     }
 
@@ -747,6 +1031,182 @@
         if (typeof global.applySkySettings === "function") global.applySkySettings();
         if (typeof global.toast === "function") global.toast("已切换到「" + THEMES[id].meta.name + "」主题", "ok");
       });
+    }
+
+    /* ================================================================
+       自定义主题 —— 上传图片 / 透明度 / 模糊 / 亮度自动反色
+       ================================================================ */
+    static customCfg() {
+      if (!ThemeEngine._custom) ThemeEngine._custom = Object.assign({}, CUSTOM_DEFAULTS);
+      return ThemeEngine._custom;
+    }
+
+    /** 更新自定义配置并持久化（随宿主设置一起存储），当前正在用自定义主题时即时刷新 */
+    static setCustom(patch, opts) {
+      var cfg = Object.assign(ThemeEngine.customCfg(), patch || {});
+      var save = !opts || opts.persist !== false;
+      if (save) {
+        try {
+          if (typeof global.settings === "object" && global.settings) {
+            global.settings.custom = cfg;
+            if (typeof global.persistSettings === "function") global.persistSettings();
+          } else if (typeof global.__persistCustom === "function") {
+            global.__persistCustom(cfg);
+          }
+        } catch (e) {}
+      }
+      if (ThemeEngine.current() === "custom") ThemeEngine.apply("custom", { animate: false });
+      try { document.dispatchEvent(new CustomEvent("sr:custom", { detail: { cfg: cfg } })); } catch (e) {}
+      return cfg;
+    }
+
+    /** 反色判定：亮图 → light 底（暗字）；暗图 → dark 底（亮字）。支持手动锁定 */
+    static customMode(cfg) {
+      cfg = cfg || ThemeEngine.customCfg();
+      if (cfg.scheme === "light" || cfg.scheme === "dark") return cfg.scheme;
+      return (cfg.lum == null || cfg.lum >= 135) ? "light" : "dark";
+    }
+
+    /** 以图片亮度选择深/浅基底，动态构建完整 token 表 */
+    static buildCustomTheme(cfg) {
+      cfg = Object.assign({}, CUSTOM_DEFAULTS, cfg || ThemeEngine.customCfg());
+      var mode = ThemeEngine.customMode(cfg);
+      var paper = mode === "light";
+      var base = THEMES[paper ? "star-paper" : "star-orbit"];
+      var v = Object.assign({}, base.vars);
+      var accent = tuneAccent(cfg.accent, mode);
+      if (paper) {
+        v["--bg0"] = "#f2f1ed"; v["--bg1"] = "#ecebe6"; v["--bg2"] = "#e6e4de";
+        v["--panel"] = "#f6f5f2"; v["--panel2"] = "#efeee9";
+        v["--line"] = "rgba(24,26,30,.10)"; v["--line2"] = "rgba(24,26,30,.20)";
+        v["--ink"] = "#1d1f23"; v["--ink2"] = "#474a50"; v["--ink3"] = "#787c84"; v["--ink4"] = "#a4a8b0";
+        v["--card-bg"] = "linear-gradient(172deg,rgba(252,252,250,.88),rgba(243,242,238,.9))";
+        v["--topbar-bg"] = "rgba(244,243,239,.78)"; v["--search-bg"] = "rgba(24,26,30,.05)";
+        v["--overlay-bg"] = "rgba(38,40,45,.38)"; v["--mask-bg"] = "rgba(38,40,45,.38)";
+        v["--sidebar-bg"] = "rgba(240,239,235,.6)";
+        v["--toast-bg"] = "linear-gradient(170deg,rgba(250,249,246,.96),rgba(240,239,234,.96))"; v["--toast-ink"] = "#1d1f23";
+        v["--float-bg"] = "linear-gradient(170deg,rgba(251,250,248,.97),rgba(241,240,236,.97))";
+        v["--well-bg"] = "rgba(24,26,30,.05)"; v["--raise-bg"] = "rgba(24,26,30,.04)";
+        v["--hover-bg"] = "rgba(24,26,30,.05)"; v["--inp-bg"] = "rgba(24,26,30,.05)";
+        v["--btn-bg"] = "rgba(24,26,30,.04)"; v["--btn-hover"] = "rgba(24,26,30,.08)";
+        v["--shadow-1"] = "0 2px 8px rgba(20,22,26,.08)"; v["--shadow-2"] = "0 8px 28px rgba(20,22,26,.14)";
+        v["--cmd-shadow"] = "0 24px 80px rgba(20,22,26,.16),0 0 0 1px rgba(24,26,30,.08)";
+        v["--modal-ring"] = "0 24px 80px rgba(20,22,26,.16),0 0 0 1px rgba(24,26,30,.06),0 0 110px -30px " + rgba(accent, .16);
+        v["--sky-end"] = "#e7e5df"; v["--check-ink"] = "#f6f5f2";
+        v["--tile-l"] = "36%"; v["--card-sheen"] = "rgba(255,255,255,.4)";
+        v["--neb1"] = NEB("rgba(120,124,132,.10)"); v["--neb2"] = NEB("rgba(100,104,112,.08)");
+        v["--neb3"] = NEB(rgba(accent, .08)); v["--neb4"] = NEB("rgba(130,134,142,.07)");
+        v["--orb1"] = "rgba(120,124,132,.12)"; v["--orb2"] = rgba(accent, .1); v["--orb3"] = "rgba(100,104,112,.1)";
+        v["--scene-scrim"] = "linear-gradient(180deg,rgba(242,241,237,.5),rgba(242,241,237,.2) 34%,rgba(242,241,237,.3) 78%,rgba(242,241,237,.48))";
+      } else {
+        v["--bg0"] = "#0a0c10"; v["--bg1"] = "#0d1015"; v["--bg2"] = "#11151c";
+        v["--panel"] = "#0f1218"; v["--panel2"] = "#141924";
+        v["--line"] = "rgba(220,224,232,.10)"; v["--line2"] = "rgba(220,224,232,.20)";
+        v["--ink"] = "#e9ebf0"; v["--ink2"] = "#a8adb8"; v["--ink3"] = "#6d7280"; v["--ink4"] = "#444956";
+        v["--card-bg"] = "linear-gradient(170deg,rgba(20,24,32,.72),rgba(12,15,20,.84))";
+        v["--topbar-bg"] = "rgba(10,12,16,.7)"; v["--search-bg"] = "rgba(8,10,14,.62)";
+        v["--overlay-bg"] = "rgba(5,6,9,.62)"; v["--mask-bg"] = "rgba(5,6,9,.62)";
+        v["--sidebar-bg"] = "rgba(9,11,15,.5)";
+        v["--toast-bg"] = "linear-gradient(170deg,rgba(24,28,38,.96),rgba(15,18,24,.96))"; v["--toast-ink"] = "#e9ebf0";
+        v["--float-bg"] = "linear-gradient(170deg,rgba(22,26,34,.97),rgba(13,16,21,.97))";
+        v["--well-bg"] = "rgba(8,10,14,.55)"; v["--raise-bg"] = "rgba(233,235,240,.05)";
+        v["--hover-bg"] = "rgba(233,235,240,.05)"; v["--inp-bg"] = "rgba(8,10,14,.6)";
+        v["--btn-bg"] = "rgba(233,235,240,.04)"; v["--btn-hover"] = "rgba(233,235,240,.08)";
+        v["--shadow-1"] = "0 2px 10px rgba(0,0,0,.5)"; v["--shadow-2"] = "0 10px 34px rgba(0,0,0,.62)";
+        v["--cmd-shadow"] = "0 24px 80px rgba(0,0,0,.78),0 0 0 1px rgba(220,224,232,.08)";
+        v["--modal-ring"] = "0 24px 80px rgba(0,0,0,.78),0 0 0 1px rgba(220,224,232,.08),0 0 120px -30px " + rgba(accent, .3);
+        v["--sky-end"] = "#06080b"; v["--check-ink"] = "#0a0c10";
+        v["--tile-l"] = "74%"; v["--card-sheen"] = "rgba(255,255,255,.06)";
+        v["--neb1"] = NEB("rgba(150,156,168,.10)"); v["--neb2"] = NEB("rgba(120,126,140,.08)");
+        v["--neb3"] = NEB(rgba(accent, .1)); v["--neb4"] = NEB("rgba(100,106,120,.08)");
+        v["--orb1"] = "rgba(150,156,168,.12)"; v["--orb2"] = rgba(accent, .12); v["--orb3"] = "rgba(120,126,140,.1)";
+        v["--scene-scrim"] = "linear-gradient(180deg,rgba(10,12,16,.52),rgba(10,12,16,.24) 34%,rgba(10,12,16,.34) 78%,rgba(10,12,16,.54))";
+      }
+      /* 强调色跟随图片主色调 */
+      v["--gold"] = accent;
+      v["--gold2"] = shade(accent, paper ? 0.16 : 0.1);
+      v["--gold-dim"] = rgba(accent, .12);
+      v["--rip-c"] = rgba(accent, paper ? .15 : .2);
+      v["--sel-bg"] = rgba(accent, paper ? .2 : .26);
+      v["--pulse-c"] = rgba(accent, .4);
+      v["--title-glow"] = rgba(accent, paper ? .14 : .24);
+      v["--modal-glow"] = rgba(accent, paper ? .06 : .09);
+      v["--shadow-glow"] = "0 6px 24px " + rgba(accent, .12);
+      v["--btn-primary-bg"] = "linear-gradient(160deg," + v["--gold2"] + ",var(--gold))";
+      v["--btn-primary-ink"] = paper ? "#f7f6f3" : "#14161a";
+      v["--btn-primary-shadow"] = "0 2px 12px " + rgba(accent, paper ? .22 : .28);
+      v["--btn-primary-shadow-h"] = "0 4px 20px " + rgba(accent, paper ? .32 : .42);
+      v["--vfill-hot"] = "linear-gradient(90deg," + v["--gold2"] + ",var(--gold))";
+      v["--chip-hot-b"] = rgba(accent, .4); v["--chip-hot-bg"] = rgba(accent, .1);
+      v["--orb-dot2"] = accent; v["--orb-dot2-glow"] = rgba(accent, .5);
+      v["--scheme"] = paper ? "light" : "dark";
+      v["--glass-blur"] = "16px";
+      /* 场景层：上传的图片 + 用户透明度 / 模糊度 */
+      v["--scene-img"] = cfg.img ? 'url("' + cfg.img + '")' : "none";
+      v["--scene-opacity"] = (Math.max(0, Math.min(100, cfg.opacity == null ? 100 : cfg.opacity)) / 100).toFixed(2);
+      v["--scene-blur"] = Math.max(0, Math.min(24, cfg.blur == null ? 0 : cfg.blur)) + "px";
+      v["--select-arrow"] = arrowUri(v["--ink3"]);
+      var sky = paper ? {
+        stars: ["120,124,132", "120,124,132", "120,124,132", "100,104,112", "130,134,142", "110,114,124"],
+        hero: ["110,114,124", "130,134,142"],
+        shoot: ["120,124,132", "100,104,112", "140,144,152"],
+        constel: "104,108,118", constDot: "130,134,142"
+      } : {
+        stars: ["200,204,214", "200,204,214", "200,204,214", "220,216,204", "176,184,198", "190,188,200"],
+        hero: ["220,216,204", "176,184,198"],
+        shoot: ["200,204,214", "220,216,204", "160,166,178"],
+        constel: "150,154,164", constDot: "204,206,214"
+      };
+      return { meta: { name: "自定义", sub: "上传图片 · 亮度自动反色", dark: !paper }, vars: v, sky: sky };
+    }
+
+    /** 分析图片：平均亮度 0~255 + 主色调（饱和度加权均值） */
+    static analyzeImage(src, cb) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = 96, h = Math.max(2, Math.round(96 * img.height / Math.max(1, img.width)));
+          var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+          var cx = cv.getContext("2d");
+          cx.drawImage(img, 0, 0, w, h);
+          var data = cx.getImageData(0, 0, w, h).data;
+          var sum = 0, n = 0, accR = 0, accG = 0, accB = 0, accN = 0;
+          for (var i = 0; i < data.length; i += 4) {
+            var r = data[i], g = data[i + 1], b = data[i + 2];
+            sum += 0.2126 * r + 0.7152 * g + 0.0722 * b; n++;
+            var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            var s = mx === 0 ? 0 : (mx - mn) / mx;
+            if (s > 0.18 && mx > 60) { accR += r; accG += g; accB += b; accN++; }
+          }
+          cb({ lum: Math.round(sum / Math.max(1, n)), accent: accN ? rgbToHex(accR / accN, accG / accN, accB / accN) : "" });
+        } catch (e) { cb({ lum: 120, accent: "" }); }
+      };
+      img.onerror = function () { cb({ lum: 120, accent: "" }); };
+      img.src = src;
+    }
+
+    /** 读取图片文件：等比压缩到 ≤1920px 的 JPEG dataURL，并附带亮度分析 */
+    static processFile(file, cb) {
+      if (!file || !/^image\//.test(file.type || "")) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var max = 1920, scale = Math.min(1, max / Math.max(img.width, img.height));
+          var w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+          var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+          var cx = cv.getContext("2d");
+          cx.fillStyle = "#101216"; cx.fillRect(0, 0, w, h);
+          cx.drawImage(img, 0, 0, w, h);
+          var dataUrl;
+          try { dataUrl = cv.toDataURL("image/jpeg", 0.82); } catch (e) { return; }
+          ThemeEngine.analyzeImage(dataUrl, function (a) {
+            cb({ img: dataUrl, width: w, height: h, lum: a.lum, accent: a.accent });
+          });
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
     }
 
     /** 接管旧版 applySkin()，让所有入口都走 ThemeEngine */

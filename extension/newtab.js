@@ -185,7 +185,7 @@ function openBookmark(id) {
   }
 }
 
-/* ---- render main content ---- */
+/* ---- render main content (New Type Launchpad · 轨道化) ---- */
 async function render() {
   const db = Store.db;
   const allBms = Object.values(db.bookmarks).filter(b=>!b.archived);
@@ -195,19 +195,7 @@ async function render() {
   const tagSet = new Set();
   allBms.forEach(b=>(b.tags||[]).forEach(t=>tagSet.add(t)));
 
-  // vitality-sorted top N
   const scored = allBms.map(b=>({b, v:calcVitality(b, db)})).sort((a,b)=>b.v-a.v);
-  const hotN = Math.min(12, scored.length);
-  const hot = scored.slice(0, hotN);
-
-  // recent (by addDate desc)
-  const recent = allBms.slice().sort((a,b)=>(b.addDate||0)-(a.addDate||0)).slice(0,10);
-
-  // top folders (by bookmark count)
-  const folderStats = Object.values(db.folders).map(f=>{
-    const cnt = (db.bookmarkOrder[f.id]||[]).filter(id=>db.bookmarks[id]&&!db.bookmarks[id].archived).length;
-    return {f, cnt};
-  }).filter(x=>x.cnt>0).sort((a,b)=>b.cnt-a.cnt).slice(0,8);
 
   const $c = document.getElementById('content');
 
@@ -223,68 +211,160 @@ async function render() {
     return;
   }
 
+  /* 轨道热区：活力 Top 12 → 三条轨道（4/4/4） */
+  const orbit = scored.slice(0, Math.min(12, scored.length));
+  const rings = [orbit.slice(0,4), orbit.slice(4,8), orbit.slice(8,12)].filter(r=>r.length);
+
   let html = '';
-
-  // hot zone
-  if (hot.length) {
-    html += '<div class="sec-hdr"><h2>Hot Zone</h2><div class="line"></div><span class="cnt">Top '+hotN+'</span></div>';
-    html += '<div class="hot-grid">';
-    for (const {b, v} of hot) {
-      const t = vTier(v);
-      html += '<div class="hot-tile" data-id="'+esc(b.id)+'" title="'+esc(b.url)+'">'
-        + (b.starred ? '<svg class="star-badge" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>' : '')
-        + '<span class="vchip v-'+t+'"><i></i>'+v+'</span>'
-        + '<div class="fav">'+favHTML(b)+'</div>'
-        + '<div class="title">'+esc(b.title||b.host||'')+'</div>'
-        + '</div>';
-    }
-    html += '</div>';
-  }
-
-  // recent
-  if (recent.length) {
-    html += '<div class="sec-hdr"><h2>Recent</h2><div class="line"></div></div>';
-    html += '<div class="recent-row">';
-    for (const b of recent) {
-      html += '<div class="rec-tile" data-id="'+esc(b.id)+'" title="'+esc(b.url)+'">'
-        + '<div class="fav">'+favHTML(b)+'</div>'
-        + '<div class="title">'+esc(b.title||b.host||'')+'</div>'
-        + '</div>';
-    }
-    html += '</div>';
-  }
-
-  // folders
-  if (folderStats.length) {
-    html += '<div class="sec-hdr"><h2>Folders</h2><div class="line"></div></div>';
-    html += '<div class="folder-row">';
-    for (const {f, cnt} of folderStats) {
-      html += '<div class="f-pill" data-folder="'+esc(f.id)+'">'
-        + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>'
-        + esc(f.name) + '<span class="f-cnt">'+cnt+'</span>'
-        + '</div>';
-    }
-    html += '</div>';
-  }
+  html += orbitStageHTML(rings, total);
+  html += todayRowHTML(scored, allBms);
+  html += recentHTML(allBms);
+  html += foldersHTML(db);
 
   $c.innerHTML = html;
 
-  // stats
+  /* 统计（数字滚动） */
   document.getElementById('stats').innerHTML =
-    '<b>'+total+'</b> 书签<span class="dot"></span>'
-    +'<b>'+starred+'</b> 加星<span class="dot"></span>'
-    +'<b>'+folderCount+'</b> 文件夹<span class="dot"></span>'
-    +'<b>'+tagSet.size+'</b> 标签';
+    '<b data-count="'+total+'">0</b> 书签<span class="dot"></span>'
+    +'<b data-count="'+starred+'">0</b> 加星<span class="dot"></span>'
+    +'<b data-count="'+folderCount+'">0</b> 文件夹<span class="dot"></span>'
+    +'<b data-count="'+tagSet.size+'">0</b> 标签';
+  document.querySelectorAll('#stats b[data-count], .orbit-core b[data-count]').forEach(el => countUp(el, +el.dataset.count));
+}
 
-  // bind tile clicks
-  $c.querySelectorAll('[data-id]').forEach(el => {
-    el.addEventListener('click', () => openBookmark(el.dataset.id));
+/* ---- 轨道舞台 ---- */
+function orbitStageHTML(rings, total) {
+  const ringCls = ['r1','r2','r3'];
+  let h = '<div class="orbit-stage">';
+  h += '<div class="orbit-glow"></div>';
+  h += '<div class="orbit-path p1"></div><div class="orbit-path p2"></div><div class="orbit-path p3"></div>';
+  h += '<div class="orbit-core">'
+    + '<svg class="oc-star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.5 4.2 2.8 6.5 7 7-4.2.5-6.5 2.8-7 7-.5-4.2-2.8-6.5-7-7 4.2-.5 6.5-2.8 7-7z"/></svg>'
+    + '<b data-count="'+total+'">0</b><span>In Orbit</span></div>';
+  rings.forEach((ring, ri) => {
+    h += '<div class="orbit-ring '+ringCls[ri]+'">';
+    ring.forEach((r, i) => {
+      const a = Math.round((360 / ring.length) * i + ri * 17);
+      h += orbitNodeHTML(r.b, r.v, a);
+    });
+    h += '</div>';
   });
+  h += '</div>';
+  return h;
+}
+function orbitNodeHTML(b, v, angle) {
+  const t = vTier(v);
+  return '<div class="orb-node" style="--a:'+angle+'deg">'
+    + '<button class="orb-card" data-id="'+esc(b.id)+'" draggable="true" title="'+esc(b.title||b.url)+'">'
+    + (b.starred ? '<svg class="oc-starbd" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>' : '')
+    + '<span class="oc-fav">'+favHTML(b)+'</span>'
+    + '<span class="oc-name">'+esc(b.title||b.host||'')+'</span>'
+    + '<span class="oc-v vchip v-'+t+'"><i></i>'+v+'</span>'
+    + '</button></div>';
+}
 
-  // bind folder pills -> command palette filtered by folder
-  $c.querySelectorAll('.f-pill').forEach(el => {
-    el.addEventListener('click', () => openCmd(el.dataset.folder));
+/* ---- 今日推荐 × 历史上的今天 ---- */
+function dailyPick(scored) {
+  if (!scored.length) return null;
+  const now = new Date();
+  let h = (now.getFullYear()*10000 + (now.getMonth()+1)*100 + now.getDate()) >>> 0;
+  h = (((h >> 16) ^ h) * 0x45d9f3b) >>> 0;
+  h = (((h >> 16) ^ h) * 0x45d9f3b) >>> 0;
+  h = ((h >> 16) ^ h) >>> 0;
+  const pool = scored.slice(0, Math.min(30, scored.length));
+  return pool[h % pool.length];
+}
+function pickReasons(b) {
+  const r = [], DAY = 86400000, now = Date.now();
+  if (b.starred) r.push('已加星');
+  if (b.lastVisit && now - b.lastVisit < 30*DAY) r.push('近 30 天活跃');
+  if ((b.visits||0) >= 10) r.push('访问 ' + b.visits + ' 次');
+  const age = Math.floor((now - (b.addDate||now)) / DAY);
+  if (age > 365) r.push('相伴 ' + Math.floor(age/365) + ' 年');
+  else if (age >= 0 && age < 14) r.push('新收藏');
+  if ((b.tags||[]).length) r.push(b.tags.length + '个标签');
+  if (!r.length) r.push('静静等待发射');
+  return r.slice(0, 3);
+}
+function onThisDay(allBms) {
+  const now = new Date(), m = now.getMonth(), d = now.getDate(), y = now.getFullYear();
+  return allBms.filter(b => {
+    if (!b.addDate) return false;
+    const t = new Date(b.addDate);
+    return t.getMonth() === m && t.getDate() === d && t.getFullYear() < y;
+  }).map(b => ({b, year: new Date(b.addDate).getFullYear()}))
+    .sort((a,b2) => b2.year - a.year).slice(0, 4);
+}
+function todayRowHTML(scored, allBms) {
+  let h = '<div class="today-row">';
+  const pick = dailyPick(scored);
+  h += '<div class="tcard rise" style="--d:.1s">'
+    + '<div class="tcard-hd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><h3>今日推荐</h3><span class="tk-sub">DAILY PICK</span></div>';
+  if (pick) {
+    h += '<div class="pick-body">'
+      + '<div class="pick-fav">'+favHTML(pick.b)+'</div>'
+      + '<div class="pick-info"><div class="pick-title">'+esc(pick.b.title||pick.b.host||'')+'</div>'
+      + '<div class="pick-host">'+esc(pick.b.host||'')+'</div>'
+      + '<div class="pick-reason">'+pickReasons(pick.b).map(r=>'<span>'+esc(r)+'</span>').join('')+'</div></div>'
+      + '<button class="pick-go" data-id="'+esc(pick.b.id)+'">发射<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>'
+      + '</div>';
+  } else {
+    h += '<div class="otd-empty">暂无书签，导入后每天为你挑一颗星。</div>';
+  }
+  h += '</div>';
+  const otd = onThisDay(allBms);
+  h += '<div class="tcard rise" style="--d:.18s">'
+    + '<div class="tcard-hd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><h3>历史上的今天</h3><span class="tk-sub">ON THIS DAY</span></div>';
+  if (otd.length) {
+    h += otd.map(x => '<div class="otd-item"><span class="otd-year">'+x.year+'</span><span class="otd-title" data-id="'+esc(x.b.id)+'" title="'+esc(x.b.url)+'">'+esc(x.b.title||x.b.host||'')+'</span></div>').join('');
+  } else {
+    h += '<div class="otd-empty">历史上的今天还没有足迹。<br>值得纪念的每一天，都从今天开始。</div>';
+  }
+  h += '</div></div>';
+  return h;
+}
+
+/* ---- 最近添加 ---- */
+function recentHTML(allBms) {
+  const recent = allBms.slice().sort((a,b)=>(b.addDate||0)-(a.addDate||0)).slice(0,10);
+  if (!recent.length) return '';
+  let h = '<div class="sec-hdr rise" style="--d:.26s"><h2>Recent</h2><div class="line"></div></div>'
+    + '<div class="recent-row rise" style="--d:.3s">';
+  recent.forEach(b => {
+    h += '<div class="rec-tile" data-id="'+esc(b.id)+'" draggable="true" title="'+esc(b.url)+'">'
+      + '<div class="fav">'+favHTML(b)+'</div>'
+      + '<div class="title">'+esc(b.title||b.host||'')+'</div></div>';
   });
+  return h + '</div>';
+}
+
+/* ---- 文件夹（拖放目标） ---- */
+function foldersHTML(db) {
+  const folderStats = Object.values(db.folders).map(f=>{
+    const cnt = (db.bookmarkOrder[f.id]||[]).filter(id=>db.bookmarks[id]&&!db.bookmarks[id].archived).length;
+    return {f, cnt};
+  }).filter(x=>x.cnt>0).sort((a,b)=>b.cnt-a.cnt).slice(0,8);
+  if (!folderStats.length) return '';
+  let h = '<div class="sec-hdr rise" style="--d:.38s"><h2>Folders</h2><div class="line"></div><span class="cnt">拖拽书签到文件夹即可归档</span></div>'
+    + '<div class="folder-row rise" style="--d:.42s">';
+  folderStats.forEach(({f, cnt}) => {
+    h += '<div class="f-pill" data-folder="'+esc(f.id)+'" title="拖拽书签到这里移动">'
+      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>'
+      + esc(f.name) + '<span class="f-cnt">'+cnt+'</span></div>';
+  });
+  return h + '</div>';
+}
+
+/* ---- 数字滚动 ---- */
+function countUp(el, target) {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = target; return; }
+  const t0 = performance.now(), dur = 750;
+  function tick(t) {
+    const p = Math.min(1, (t - t0) / dur);
+    el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
 }
 
 /* ============ command palette ============ */
@@ -386,22 +466,30 @@ function highlightCmd() {
   if (active) active.scrollIntoView({ block:'nearest' });
 }
 
-/* ---- keyboard ---- */
+/* ---- keyboard（统一 ESC 优先级：面板 > 右键菜单 > 设置 > 导入 > 应用指引） ---- */
 document.addEventListener('keydown', e => {
   // ⌘K or Ctrl+K
   if ((e.metaKey||e.ctrlKey) && (e.key==='k' || e.key==='K')) { e.preventDefault(); toggleCmd(); return; }
-  if (!cmdOpen) return;
-  if (e.key==='Escape') {
-    if (cmdFolder) {
-      cmdFolder = null;
-      const inp = document.getElementById('cmdInput');
-      inp.placeholder = '搜索书签、标签、文件夹…';
-      cmdIdx = 0;
-      renderCmdResults(inp.value);
-      return;
+  if (e.key === 'Escape') {
+    if (cmdOpen) {
+      if (cmdFolder) {
+        cmdFolder = null;
+        const inp = document.getElementById('cmdInput');
+        inp.placeholder = '搜索书签、标签、文件夹…';
+        cmdIdx = 0;
+        renderCmdResults(inp.value);
+        return;
+      }
+      closeCmd(); return;
     }
-    closeCmd(); return;
+    if (document.getElementById('ctxMenu').classList.contains('open')) { hideCtxMenu(); return; }
+    if (document.getElementById('settingsModal').classList.contains('open')) { hideSettings(); return; }
+    if (document.getElementById('importModal').classList.contains('open')) { hideImport(); return; }
+    if (document.getElementById('appModal').classList.contains('open')) { hideAppModal(); return; }
+    closeSuggest(); toggleEngineMenu(false);
+    return;
   }
+  if (!cmdOpen) return;
   if (e.key==='ArrowDown') { e.preventDefault(); cmdIdx=Math.min(cmdIdx+1, cmdItems.length-1); highlightCmd(); return; }
   if (e.key==='ArrowUp') { e.preventDefault(); cmdIdx=Math.max(cmdIdx-1, 0); highlightCmd(); return; }
   if (e.key==='Enter') { e.preventDefault(); if(cmdItems[cmdIdx]) { openBookmark(cmdItems[cmdIdx].b.id); closeCmd(); } return; }
@@ -682,6 +770,91 @@ document.getElementById('btnFullApp').addEventListener('click', () => {
   }
 });
 
+/* 自定义主题：ThemeEngine 在扩展环境的持久化回调 */
+window.__persistCustom = function (cfg) { Settings.v.custom = cfg; Settings.save(); };
+
+/* ============ custom skin panel ============ */
+const CUSTOM_SKIN_DEFAULTS = { img:'', opacity:100, blur:0, scheme:'auto', lum:null, accent:'' };
+function customSkinCfg(){ return Object.assign({}, CUSTOM_SKIN_DEFAULTS, (Settings.v && Settings.v.custom) || {}); }
+function customSkinModeLabel(c){
+  const mode = window.ThemeEngine ? ThemeEngine.customMode(c) : ((c.lum != null && c.lum < 135) ? 'dark' : 'light');
+  if (c.scheme === 'light') return '浅底暗字';
+  if (c.scheme === 'dark') return '深底亮字';
+  return mode === 'light' ? '自动 · 亮图暗字' : '自动 · 暗图亮字';
+}
+function paintCustomSkinPanel(){
+  const panel = document.getElementById('customSkinPanel');
+  if (!panel || !window.ThemeEngine) return;
+  const c = customSkinCfg();
+  const badge = document.getElementById('cspBadge'), lumEl = document.getElementById('cspLum');
+  const empty = document.getElementById('cspEmpty'), thumb = document.getElementById('cspThumb');
+  const op = document.getElementById('cspOpacity'), opV = document.getElementById('cspOpacityVal');
+  const bl = document.getElementById('cspBlur'), blV = document.getElementById('cspBlurVal');
+  if (c.img) {
+    empty.classList.add('hidden'); thumb.classList.remove('hidden');
+    document.getElementById('cspThumbImg').src = c.img;
+    badge.textContent = customSkinModeLabel(c); badge.classList.add('on');
+    document.getElementById('cspReplace').classList.remove('hidden');
+    document.getElementById('cspRemove').classList.remove('hidden');
+    lumEl.classList.remove('hidden');
+    lumEl.textContent = '亮度 ' + (c.lum != null ? c.lum : '—') + ' / 255' + (c.accent ? ' · 主色 ' + c.accent : '');
+    lumEl.style.setProperty('--lum-accent', c.accent || 'var(--gold)');
+  } else {
+    empty.classList.remove('hidden'); thumb.classList.add('hidden');
+    badge.textContent = '未上传图片'; badge.classList.remove('on');
+    document.getElementById('cspReplace').classList.add('hidden');
+    document.getElementById('cspRemove').classList.add('hidden');
+    lumEl.classList.add('hidden');
+  }
+  op.value = c.opacity != null ? c.opacity : 100; opV.textContent = op.value + '%';
+  bl.value = c.blur != null ? c.blur : 0; blV.textContent = bl.value + 'px';
+  document.querySelectorAll('#cspScheme button').forEach(b => b.classList.toggle('on', b.dataset.cscheme === (c.scheme || 'auto')));
+  const prev = document.querySelector('#skinGrid .prev-custom');
+  if (prev) {
+    prev.classList.toggle('has-img', !!c.img);
+    prev.style.backgroundImage = c.img ? ('url("' + c.img + '")') : '';
+  }
+}
+function bindCustomSkinPanel(){
+  if (!window.ThemeEngine) return;
+  const file = document.getElementById('cspFile'), drop = document.getElementById('cspDrop');
+  if (!file || drop.dataset.cspBound) return;
+  drop.dataset.cspBound = '1';
+  const loadFile = f => {
+    if (!f || !/^image\//.test(f.type || '')) { toast('请选择图片文件（JPG / PNG / WebP）'); return; }
+    ThemeEngine.processFile(f, r => {
+      Settings.v.custom = ThemeEngine.setCustom({ img: r.img, lum: r.lum, accent: r.accent }, { persist: false });
+      Settings.save();
+      paintCustomSkinPanel();
+      toast('已应用 · ' + customSkinModeLabel(customSkinCfg()));
+    });
+  };
+  drop.addEventListener('click', () => file.click());
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('drag'); loadFile(e.dataTransfer && e.dataTransfer.files[0]); });
+  file.addEventListener('change', () => { if (file.files[0]) loadFile(file.files[0]); file.value = ''; });
+  document.getElementById('cspReplace').addEventListener('click', e => { e.stopPropagation(); file.click(); });
+  document.getElementById('cspRemove').addEventListener('click', e => {
+    e.stopPropagation();
+    Settings.v.custom = ThemeEngine.setCustom({ img: '', lum: null, accent: '' }, { persist: false });
+    Settings.save();
+    paintCustomSkinPanel();
+    toast('已移除自定义背景');
+  });
+  const op = document.getElementById('cspOpacity'), opV = document.getElementById('cspOpacityVal');
+  const bl = document.getElementById('cspBlur'), blV = document.getElementById('cspBlurVal');
+  op.addEventListener('input', () => { opV.textContent = op.value + '%'; ThemeEngine.setCustom({ opacity: +op.value }, { persist: false }); });
+  op.addEventListener('change', () => { Settings.v.custom = ThemeEngine.setCustom({ opacity: +op.value }, { persist: false }); Settings.save(); });
+  bl.addEventListener('input', () => { blV.textContent = bl.value + 'px'; ThemeEngine.setCustom({ blur: +bl.value }, { persist: false }); });
+  bl.addEventListener('change', () => { Settings.v.custom = ThemeEngine.setCustom({ blur: +bl.value }, { persist: false }); Settings.save(); });
+  document.querySelectorAll('#cspScheme button').forEach(b => b.addEventListener('click', () => {
+    Settings.v.custom = ThemeEngine.setCustom({ scheme: b.dataset.cscheme }, { persist: false });
+    Settings.save();
+    paintCustomSkinPanel();
+  }));
+}
+
 /* ============ settings modal ============ */
 const SKINS = window.ThemeEngine
   ? window.ThemeEngine.ORDER.map(function (id) {
@@ -701,8 +874,9 @@ function renderSkinGrid() {
         + '<div class="skin-prev prev-empty">?</div>'
         + '<div class="skin-meta"><div class="skin-name">'+esc(sk.name)+'</div><div class="skin-sub">'+esc(sk.sub)+'</div></div></div>';
     }
+    const cimg = sk.id==='custom' && Settings.v.custom && Settings.v.custom.img;
     return '<div class="skin-card'+(cur===sk.id?' on':'')+'" data-skinid="'+sk.id+'">'
-      + '<div class="skin-prev prev-'+sk.id+'"></div>'
+      + '<div class="skin-prev prev-'+sk.id+(cimg?' has-img':'')+'"'+(cimg?' style="background-image:url(\''+Settings.v.custom.img+'\');background-size:cover;background-position:center"':'')+'></div>'
       + '<div class="skin-meta"><div class="skin-name">'+esc(sk.name)+(cur===sk.id?' <span class="skin-tag">使用中</span>':'')+'</div>'
       + '<div class="skin-sub">'+esc(sk.sub)+'</div></div></div>';
   }).join('');
@@ -852,6 +1026,8 @@ function showSettings() {
   const mode = s.historyTrack ? 'full' : 'launcher';
   document.querySelectorAll('input[name="histMode"]').forEach(r => { r.checked = (r.value === mode); });
   renderSkinGrid();
+  bindCustomSkinPanel();
+  paintCustomSkinPanel();
   updatePermRow();
   refreshChromeSyncUI();
   setTab('skin');
@@ -964,10 +1140,185 @@ document.addEventListener('error', e => {
   }
 }, true);
 
+/* ================================================================
+   交互层：右键菜单 / 拖拽归档 / 右缘滑动 / 内容委托
+   ================================================================ */
+
+/* ---- 统一右键菜单 ---- */
+let ctxBmId = null;
+function ctxItem(act, label, d) {
+  return '<button class="ctx-item" data-act="'+act+'" role="menuitem">'
+    + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
+    + esc(label) + '</button>';
+}
+function showCtxMenu(x, y, id) {
+  const b = Store.db.bookmarks[id];
+  if (!b) return;
+  ctxBmId = id;
+  const m = document.getElementById('ctxMenu');
+  m.innerHTML =
+    ctxItem('open', '打开', 'M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3')
+    + ctxItem('bg', '后台打开', 'M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3')
+    + ctxItem('copy', '复制链接', 'M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71')
+    + ctxItem('star', b.starred ? '取消加星' : '加星', 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z')
+    + '<div class="ctx-sep"></div>'
+    + ctxItem('app', '在完整应用中查看', 'M3 3h18v18H3zM9 3v18');
+  m.classList.add('open');
+  m.style.left = Math.min(x, innerWidth - m.offsetWidth - 10) + 'px';
+  m.style.top = Math.min(y, innerHeight - m.offsetHeight - 10) + 'px';
+}
+function hideCtxMenu() { document.getElementById('ctxMenu').classList.remove('open'); ctxBmId = null; }
+document.getElementById('ctxMenu').addEventListener('click', e => {
+  const it = e.target.closest('.ctx-item');
+  if (!it || !ctxBmId) return;
+  const id = ctxBmId, act = it.dataset.act;
+  hideCtxMenu();
+  const b = Store.db.bookmarks[id];
+  if (!b) return;
+  if (act === 'open') openBookmark(id);
+  else if (act === 'bg') openBookmarkBg(id);
+  else if (act === 'copy') { copyText(b.url); toast('链接已复制'); }
+  else if (act === 'star') { b.starred = !b.starred; Store.save(); toast(b.starred ? '已加星' : '已取消加星'); render(); }
+  else if (act === 'app') { if (IS_EXT) showAppModal(); else window.open('../star-reader.html#/reader/' + encodeURIComponent(id), '_blank'); }
+});
+document.addEventListener('click', e => { if (!e.target.closest('#ctxMenu')) hideCtxMenu(); });
+document.addEventListener('scroll', hideCtxMenu, true);
+
+/* ---- 后台打开 / 剪贴板 ---- */
+function openBookmarkBg(id) {
+  const b = Store.db.bookmarks[id];
+  if (!b) return;
+  if (IS_EXT) {
+    chrome.runtime.sendMessage({ type:'OPEN_BOOKMARK', id, active:false }, () => { setTimeout(render, 300); });
+  } else {
+    b.visits = (b.visits||0) + 1; b.lastVisit = Date.now(); Store.save();
+    window.open(b.url, '_blank');
+  }
+}
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).catch(() => fallbackCopy(t));
+  } else fallbackCopy(t);
+}
+function fallbackCopy(t) {
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  ta.remove();
+}
+
+/* ---- 拖拽归档：书签 → 文件夹胶囊 ---- */
+function moveBookmarkToFolder(id, fid) {
+  const db = Store.db, b = db.bookmarks[id];
+  if (!b) return;
+  const from = bkey(b.folderId);
+  db.bookmarkOrder[from] = (db.bookmarkOrder[from]||[]).filter(x => x !== id);
+  b.folderId = fid || null;
+  (db.bookmarkOrder[bkey(fid)] = db.bookmarkOrder[bkey(fid)]||[]).push(id);
+  db.meta.updatedAt = Date.now();
+  Store.save();
+}
+const $content = document.getElementById('content');
+$content.addEventListener('dragstart', e => {
+  const el = e.target.closest('[data-id][draggable="true"]');
+  if (!el) return;
+  el.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', el.dataset.id);
+});
+$content.addEventListener('dragend', e => {
+  const el = e.target.closest('[data-id]');
+  if (el) el.classList.remove('dragging');
+  document.querySelectorAll('.f-pill.drop-hot').forEach(p => p.classList.remove('drop-hot'));
+});
+$content.addEventListener('dragover', e => {
+  const pill = e.target.closest('.f-pill');
+  if (!pill) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.f-pill').forEach(p => p.classList.toggle('drop-hot', p === pill));
+});
+$content.addEventListener('dragleave', e => {
+  const pill = e.target.closest('.f-pill');
+  if (pill && !pill.contains(e.relatedTarget)) pill.classList.remove('drop-hot');
+});
+$content.addEventListener('drop', e => {
+  const pill = e.target.closest('.f-pill');
+  if (!pill) return;
+  e.preventDefault();
+  const id = e.dataTransfer.getData('text/plain');
+  const db = Store.db;
+  const b = db.bookmarks[id], f = db.folders[pill.dataset.folder];
+  if (b && f) {
+    moveBookmarkToFolder(id, f.id);
+    toast('已移入「' + f.name + '」');
+    render();
+  }
+  document.querySelectorAll('.f-pill.drop-hot').forEach(p => p.classList.remove('drop-hot'));
+});
+
+/* ---- 内容区点击 / 右键委托 ---- */
+$content.addEventListener('click', e => {
+  const pill = e.target.closest('.f-pill');
+  if (pill) { openCmd(pill.dataset.folder); return; }
+  const el = e.target.closest('[data-id]');
+  if (el) openBookmark(el.dataset.id);
+});
+$content.addEventListener('contextmenu', e => {
+  const el = e.target.closest('[data-id]');
+  if (el) { e.preventDefault(); showCtxMenu(e.clientX, e.clientY, el.dataset.id); }
+});
+
+/* ---- 右缘滑动：关闭最顶层覆盖层 ---- */
+(function installEdgeSwipe() {
+  const hint = document.getElementById('edgeHint');
+  let track = null;
+  const topOverlay = () => {
+    if (document.getElementById('cmdOverlay').classList.contains('open')) return 'cmd';
+    if (document.getElementById('settingsModal').classList.contains('open')) return 'settings';
+    if (document.getElementById('importModal').classList.contains('open')) return 'import';
+    if (document.getElementById('appModal').classList.contains('open')) return 'app';
+    return null;
+  };
+  document.addEventListener('pointerdown', e => {
+    if (!topOverlay()) return;
+    if (e.clientX > innerWidth - 26) track = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (!track || e.pointerId !== track.id) return;
+    const dx = track.x - e.clientX;
+    if (dx > 6) {
+      hint.style.opacity = String(Math.min(1, .25 + dx / 120));
+      hint.style.transform = 'translateY(-50%) translateX(' + (-Math.min(dx, 80) * .35).toFixed(1) + 'px)';
+    }
+  }, true);
+  document.addEventListener('pointerup', e => {
+    if (!track || e.pointerId !== track.id) return;
+    const dx = track.x - e.clientX, dy = Math.abs(e.clientY - track.y);
+    track = null;
+    hint.style.opacity = '0';
+    hint.style.transform = 'translateY(-50%)';
+    if (dx > 72 && dy < 90) {
+      const t = topOverlay();
+      if (t === 'cmd') closeCmd();
+      else if (t === 'settings') hideSettings();
+      else if (t === 'import') hideImport();
+      else if (t === 'app') hideAppModal();
+    }
+  }, true);
+  document.addEventListener('pointercancel', () => {
+    track = null;
+    hint.style.opacity = '0';
+    hint.style.transform = 'translateY(-50%)';
+  }, true);
+})();
+
 /* ============ init ============ */
 (async () => {
   await Store.load();
   await Settings.load();
+  if (window.ThemeEngine) ThemeEngine.setCustom((Settings.v && Settings.v.custom) || {}, { persist: false });
   applySkin(Settings.v.skin);
   renderEngineMenu();
   setEngine(ENGINES.find(e => e.id === Settings.v.searchEngine) || ENGINES[0], false);

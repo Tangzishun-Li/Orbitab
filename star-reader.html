@@ -1266,6 +1266,147 @@ html[data-skin="hc"] .prev-star-orbit{background:#111}
 html[data-skin="hc"] .prev-star-paper{background:#1a1a1a}
 
 
+
+/* ================================================================
+   SCENE LAYER · 场景层（水墨山水 / 自定义背景图共用）
+   ================================================================ */
+#sceneBg{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:var(--scene-img,none);
+  background-size:cover;background-position:center bottom;background-repeat:no-repeat;
+  opacity:var(--scene-opacity,1);
+  filter:blur(var(--scene-blur,0px));
+  transform:scale(1.03);
+}
+#sceneBg::after{content:'';position:absolute;inset:0;background:var(--scene-scrim,none)}
+html.sr-theming #sceneBg{transition:opacity .55s var(--ease),filter .55s var(--ease)}
+
+/* ================================================================
+   SKIN: 水墨 (ink-mist) · 米氏云山
+   宣纸底色 · 黑白水墨 · 云雾留白
+   ================================================================ */
+html[data-skin="ink-mist"]{
+  --bg0:#f3f0e9; --bg1:#eeeae1; --bg2:#e9e4d9; --panel:#f6f3ec; --panel2:#efece3;
+  --line:rgba(35,32,26,.10); --line2:rgba(35,32,26,.22);
+  --ink:#211f1b; --ink2:#4a463d; --ink3:#7d776b; --ink4:#a8a094;
+  --gold:#3f5566; --gold2:#5a7186; --gold-dim:rgba(63,85,102,.11);
+  --teal:#4d7c6f; --teal-dim:rgba(77,124,111,.09);
+  --rose:#a8574d; --rose-dim:rgba(168,87,77,.08);
+  --shadow-1:0 2px 8px rgba(52,46,38,.07); --shadow-2:0 8px 28px rgba(52,46,38,.12);
+  --topbar-bg:rgba(243,240,233,.82); --search-bg:rgba(35,32,26,.05); --overlay-bg:rgba(43,40,34,.35);
+  --hover-bg:rgba(35,32,26,.05); --cmd-shadow:0 24px 80px rgba(52,46,38,.18),0 0 0 1px rgba(35,32,26,.08);
+  --sky-end:#e8e4d9;
+}
+html[data-skin="ink-mist"] ::selection{background:rgba(63,85,102,.22)}
+html[data-skin="ink-mist"] ::-webkit-scrollbar-thumb{background:rgba(35,32,26,.16)}
+html[data-skin="ink-mist"] .nebula .aur{mix-blend-mode:multiply;filter:blur(72px)}
+html[data-skin="ink-mist"] .land-title{font-family:'Kaiti SC','STKaiti','KaiTi','Songti SC','SimSun',serif;letter-spacing:.06em}
+html[data-skin="ink-mist"] .land-sub{letter-spacing:.12em}
+
+/* ================================================================
+   SKIN: 墨夜 (ink-night) · 寒江夜山
+   玄墨底色 · 月色孤舟 · 黑白夜景
+   ================================================================ */
+html[data-skin="ink-night"]{
+  --bg0:#0b0d10; --bg1:#0e1115; --bg2:#131720; --panel:#101318; --panel2:#161a21;
+  --line:rgba(214,214,206,.10); --line2:rgba(214,214,206,.22);
+  --ink:#e8e6df; --ink2:#a9a79e; --ink3:#6f6e66; --ink4:#464540;
+  --gold:#c9c2ae; --gold2:#e4ded0; --gold-dim:rgba(201,194,174,.12);
+  --teal:#8ba89f; --teal-dim:rgba(139,168,159,.10);
+  --rose:#b08078; --rose-dim:rgba(176,128,120,.10);
+  --shadow-1:0 2px 10px rgba(0,0,0,.5); --shadow-2:0 10px 34px rgba(0,0,0,.62);
+  --topbar-bg:rgba(11,13,16,.72); --search-bg:rgba(8,10,12,.65); --overlay-bg:rgba(5,6,8,.62);
+  --hover-bg:rgba(232,230,223,.05); --cmd-shadow:0 24px 80px rgba(0,0,0,.75),0 0 0 1px rgba(214,214,206,.06);
+  --sky-end:#07080a;
+}
+html[data-skin="ink-night"] ::selection{background:rgba(201,194,174,.25)}
+html[data-skin="ink-night"] ::-webkit-scrollbar-thumb{background:rgba(214,214,206,.16)}
+html[data-skin="ink-night"] .nebula .aur{filter:blur(84px);opacity:.4}
+html[data-skin="ink-night"] .land-title{font-family:'Kaiti SC','STKaiti','KaiTi','Songti SC','SimSun',serif;letter-spacing:.06em}
+html[data-skin="ink-night"] .land-sub{letter-spacing:.12em}
+html[data-skin="custom"] .land-title{letter-spacing:.02em}
+
+/* ================================================================
+   SKIN PREVIEWS · 水墨 / 自定义
+   ================================================================ */
+.prev-ink-mist{background:linear-gradient(160deg,#f3f0e9 0%,#e7e2d6 100%)}
+.prev-ink-mist::before{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:64%;
+  background:
+    radial-gradient(120% 90% at 78% 122%, rgba(44,43,39,.58) 0 26%, transparent 58%),
+    radial-gradient(130% 100% at 28% 130%, rgba(75,73,66,.42) 0 30%, transparent 62%),
+    radial-gradient(160% 110% at 55% 152%, rgba(111,107,97,.30) 0 38%, transparent 70%);
+  filter:blur(1.5px);
+}
+.prev-ink-mist::after{
+  content:'';position:absolute;top:9px;right:11px;width:9px;height:9px;border-radius:2px;
+  background:rgba(168,87,77,.8);box-shadow:0 1px 3px rgba(52,46,38,.2);
+}
+.prev-ink-night{background:linear-gradient(160deg,#14171d 0%,#0b0d10 100%)}
+.prev-ink-night::before{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:64%;
+  background:
+    radial-gradient(120% 90% at 76% 120%, rgba(6,7,9,.95) 0 28%, transparent 60%),
+    radial-gradient(140% 100% at 30% 132%, rgba(18,21,26,.9) 0 34%, transparent 64%),
+    radial-gradient(160% 110% at 56% 152%, rgba(40,44,50,.6) 0 40%, transparent 72%);
+  filter:blur(1.5px);
+}
+.prev-ink-night::after{
+  content:'';position:absolute;top:9px;right:13px;width:13px;height:13px;border-radius:50%;
+  background:radial-gradient(circle,#e9e5d9 0 40%,rgba(233,229,217,.28) 58%,transparent 72%);
+  box-shadow:0 0 10px 2px rgba(233,229,217,.28);
+}
+.prev-custom{
+  background:linear-gradient(160deg,var(--bg2),var(--bg1));
+  background-size:cover;background-position:center;
+}
+.prev-custom::before{
+  content:'';position:absolute;inset:0;
+  background:
+    linear-gradient(var(--ink4),var(--ink4)) 50% 42%/18px 1.6px no-repeat,
+    linear-gradient(var(--ink4),var(--ink4)) 50% 42%/1.6px 18px no-repeat;
+  opacity:.75;transition:opacity .2s;
+}
+.prev-custom::after{
+  content:'上传图片';position:absolute;left:0;right:0;bottom:9px;text-align:center;
+  font-size:9.5px;letter-spacing:.2em;color:var(--ink4);
+}
+.prev-custom.has-img::before,.prev-custom.has-img::after{display:none}
+
+/* ================================================================
+   CUSTOM SKIN PANEL · 自定义主题面板
+   ================================================================ */
+.csp{margin-top:14px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--well-bg);overflow:hidden}
+.csp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.csp-title{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink)}
+.csp-title svg{color:var(--gold)}
+.csp-badge{font-size:11px;font-weight:500;color:var(--ink3);border:1px solid var(--line);border-radius:99px;padding:2px 9px;transition:all .2s}
+.csp-badge.on{color:var(--gold);background:var(--gold-dim)}
+.csp-seg{display:flex;border:1px solid var(--line);border-radius:99px;padding:2px;background:var(--bg1)}
+.csp-seg button{font-size:11.5px;color:var(--ink3);padding:4px 11px;border-radius:99px;transition:all .18s;white-space:nowrap}
+.csp-seg button:hover{color:var(--ink2)}
+.csp-seg button.on{background:var(--gold);color:var(--btn-primary-ink);font-weight:600;box-shadow:var(--shadow-1)}
+.csp-body{display:grid;grid-template-columns:206px 1fr;gap:14px;padding:14px}
+@media(max-width:680px){.csp-body{grid-template-columns:1fr}}
+.csp-drop{
+  position:relative;height:128px;border-radius:var(--r-md);border:1.5px dashed var(--line2);
+  cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  transition:border-color .2s,background .2s,box-shadow .2s;background:var(--bg1);
+}
+.csp-drop:hover,.csp-drop.drag{border-color:var(--gold);background:var(--gold-dim);box-shadow:var(--shadow-glow)}
+.csp-empty{text-align:center;font-size:12px;color:var(--ink3);line-height:1.9;pointer-events:none}
+.csp-empty svg{display:block;margin:0 auto 5px;color:var(--gold);width:20px;height:20px}
+.csp-empty span{font-size:10.5px;color:var(--ink4)}
+.csp-thumb{position:absolute;inset:0;pointer-events:none}
+.csp-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.csp-ctrl{display:flex;flex-direction:column;gap:11px;min-width:0;justify-content:center}
+.csp-row{display:grid;grid-template-columns:76px 1fr 52px;align-items:center;gap:10px;font-size:12px;color:var(--ink2)}
+.csp-row .sky-val{text-align:right;color:var(--ink3);font-variant-numeric:tabular-nums}
+.csp-actions{display:flex;align-items:center;gap:8px;margin-top:3px;flex-wrap:wrap}
+.csp-actions .btn{padding:5px 12px;font-size:12px}
+.csp-lum{margin-left:auto;font-size:11px;color:var(--ink3);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.csp-lum::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--lum-accent,var(--gold));box-shadow:0 0 0 2px var(--gold-dim)}
+
 /* ============ SKIN PREVIEW CARD ============ */
 .prev-star-paper{background:linear-gradient(160deg,#f2ede6 0%,#e8e2d8 100%)}
 .prev-star-paper::before{
@@ -2093,6 +2234,26 @@ html[data-skin="hc"] .prev-star-paper{background:#1a1a1a}
   overflow-y: auto;
   padding: 20px;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -4037,9 +4198,149 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
 #topbar{transition:box-shadow .3s var(--ease),border-color .3s var(--ease)}
 #topbar.sr-lift{box-shadow:var(--shadow-1);border-bottom-color:var(--line2)}
 
+
+/* ================================================================
+   LITERARY LAYER · 文学层
+   ----------------------------------------------------------------
+   为功能视图注入文学质感：
+   - .vh-sub        视图标题旁的一行题铭（epigraph）
+   - .lit-empty     文学空态：星座图 + 题名 + 引语 + 小注
+   - .rss-rec-*     RSS 空态的推荐订阅卡片
+   - .tm-ov-*       标签管理右侧默认的「标签星图」总览
+   - .rl-band       阅读清单的文学头幅
+   - .vh-epigraph   版本历史的引语
+   ================================================================ */
+
+/* ─── 题铭 ─── */
+.vh-sub{
+  font-family:var(--disp);font-size:11.5px;color:var(--ink3);
+  letter-spacing:.18em;position:relative;padding-left:13px;white-space:nowrap;
+}
+.vh-sub::before{
+  content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:7px;height:1px;background:linear-gradient(90deg,var(--gold),transparent);
+}
+
+/* ─── 文学空态 ─── */
+.lit-empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:44px 24px;min-height:300px;height:100%;box-sizing:border-box;
+  background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--gold) 5%,transparent),transparent 62%);
+}
+.lit-empty--side{min-height:230px;padding:30px 12px}
+.lit-const{color:var(--gold);margin-bottom:14px;overflow:visible}
+.lit-const circle{
+  fill:currentColor;
+  filter:drop-shadow(0 0 6px color-mix(in srgb,currentColor 55%,transparent));
+  animation:lit-tw 2.8s ease-in-out infinite;
+}
+@keyframes lit-tw{0%,100%{opacity:.32}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.lit-const circle{animation:none}}
+.lit-title{font-family:var(--disp);font-size:21px;font-weight:600;letter-spacing:.08em;color:var(--ink)}
+.lit-quote{font-family:var(--disp);font-size:12px;color:var(--gold2);letter-spacing:.14em;margin-top:9px;opacity:.92}
+.lit-quote::before{content:"「 "}
+.lit-quote::after{content:" 」"}
+.lit-desc{font-size:12px;color:var(--ink3);max-width:380px;line-height:1.9;margin-top:10px}
+.lit-acts{display:flex;gap:10px;margin-top:22px}
+
+/* ─── RSS 推荐订阅 ─── */
+.rss-rec-wrap{max-width:660px;margin:0 auto;padding:4px 6px 28px}
+.rss-rec-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+@media (max-width:900px){.rss-rec-list{grid-template-columns:1fr}}
+.rss-rec{
+  display:flex;flex-direction:column;gap:4px;text-align:left;
+  padding:13px 15px;border:1px solid var(--line);border-radius:var(--r-md);
+  background:var(--card-bg);
+  transition:border-color .2s var(--ease),transform .2s var(--ease),box-shadow .2s var(--ease);
+}
+.rss-rec:hover{
+  border-color:color-mix(in srgb,var(--gold) 35%,var(--line));
+  transform:translateY(-1px);box-shadow:var(--shadow-1);
+}
+.rss-rec-name{font-size:13px;font-weight:600;color:var(--ink)}
+.rss-rec-desc{font-family:var(--disp);font-size:11.5px;color:var(--ink3);letter-spacing:.05em;line-height:1.7}
+.rss-rec-foot{display:flex;align-items:center;justify-content:space-between;margin-top:7px}
+.rss-rec-host{font-family:var(--mono);font-size:10px;color:var(--ink4)}
+.rss-rec-btn{
+  padding:4px 13px;border-radius:99px;font-size:11px;letter-spacing:.1em;cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);
+  background:var(--gold-dim);color:var(--gold2);transition:all .18s var(--ease);
+}
+.rss-rec-btn:hover{background:var(--gold);color:var(--btn-primary-ink);box-shadow:var(--btn-primary-shadow)}
+
+/* ─── 标签星图总览 ─── */
+.tm-ov{display:flex;flex-direction:column;gap:16px;padding:10px 8px 22px;box-sizing:border-box}
+.tm-ov-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding-top:6px}
+.tm-ov-head .lit-const{margin-bottom:2px}
+.tm-ov-quote{font-family:var(--disp);font-size:17px;font-weight:600;letter-spacing:.1em;color:var(--ink)}
+.tm-ov-sub{font-family:var(--mono);font-size:10px;color:var(--ink4);letter-spacing:.22em}
+.tm-ov-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tm-ov-stat{
+  padding:14px 8px;text-align:center;border:1px solid var(--line);
+  border-radius:var(--r-md);background:var(--card-bg);
+}
+.tm-ov-stat b{display:block;font-family:var(--disp);font-size:24px;font-weight:600;color:var(--gold2)}
+.tm-ov-stat span{font-size:10.5px;color:var(--ink3);letter-spacing:.12em}
+.tm-ov-sec{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--ink3);letter-spacing:.16em}
+.tm-ov-sec::after{content:"";flex:1;height:1px;background:var(--line)}
+.tm-ov-chips{display:flex;flex-wrap:wrap;gap:8px}
+.tm-ov-chip{
+  display:inline-flex;align-items:baseline;gap:6px;padding:6px 12px;cursor:pointer;
+  border-radius:99px;border:1px solid var(--line2);background:var(--raise-bg);
+  color:var(--ink2);font-size:12px;transition:all .18s var(--ease);
+}
+.tm-ov-chip:hover{border-color:var(--gold);color:var(--gold2);transform:translateY(-1px)}
+.tm-ov-chip i{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink4)}
+.tm-ov-hint{
+  font-family:var(--disp);font-size:11.5px;color:var(--ink4);letter-spacing:.08em;
+  text-align:center;margin-top:auto;padding-top:10px;
+}
+
+/* ─── 阅读清单头幅 ─── */
+.rl-band{
+  position:relative;display:flex;align-items:center;gap:16px;overflow:hidden;
+  padding:16px 20px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card-bg);
+}
+.rl-band .lit-const{position:absolute;right:8px;top:50%;transform:translateY(-50%);margin:0;opacity:.55}
+.rl-band-quote{font-family:var(--disp);font-size:15px;font-weight:600;letter-spacing:.08em;color:var(--ink)}
+.rl-band-sub{font-size:11.5px;color:var(--ink3);margin-top:4px;letter-spacing:.05em}
+
+/* ─── 版本历史引语 ─── */
+.vh-epigraph{font-family:var(--disp);font-size:12px;color:var(--ink3);letter-spacing:.14em;margin:0 0 14px;padding-left:2px}
+.vh-epigraph::before{content:"「 ";color:var(--gold)}
+.vh-epigraph::after{content:" 」";color:var(--gold)}
+
+/* ================================================================
+   视图转场 & 右缘返回手势（NavController）
+   ================================================================ */
+@media (prefers-reduced-motion: no-preference) {
+  .view-panel.view-enter { animation: srViewIn .3s var(--ease) both; }
+  .view-panel.view-exit  { animation: srViewOut .24s var(--ease) both; pointer-events: none; }
+  @keyframes srViewIn  { from { opacity: 0; transform: translateX(26px); } }
+  @keyframes srViewOut { to   { opacity: 0; transform: translateX(26px); } }
+}
+
+/* 右缘滑动返回：跟手的返回箭头提示 */
+.sr-edge-hint {
+  position: fixed; right: 14px; top: 50%; z-index: 95;
+  width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center;
+  color: var(--ink); background: var(--panel2);
+  border: 1px solid var(--line2); box-shadow: var(--shadow-2);
+  opacity: 0; pointer-events: none;
+  transform: translateY(-50%);
+}
+.sr-edge-hint svg { width: 20px; height: 20px; }
+
+/* 统一返回按钮的微交互（data-back） */
+@media (prefers-reduced-motion: no-preference) {
+  .vh-back[data-back]:active { transform: translateX(-2px); }
+}
+
 /* ===== INJECTED_CSS_END ===== */
 </style></head>
 <body>
+<div id="sceneBg"></div>
 <canvas id="sky"></canvas>
 <div class="nebula"><span class="aur a1"></span><span class="aur a2"></span><span class="aur a3"></span><span class="aur a4"></span></div>
 
@@ -4404,6 +4705,7 @@ function loadAll(){
       try{ var old=localStorage.getItem(LS.db); if(old){ var p=JSON.parse(old); if(p&&p.bookmarks&&p.folders){ DB=Object.assign(emptyDB(),p); idbSet(LS.db,DB); } } }catch(e){}
     }
     try{ var s=localStorage.getItem(LS.set); if(s) settings=deepMerge(settings, JSON.parse(s)); }catch(e){}
+window.settings = settings; /* 供 ThemeEngine 读取/持久化（含自定义主题） */
     try{ var cl=localStorage.getItem(LS.clip); if(cl) clip=JSON.parse(cl); }catch(e){}
     try{ var u=localStorage.getItem(LS.ui); if(u){ var o=JSON.parse(u); if(o.viewMode) settings.ui.viewMode=o.viewMode; if(o.collapsed) settings.ui.collapsed=o.collapsed; } }catch(e){}
     updateDbByteEstimate();
@@ -5565,11 +5867,7 @@ document.addEventListener('keydown', e=>{
   const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
   if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); openCmdPalette(); return; }
   if(e.key==='Escape'){
-    if($('#ctx').classList.contains('show')){ hideCtx(); return; }
-    if($('#mask').classList.contains('show')){ closeModal(); return; }
-    if($('#drawer').classList.contains('show')){ closeDrawer(); return; }
-    if($('#main').classList.contains('feature-active')){ if(typeof window.graphConsumeEsc==='function' && window.graphConsumeEsc()){ return; } if(typeof closeAllViews==='function') closeAllViews(); return; }
-    if(typeof closeExtModals==='function' && closeExtModals()){ return; }
+    if(window.Nav && Nav.resolveEsc()) return;
     if(typing){ e.target.blur(); return; }
     if(sel.size){ clearSel(); return; }
     if(searchQ){ searchQ=''; $('#search').value=''; renderAll(); }
@@ -5755,6 +6053,9 @@ const SKINS=[
   {id:'aurora', name:'极光', sub:'冷白冰蓝 · 极简清爽', live:true},
   {id:'parchment', name:'羊皮纸', sub:'暖米深褐 · 复古护眼', live:true},
   {id:'hc', name:'高对比度', sub:'纯黑白 + 高饱和 · AAA 无障碍', live:true},
+  {id:'ink-mist', name:'水墨', sub:'米氏云山 · 宣纸雾白', live:true},
+  {id:'ink-night', name:'墨夜', sub:'寒江夜山 · 玄墨月色', live:true},
+  {id:'custom', name:'自定义', sub:'上传图片 · 亮度自动反色', live:true},
 ];
 function applySkin(){ document.documentElement.setAttribute('data-skin', settings.skin||'star-orbit'); }
 function skinGridHTML(){
@@ -5763,8 +6064,9 @@ function skinGridHTML(){
     if(!sk.live) return `<div class="skin-card locked" data-skinid="${sk.id}" title="后续版本上线">
       <div class="skin-prev prev-empty">?</div>
       <div class="skin-meta"><div class="skin-name">${esc(sk.name)}</div><div class="skin-sub">${esc(sk.sub)}</div></div></div>`;
+    const cimg=sk.id==='custom' && settings.custom && settings.custom.img;
     return `<div class="skin-card${cur===sk.id?' on':''}" data-skinid="${sk.id}">
-      <div class="skin-prev prev-${sk.id}"></div>
+      <div class="skin-prev prev-${sk.id}${cimg?' has-img':''}"${cimg?` style="background-image:url('${settings.custom.img}');background-size:cover;background-position:center"`:''}></div>
       <div class="skin-meta"><div class="skin-name">${esc(sk.name)}${cur===sk.id?' <span class="skin-tag">使用中</span>':''}</div>
       <div class="skin-sub">${esc(sk.sub)}</div></div></div>`;
   }).join('');
@@ -5785,6 +6087,32 @@ function openSettings(){
 
       <div data-spane="skin">
         <div class="skin-grid" id="skinGrid">${skinGridHTML()}</div>
+        <div class="csp" id="customSkinPanel">
+          <div class="csp-head">
+            <div class="csp-title">${ic('cam')}自定义主题<span class="csp-badge" id="cspBadge">未上传图片</span></div>
+            <div class="csp-seg" id="cspScheme">
+              <button type="button" data-cscheme="auto" class="on">自动反色</button>
+              <button type="button" data-cscheme="light">浅底暗字</button>
+              <button type="button" data-cscheme="dark">深底亮字</button>
+            </div>
+          </div>
+          <div class="csp-body">
+            <div class="csp-drop" id="cspDrop" title="点击选择或拖入图片">
+              <input type="file" id="cspFile" accept="image/*" hidden>
+              <div class="csp-empty" id="cspEmpty">${ic('up')}点击选择或拖入图片<br><span>JPG / PNG / WebP · 自动压缩后本地保存</span></div>
+              <div class="csp-thumb hidden" id="cspThumb"><img id="cspThumbImg" alt="自定义背景预览"></div>
+            </div>
+            <div class="csp-ctrl">
+              <div class="csp-row"><label>图片透明度</label><input type="range" class="sky-slider" id="cspOpacity" min="10" max="100" value="100"><span class="sky-val" id="cspOpacityVal">100%</span></div>
+              <div class="csp-row"><label>背景模糊</label><input type="range" class="sky-slider" id="cspBlur" min="0" max="24" value="0"><span class="sky-val" id="cspBlurVal">0px</span></div>
+              <div class="csp-actions">
+                <button class="btn hidden" id="cspReplace" type="button">${ic('up')}更换图片</button>
+                <button class="btn ghost hidden" id="cspRemove" type="button">${ic('trash')}移除</button>
+                <span class="csp-lum hidden" id="cspLum"></span>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="hint-box" style="margin-top:14px">${ic('spark')} 皮肤同时作用于新标签页发射台（插件 newtab）。更多皮肤将在后续版本加入；保存后随设置一起在各端共享（localStorage / 插件 storage）。</div>
       </div>
 
@@ -6209,6 +6537,7 @@ function openSettings(){
         });
       };
       bindSkinGrid();
+      bindCustomSkinPanel(el);
       // sky tab live preview
       const skyInt=el.querySelector('#skyIntensity'), skyIntV=el.querySelector('#skyIntVal'), skyPrev=el.querySelector('#skyPrevBar');
       const skyOrb=el.querySelector('#skyOrbit'), skyOrbV=el.querySelector('#skyOrbVal');
@@ -6237,6 +6566,77 @@ function openSettings(){
     }});
 }
 
+
+
+/* ================= custom skin panel ================= */
+const CUSTOM_SKIN_DEFAULTS={img:'',opacity:100,blur:0,scheme:'auto',lum:null,accent:''};
+function customSkinCfg(){ return Object.assign({},CUSTOM_SKIN_DEFAULTS,settings.custom||{}); }
+function customSkinModeLabel(c){
+  const mode=window.ThemeEngine?ThemeEngine.customMode(c):(c.lum!=null&&c.lum<135?'dark':'light');
+  if(c.scheme==='light') return '浅底暗字';
+  if(c.scheme==='dark') return '深底亮字';
+  return mode==='light' ? '自动 · 亮图暗字' : '自动 · 暗图亮字';
+}
+function bindCustomSkinPanel(el){
+  if(!window.ThemeEngine) return;
+  const panel=el.querySelector('#customSkinPanel'); if(!panel) return;
+  const file=el.querySelector('#cspFile'), drop=el.querySelector('#cspDrop');
+  const empty=el.querySelector('#cspEmpty'), thumb=el.querySelector('#cspThumb'), thumbImg=el.querySelector('#cspThumbImg');
+  const op=el.querySelector('#cspOpacity'), opV=el.querySelector('#cspOpacityVal');
+  const bl=el.querySelector('#cspBlur'), blV=el.querySelector('#cspBlurVal');
+  const badge=el.querySelector('#cspBadge'), lumEl=el.querySelector('#cspLum');
+  const replaceBtn=el.querySelector('#cspReplace'), removeBtn=el.querySelector('#cspRemove');
+  const seg=el.querySelector('#cspScheme');
+
+  const paint=()=>{
+    const c=customSkinCfg();
+    if(c.img){
+      empty.classList.add('hidden'); thumb.classList.remove('hidden');
+      thumbImg.src=c.img;
+      badge.textContent=customSkinModeLabel(c); badge.classList.add('on');
+      replaceBtn.classList.remove('hidden'); removeBtn.classList.remove('hidden');
+      lumEl.classList.remove('hidden');
+      lumEl.textContent='亮度 '+(c.lum!=null?c.lum:'—')+' / 255'+(c.accent?' · 主色 '+c.accent:'');
+      lumEl.style.setProperty('--lum-accent', c.accent||'var(--gold)');
+    }else{
+      empty.classList.remove('hidden'); thumb.classList.add('hidden');
+      badge.textContent='未上传图片'; badge.classList.remove('on');
+      replaceBtn.classList.add('hidden'); removeBtn.classList.add('hidden');
+      lumEl.classList.add('hidden');
+    }
+    op.value=c.opacity!=null?c.opacity:100; opV.textContent=op.value+'%';
+    bl.value=c.blur!=null?c.blur:0; blV.textContent=bl.value+'px';
+    seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.cscheme===(c.scheme||'auto')));
+    const prev=el.querySelector('#skinGrid .prev-custom');
+    if(prev){
+      prev.classList.toggle('has-img',!!c.img);
+      prev.style.backgroundImage=c.img?('url("'+c.img+'")'):'';
+    }
+  };
+  const commit=patch=>{ settings.custom=ThemeEngine.setCustom(patch); paint(); };
+  const loadFile=f=>{
+    if(!f||!/^image\//.test(f.type||'')){ toast('请选择图片文件（JPG / PNG / WebP）','info'); return; }
+    toast('正在读取图片…','info');
+    ThemeEngine.processFile(f,r=>{
+      commit({img:r.img,lum:r.lum,accent:r.accent});
+      toast('已应用 · '+customSkinModeLabel(customSkinCfg()),'ok');
+    });
+  };
+
+  drop.addEventListener('click',()=>file.click());
+  drop.addEventListener('dragover',e=>{ e.preventDefault(); drop.classList.add('drag'); });
+  drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
+  drop.addEventListener('drop',e=>{ e.preventDefault(); drop.classList.remove('drag'); loadFile(e.dataTransfer&&e.dataTransfer.files[0]); });
+  file.addEventListener('change',()=>{ if(file.files[0]) loadFile(file.files[0]); file.value=''; });
+  replaceBtn.addEventListener('click',e=>{ e.stopPropagation(); file.click(); });
+  removeBtn.addEventListener('click',e=>{ e.stopPropagation(); commit({img:'',lum:null,accent:''}); toast('已移除自定义背景','info'); });
+  op.addEventListener('input',()=>{ opV.textContent=op.value+'%'; settings.custom=ThemeEngine.setCustom({opacity:+op.value},{persist:false}); });
+  op.addEventListener('change',()=>{ settings.custom=ThemeEngine.setCustom({opacity:+op.value}); });
+  bl.addEventListener('input',()=>{ blV.textContent=bl.value+'px'; settings.custom=ThemeEngine.setCustom({blur:+bl.value},{persist:false}); });
+  bl.addEventListener('change',()=>{ settings.custom=ThemeEngine.setCustom({blur:+bl.value}); });
+  seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>commit({scheme:b.dataset.cscheme})));
+  paint();
+}
 
 /* ================= sky theme apply ================= */
 function applySkySettings(){
@@ -7291,10 +7691,6 @@ $('#cmdInput').addEventListener('keydown', e=>{
   else if(e.key==='Enter'){ e.preventDefault(); execCmdItem(cmdItems[cmdActive], e.metaKey||e.ctrlKey); }
   else if(e.key==='Escape'){ e.preventDefault(); closeCmdPalette(); }
 });
-// Global escape also closes palette
-document.addEventListener('keydown', e=>{
-  if(e.key==='Escape' && cmdOpen){ e.preventDefault(); e.stopPropagation(); closeCmdPalette(); }
-}, true);
 
 /* ---- fuzzy search ---- */
 function fuzzyScore(query, text){
@@ -11013,6 +11409,362 @@ loadAll().then(function(){
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- INJECTED_VIEWS_START -->
 <!-- ============================
    extensions-html.html — All Feature Views
@@ -11022,8 +11774,9 @@ loadAll().then(function(){
 <!-- 1. Knowledge Graph View -->
 <div id="graphView" class="view-panel hidden">
   <div class="view-header">
-    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
+    <button class="vh-back" data-back title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>知识图谱</div>
+    <div class="vh-sub">万物互联，各成星座</div>
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="refreshGraph()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> 刷新</button>
     <button class="btn sm" onclick="toggleGraphLegend()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> 图例</button>
@@ -11042,8 +11795,9 @@ loadAll().then(function(){
 <!-- 2. RSS Subscription View -->
 <div id="rssView" class="view-panel hidden">
   <div class="view-header">
-    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
+    <button class="vh-back" data-back title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>RSS 订阅</div>
+    <div class="vh-sub">潮起潮落，消息按时抵达</div>
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="refreshAllRssFeeds()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> 刷新</button>
     <button class="btn sm primary" onclick="openRssAddDialog()">+ 添加订阅</button>
@@ -11091,8 +11845,9 @@ loadAll().then(function(){
 <!-- 3. Dashboard View -->
 <div id="dashboardView" class="view-panel hidden">
   <div class="view-header">
-    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
+    <button class="vh-back" data-back title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>仪表盘</div>
+    <div class="vh-sub">一览收藏的脉搏</div>
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="refreshDashboard()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> 刷新</button>
   </div>
@@ -11104,8 +11859,9 @@ loadAll().then(function(){
 <!-- 4. Version History View -->
 <div id="vhView" class="view-panel hidden">
   <div class="view-header">
-    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
+    <button class="vh-back" data-back title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>版本历史</div>
+    <div class="vh-sub">凡走过，必留痕</div>
     <div style="flex:1;"></div>
     <button class="btn sm primary" onclick="openCommitDialog()">+ 手动提交</button>
   </div>
@@ -11136,8 +11892,9 @@ loadAll().then(function(){
 <!-- 5. Tag Manager View -->
 <div id="tagManagerView" class="view-panel hidden">
   <div class="view-header">
-    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
+    <button class="vh-back" data-back title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>标签管理</div>
+    <div class="vh-sub">为星辰分门别类</div>
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="mergeDuplicateTags()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> 合并</button>
   </div>
@@ -11152,10 +11909,10 @@ loadAll().then(function(){
       </div>
       <div class="tm-main">
         <div id="tagManagerDetail" class="tm-detail">
-          <div class="view-empty">
-            <div class="view-empty-icon"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
-            <div class="view-empty-title">选择标签</div>
-            <div class="view-empty-desc">点击左侧标签查看详情</div>
+          <div class="lit-empty">
+            <div class="lit-title">标签星图</div>
+            <div class="lit-quote">标签是你给星辰起的名字</div>
+            <div class="lit-desc">点击左侧任意标签，看它名下的星辰</div>
           </div>
         </div>
       </div>
@@ -11166,8 +11923,9 @@ loadAll().then(function(){
 <!-- 6. Reading List View -->
 <div id="readingListView" class="view-panel hidden">
   <div class="view-header">
-    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
+    <button class="vh-back" data-back title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>阅读清单</div>
+    <div class="vh-sub">把未读收进同一片夜空</div>
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="clearReadingList()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 清空</button>
     <button class="btn sm primary" onclick="startReadingSession()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg> 开始阅读</button>
@@ -11180,8 +11938,9 @@ loadAll().then(function(){
 <!-- 7. Timeline View -->
 <div id="timelineView" class="view-panel hidden">
   <div class="view-header">
-    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
+    <button class="vh-back" data-back title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>时间线</div>
+    <div class="vh-sub">把足迹串成星河</div>
     <div style="flex:1;"></div>
     <button class="btn sm" id="tlExampleBtn" onclick="toggleExamples()" title="载入或清除示例数据">示例</button>
     <div class="seg">
@@ -11197,8 +11956,9 @@ loadAll().then(function(){
 <!-- 8. Reader View (for reading list session) -->
 <div id="readerView" class="view-panel hidden">
   <div class="view-header">
-    <button class="vh-back" onclick="closeReaderView()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
+    <button class="vh-back" data-back title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title" id="readerTitle">阅读</div>
+    <div class="vh-sub">灯下展卷，字字分明</div>
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="readerFetchContent()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> 抓取</button>
     <button class="btn sm" onclick="readerToggleRead()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg> 已读</button>
@@ -11216,6 +11976,7 @@ loadAll().then(function(){
   <div class="ext-modal-card" style="width:min(700px,94vw);max-height:82vh">
     <div class="ext-modal-head">
       <div class="ext-modal-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>图片 OCR</div>
+      <div class="vh-sub">从图里拾起文字</div>
       <button class="btn ghost" onclick="closeOcrModal()">✖</button>
     </div>
     <div class="ext-modal-body">
@@ -11250,6 +12011,10 @@ loadAll().then(function(){
 
    新增主题：只需在 THEMES 里加一份完整 token，即可自动获得
    涟漪 / 波浪转场 / 卡片流光 / 天空画布配色等全部动效。
+
+   场景层（--scene-img / --scene-opacity / --scene-blur / --scene-scrim）：
+   水墨主题内置手绘 SVG 山水场景；自定义主题使用用户上传的图片，
+   并按图片平均亮度自动决定「亮图暗字 / 暗图亮字」。
    ================================================================ */
 (function (global) {
   "use strict";
@@ -11263,6 +12028,149 @@ loadAll().then(function(){
     try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
   }
   var NEB = function (c) { return "radial-gradient(circle," + c + ",transparent 68%)"; };
+  function svgUri(svg) {
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg.replace(/\s+/g, " ").trim()) + '")';
+  }
+
+  /* ---------- 颜色小工具（自定义主题取色 / 反色用） ---------- */
+  function rgbToHex(r, g, b) {
+    var h = function (x) { var s = Math.max(0, Math.min(255, Math.round(x))).toString(16); return s.length < 2 ? "0" + s : s; };
+    return "#" + h(r) + h(g) + h(b);
+  }
+  function hexToRgb(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+    if (!m) return null;
+    var n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = 0, s = 0, l = (mx + mn) / 2;
+    if (mx !== mn) {
+      var d = mx - mn;
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (mx === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    return [h, s, l];
+  }
+  function hslToRgb(h, s, l) {
+    if (s === 0) { var v = l * 255; return [v, v, v]; }
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    var f = function (t) {
+      if (t < 0) t += 1; if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+  }
+  /** 把图片主色压到可作强调色的区间：浅底要够深、深底要够亮 */
+  function tuneAccent(hex, mode) {
+    var rgb = hexToRgb(hex);
+    if (!rgb) return mode === "light" ? "#44566a" : "#d6c9a6";
+    var hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+    var h = hsl[0], s = Math.min(Math.max(hsl[1], 0.16), 0.62), l = hsl[2];
+    if (mode === "light") l = Math.min(Math.max(l, 0.26), 0.44);
+    else l = Math.min(Math.max(l, 0.62), 0.8);
+    var out = hslToRgb(h, s, l);
+    return rgbToHex(out[0], out[1], out[2]);
+  }
+  function rgba(hex, a) {
+    var rgb = hexToRgb(hex) || [128, 128, 128];
+    return "rgba(" + Math.round(rgb[0]) + "," + Math.round(rgb[1]) + "," + Math.round(rgb[2]) + "," + a + ")";
+  }
+
+  /* ================================================================
+     水墨场景 —— 手绘 SVG（黑白灰为主，水墨云图意境）
+     ================================================================ */
+  var INK_MIST_SCENE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">' +
+    '<defs>' +
+    '<filter id="m18" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>' +
+    '<filter id="m9" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>' +
+    '<filter id="m4" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>' +
+    '<filter id="m1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.2"/></filter>' +
+    '<linearGradient id="mSky" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#8f8b80" stop-opacity=".12"/>' +
+    '<stop offset=".55" stop-color="#8f8b80" stop-opacity="0"/></linearGradient>' +
+    '</defs>' +
+    '<rect width="1600" height="900" fill="url(#mSky)"/>' +
+    '<path filter="url(#m18)" fill="#8f8b80" opacity=".36" d="M0 560 C120 498 250 468 372 504 C494 540 566 468 686 442 C806 416 906 480 1024 500 C1142 520 1262 458 1382 448 C1462 442 1542 470 1600 490 L1600 900 L0 900 Z"/>' +
+    '<ellipse cx="780" cy="568" rx="700" ry="58" fill="#f3f0e9" opacity=".9" filter="url(#m18)"/>' +
+    '<path filter="url(#m9)" fill="#6f6b61" opacity=".48" d="M0 642 C150 560 262 544 382 590 C502 636 622 538 762 518 C902 498 982 590 1122 606 C1262 622 1402 558 1600 600 L1600 900 L0 900 Z"/>' +
+    '<ellipse cx="400" cy="648" rx="430" ry="44" fill="#f3f0e9" opacity=".85" filter="url(#m9)"/>' +
+    '<ellipse cx="1240" cy="620" rx="330" ry="36" fill="#f3f0e9" opacity=".7" filter="url(#m9)"/>' +
+    '<path filter="url(#m4)" fill="#4b4942" opacity=".62" d="M0 732 C180 640 322 660 462 700 C602 740 722 638 882 628 C1042 618 1162 700 1322 712 C1442 720 1522 690 1600 700 L1600 900 L0 900 Z"/>' +
+    '<g filter="url(#m1)">' +
+    '<path fill="#2c2b27" opacity=".88" d="M0 832 C120 780 222 796 322 820 C422 844 522 800 642 810 C762 820 862 850 982 846 C1122 842 1242 802 1382 816 C1482 826 1562 812 1600 820 L1600 900 L0 900 Z"/>' +
+    '<g fill="#262521" opacity=".9">' +
+    '<path d="M236 830 l4 -62 4 62 Z"/>' +
+    '<path d="M240 770 c-27 9 -35 4 -48 17 c19 2 25 6 31 6 c-21 8 -31 9 -42 19 c17 0 27 4 35 2 c-14 10 -23 12 -31 21 c23 -3 31 -2 43 -8 c13 6 21 5 43 8 c-8 -9 -17 -11 -31 -21 c8 2 18 -2 35 -2 c-11 -10 -21 -11 -42 -19 c6 0 12 -4 31 -6 c-13 -13 -21 -8 -48 -17 Z"/>' +
+    '<path d="M1096 768 q34 -26 68 0 l-7 5 q-27 -19 -54 0 Z"/>' +
+    '<path d="M1101 775 h58 v4 h-58 Z"/>' +
+    '<path d="M1108 779 h3 v24 h-3 Z M1149 779 h3 v24 h-3 Z"/>' +
+    '<path d="M1102 803 h56 v3 h-56 Z"/>' +
+    '</g>' +
+    '</g>' +
+    '<g stroke="#3a3833" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".5">' +
+    '<path d="M520 296 q7 -9 14 0 q7 -9 14 0"/>' +
+    '<path d="M566 278 q6 -8 12 0 q6 -8 12 0"/>' +
+    '<path d="M494 264 q5 -7 10 0 q5 -7 10 0"/></g>' +
+    '<g transform="translate(1474,120)" opacity=".72">' +
+    '<rect width="34" height="34" rx="4" fill="#a8574d"/>' +
+    '<path d="M8 9 h18 M8 17 h12 M8 25 h18 M17 9 v16" stroke="#f3f0e9" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>' +
+    '</svg>';
+
+  var INK_NIGHT_SCENE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">' +
+    '<defs>' +
+    '<filter id="n16" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="16"/></filter>' +
+    '<filter id="n8" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="8"/></filter>' +
+    '<filter id="n3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>' +
+    '<filter id="n1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1"/></filter>' +
+    '<radialGradient id="nMoon" cx=".5" cy=".5" r=".5">' +
+    '<stop offset="0" stop-color="#ece8dc" stop-opacity=".34"/>' +
+    '<stop offset=".55" stop-color="#ece8dc" stop-opacity=".1"/>' +
+    '<stop offset="1" stop-color="#ece8dc" stop-opacity="0"/></radialGradient>' +
+    '</defs>' +
+    '<circle cx="1206" cy="186" r="190" fill="url(#nMoon)"/>' +
+    '<circle cx="1206" cy="186" r="44" fill="#e9e5d9" opacity=".95" filter="url(#n1)"/>' +
+    '<ellipse cx="1140" cy="200" rx="200" ry="17" fill="#0b0d10" opacity=".5" filter="url(#n8)"/>' +
+    '<ellipse cx="1300" cy="150" rx="150" ry="12" fill="#0b0d10" opacity=".36" filter="url(#n8)"/>' +
+    '<path filter="url(#n16)" fill="#41464e" opacity=".52" d="M0 560 C140 500 260 470 390 506 C520 542 610 468 730 446 C850 424 950 486 1070 502 C1190 518 1300 460 1420 452 C1500 447 1560 470 1600 484 L1600 900 L0 900 Z"/>' +
+    '<ellipse cx="760" cy="576" rx="660" ry="50" fill="#9aa0aa" opacity=".1" filter="url(#n16)"/>' +
+    '<path filter="url(#n8)" fill="#23262c" opacity=".9" d="M0 646 C150 562 262 546 382 592 C502 638 622 540 762 520 C902 500 982 592 1122 608 C1262 624 1402 560 1600 602 L1600 900 L0 900 Z"/>' +
+    '<ellipse cx="420" cy="652" rx="400" ry="38" fill="#0b0d10" opacity=".8" filter="url(#n8)"/>' +
+    '<path filter="url(#n3)" fill="#12151a" d="M0 736 C180 644 322 664 462 704 C602 744 722 642 882 632 C1042 622 1162 704 1322 716 C1442 724 1522 694 1600 704 L1600 900 L0 900 Z"/>' +
+    '<path fill="#d9d3c2" opacity=".07" filter="url(#n8)" d="M1150 758 C1170 780 1160 812 1186 838 C1200 852 1224 850 1236 834 C1256 808 1246 780 1262 758 Z"/>' +
+    '<g filter="url(#n1)">' +
+    '<path fill="#08090b" d="M0 842 C150 806 260 822 380 838 C520 856 640 820 780 828 C920 836 1040 856 1180 850 C1320 844 1460 820 1600 834 L1600 900 L0 900 Z"/>' +
+    '<g fill="#060708">' +
+    '<path d="M600 826 q40 16 96 4 l-10 10 q-40 10 -76 -4 Z"/>' +
+    '<path d="M642 824 q3 -22 6 -30 l3 30 Z"/>' +
+    '<path d="M676 800 q14 8 12 24 l-8 -2 q2 -12 -8 -18 Z"/></g>' +
+    '<circle cx="649" cy="792" r="3.2" fill="#e6dfca" opacity=".9"/>' +
+    '<circle cx="649" cy="792" r="9" fill="#e6dfca" opacity=".22" filter="url(#n3)"/></g>' +
+    '<g transform="translate(96,96)" opacity=".6">' +
+    '<rect width="34" height="34" rx="4" fill="#8d4a43"/>' +
+    '<path d="M8 9 h18 M8 17 h12 M8 25 h18 M17 9 v16" stroke="#0b0d10" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>' +
+    '</svg>';
+
+  /* ---------- 自定义主题默认值 ---------- */
+  var CUSTOM_DEFAULTS = { img: "", opacity: 100, blur: 0, scheme: "auto", lum: null, accent: "" };
+
+  /** 调整颜色明度（+ 提亮 / - 压暗），用于派生 gold2 */
+  function shade(hex, dl) {
+    var rgb = hexToRgb(hex);
+    if (!rgb) return hex;
+    var hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+    hsl[2] = Math.max(0, Math.min(1, hsl[2] + dl));
+    var out = hslToRgb(hsl[0], hsl[1], hsl[2]);
+    return rgbToHex(out[0], out[1], out[2]);
+  }
+
+
 
   /* ================================================================
      THEMES —— 唯一的主题真源（Single Source of Truth）
@@ -11788,15 +12696,142 @@ loadAll().then(function(){
         shoot: ["0,255,204", "255,221,0", "255,255,255"],
         constel: "255,255,255", constDot: "255,255,255"
       }
+    },
+
+    /* ---------- 水墨 · 宣纸云山（亮） ---------- */
+    "ink-mist": {
+      meta: { name: "水墨", sub: "米氏云山 · 宣纸雾白", dark: false },
+      vars: {
+        "--bg0": "#f3f0e9", "--bg1": "#eeeae1", "--bg2": "#e9e4d9", "--panel": "#f6f3ec", "--panel2": "#efece3",
+        "--line": "rgba(35,32,26,.10)", "--line2": "rgba(35,32,26,.22)",
+        "--ink": "#211f1b", "--ink2": "#4a463d", "--ink3": "#7d776b", "--ink4": "#a8a094",
+        "--gold": "#3f5566", "--gold2": "#5a7186", "--gold-dim": "rgba(63,85,102,.11)",
+        "--teal": "#4d7c6f", "--teal-dim": "rgba(77,124,111,.09)",
+        "--rose": "#a8574d", "--rose-dim": "rgba(168,87,77,.08)",
+        "--green": "#567d5e", "--blue": "#4a6a8a", "--violet": "#6d5f7d",
+        "--r-sm": "7px", "--r-md": "10px", "--r-lg": "14px", "--r-xl": "18px",
+        "--r-card": "13px", "--r-btn": "9px", "--r-input": "9px", "--r-chip": "99px",
+        "--shadow-1": "0 2px 8px rgba(52,46,38,.07)", "--shadow-2": "0 8px 28px rgba(52,46,38,.12)",
+        "--shadow-glow": "0 6px 22px rgba(63,85,102,.10)",
+        "--cmd-shadow": "0 24px 80px rgba(52,46,38,.18),0 0 0 1px rgba(35,32,26,.08)",
+        "--topbar-bg": "rgba(243,240,233,.82)", "--search-bg": "rgba(35,32,26,.05)", "--overlay-bg": "rgba(43,40,34,.35)",
+        "--hover-bg": "rgba(35,32,26,.05)", "--sky-end": "#e8e4d9",
+        "--well-bg": "rgba(35,32,26,.045)", "--raise-bg": "rgba(35,32,26,.04)",
+        "--card-bg": "linear-gradient(172deg,rgba(250,248,242,.92),rgba(240,236,227,.94))",
+        "--sidebar-bg": "rgba(238,234,225,.62)", "--mask-bg": "rgba(43,40,34,.35)",
+        "--toast-bg": "linear-gradient(170deg,#f6f3ec,#ebe7dc)", "--toast-ink": "#211f1b",
+        "--float-bg": "linear-gradient(170deg,#f7f4ed,#ece8dd)",
+        "--btn-bg": "rgba(35,32,26,.04)", "--btn-hover": "rgba(35,32,26,.08)",
+        "--btn-primary-bg": "linear-gradient(160deg,#47596b,#2c3a48)",
+        "--btn-primary-ink": "#f4f1e9",
+        "--btn-primary-shadow": "0 2px 10px rgba(44,58,72,.22)",
+        "--btn-primary-shadow-h": "0 4px 18px rgba(44,58,72,.32)",
+        "--inp-bg": "rgba(35,32,26,.05)",
+        "--sel-bg": "rgba(63,85,102,.20)", "--scrollbar": "rgba(35,32,26,.16)", "--scrollbar-hov": "rgba(35,32,26,.3)",
+        "--check-ink": "#f4f1e9", "--scheme": "light", "--glass-blur": "12px",
+        "--rip-c": "rgba(63,85,102,.14)",
+        "--neb1": NEB("rgba(110,106,96,.12)"), "--neb2": NEB("rgba(90,86,78,.10)"),
+        "--neb3": NEB("rgba(63,85,102,.08)"), "--neb4": NEB("rgba(120,116,106,.08)"),
+        "--orb1": "rgba(110,106,96,.12)", "--orb2": "rgba(63,85,102,.10)", "--orb3": "rgba(90,86,78,.10)",
+        "--orb-dot1": "#4d7c6f", "--orb-dot1-glow": "rgba(77,124,111,.4)",
+        "--orb-dot2": "#3f5566", "--orb-dot2-glow": "rgba(63,85,102,.4)",
+        "--orb-dot3": "#6d5f7d", "--orb-dot3-glow": "rgba(109,95,125,.4)",
+        "--pulse-c": "rgba(63,85,102,.4)",
+        "--title-glow": "rgba(63,85,102,.14)",
+        "--land-glow": "radial-gradient(circle,rgba(63,85,102,.07),rgba(110,106,96,.04) 45%,transparent 72%)",
+        "--modal-glow": "rgba(63,85,102,.06)",
+        "--modal-ring": "0 24px 80px rgba(52,46,38,.16),0 0 0 1px rgba(35,32,26,.06),0 0 110px -30px rgba(63,85,102,.16)",
+        "--chip-hot-b": "rgba(168,87,77,.40)", "--chip-hot-bg": "rgba(168,87,77,.09)",
+        "--chip-warm-b": "rgba(86,125,94,.36)", "--chip-warm-bg": "rgba(86,125,94,.08)",
+        "--chip-cool-b": "rgba(74,106,138,.36)", "--chip-cool-bg": "rgba(74,106,138,.08)",
+        "--chip-cold-b": "rgba(35,32,26,.20)", "--chip-cold-bg": "rgba(35,32,26,.03)",
+        "--vfill-hot": "linear-gradient(90deg,#2c3a48,var(--gold))",
+        "--rank2": "#8a8478", "--rank3": "#a8574d", "--tile-l": "34%", "--card-sheen": "rgba(255,255,255,.4)",
+        "--scene-img": svgUri(INK_MIST_SCENE), "--scene-opacity": "1", "--scene-blur": "0px",
+        "--scene-scrim": "linear-gradient(180deg,rgba(243,240,233,.4),rgba(243,240,233,.14) 34%,rgba(243,240,233,.26) 78%,rgba(243,240,233,.46))"
+      },
+      sky: {
+        stars: ["125,120,110", "125,120,110", "125,120,110", "95,105,115", "110,106,96", "130,126,116"],
+        hero: ["63,85,102", "95,105,115"],
+        shoot: ["120,116,106", "63,85,102", "150,146,136"],
+        constel: "100,96,88", constDot: "130,126,116"
+      }
+    },
+
+    /* ---------- 墨夜 · 寒江夜山（暗） ---------- */
+    "ink-night": {
+      meta: { name: "墨夜", sub: "寒江夜山 · 玄墨月色", dark: true },
+      vars: {
+        "--bg0": "#0b0d10", "--bg1": "#0e1115", "--bg2": "#131720", "--panel": "#101318", "--panel2": "#161a21",
+        "--line": "rgba(214,214,206,.10)", "--line2": "rgba(214,214,206,.22)",
+        "--ink": "#e8e6df", "--ink2": "#a9a79e", "--ink3": "#6f6e66", "--ink4": "#464540",
+        "--gold": "#c9c2ae", "--gold2": "#e4ded0", "--gold-dim": "rgba(201,194,174,.12)",
+        "--teal": "#8ba89f", "--teal-dim": "rgba(139,168,159,.10)",
+        "--rose": "#b08078", "--rose-dim": "rgba(176,128,120,.10)",
+        "--green": "#90a890", "--blue": "#8ea0b8", "--violet": "#a09ab0",
+        "--r-sm": "7px", "--r-md": "10px", "--r-lg": "14px", "--r-xl": "18px",
+        "--r-card": "13px", "--r-btn": "9px", "--r-input": "9px", "--r-chip": "99px",
+        "--shadow-1": "0 2px 10px rgba(0,0,0,.5)", "--shadow-2": "0 10px 34px rgba(0,0,0,.62)",
+        "--shadow-glow": "0 0 34px rgba(201,194,174,.08)",
+        "--cmd-shadow": "0 24px 80px rgba(0,0,0,.75),0 0 0 1px rgba(214,214,206,.06)",
+        "--topbar-bg": "rgba(11,13,16,.72)", "--search-bg": "rgba(8,10,12,.65)", "--overlay-bg": "rgba(5,6,8,.62)",
+        "--hover-bg": "rgba(232,230,223,.05)", "--sky-end": "#07080a",
+        "--well-bg": "rgba(8,10,12,.55)", "--raise-bg": "rgba(232,230,223,.05)",
+        "--card-bg": "linear-gradient(170deg,rgba(22,26,32,.78),rgba(14,17,21,.88))",
+        "--sidebar-bg": "rgba(10,12,15,.5)", "--mask-bg": "rgba(5,6,8,.6)",
+        "--toast-bg": "linear-gradient(170deg,#1c2027,#12151a)", "--toast-ink": "#e8e6df",
+        "--float-bg": "linear-gradient(170deg,#1a1e24,#101318)",
+        "--btn-bg": "rgba(232,230,223,.04)", "--btn-hover": "rgba(232,230,223,.08)",
+        "--btn-primary-bg": "linear-gradient(160deg,var(--gold2),var(--gold))",
+        "--btn-primary-ink": "#191c20",
+        "--btn-primary-shadow": "0 2px 14px rgba(201,194,174,.2)",
+        "--btn-primary-shadow-h": "0 4px 22px rgba(201,194,174,.32)",
+        "--inp-bg": "rgba(8,10,12,.6)",
+        "--sel-bg": "rgba(201,194,174,.24)", "--scrollbar": "rgba(214,214,206,.16)", "--scrollbar-hov": "rgba(214,214,206,.32)",
+        "--check-ink": "#191c20", "--scheme": "dark", "--glass-blur": "14px",
+        "--rip-c": "rgba(201,194,174,.16)",
+        "--neb1": NEB("rgba(150,152,158,.10)"), "--neb2": NEB("rgba(120,124,132,.08)"),
+        "--neb3": NEB("rgba(201,194,174,.07)"), "--neb4": NEB("rgba(100,104,112,.08)"),
+        "--orb1": "rgba(150,152,158,.12)", "--orb2": "rgba(201,194,174,.10)", "--orb3": "rgba(120,124,132,.10)",
+        "--orb-dot1": "#c9c2ae", "--orb-dot1-glow": "rgba(201,194,174,.6)",
+        "--orb-dot2": "#8ea0b8", "--orb-dot2-glow": "rgba(142,160,184,.6)",
+        "--orb-dot3": "#a09ab0", "--orb-dot3-glow": "rgba(160,154,176,.6)",
+        "--pulse-c": "rgba(201,194,174,.4)",
+        "--title-glow": "rgba(201,194,174,.2)",
+        "--land-glow": "radial-gradient(circle,rgba(201,194,174,.10),rgba(142,160,184,.05) 45%,transparent 72%)",
+        "--modal-glow": "rgba(201,194,174,.07)",
+        "--modal-ring": "0 24px 80px rgba(0,0,0,.78),0 0 0 1px rgba(214,214,206,.08),0 0 120px -30px rgba(201,194,174,.22)",
+        "--chip-hot-b": "rgba(176,128,120,.42)", "--chip-hot-bg": "rgba(176,128,120,.10)",
+        "--chip-warm-b": "rgba(144,168,144,.36)", "--chip-warm-bg": "rgba(144,168,144,.08)",
+        "--chip-cool-b": "rgba(142,160,184,.38)", "--chip-cool-bg": "rgba(142,160,184,.08)",
+        "--chip-cold-b": "rgba(214,214,206,.22)", "--chip-cold-bg": "rgba(214,214,206,.04)",
+        "--vfill-hot": "linear-gradient(90deg,#8a8474,var(--gold))",
+        "--rank2": "#9aa0aa", "--rank3": "#b08078", "--tile-l": "74%", "--card-sheen": "rgba(255,255,255,.06)",
+        "--scene-img": svgUri(INK_NIGHT_SCENE), "--scene-opacity": "1", "--scene-blur": "0px",
+        "--scene-scrim": "linear-gradient(180deg,rgba(11,13,16,.5),rgba(11,13,16,.22) 34%,rgba(11,13,16,.34) 78%,rgba(11,13,16,.52))"
+      },
+      sky: {
+        stars: ["196,198,204", "196,198,204", "196,198,204", "226,222,208", "168,176,188", "186,182,196"],
+        hero: ["226,222,208", "168,176,188"],
+        shoot: ["196,198,204", "226,222,208", "150,156,166"],
+        constel: "150,152,158", constDot: "200,200,196"
+      }
+    },
+
+    /* ---------- 自定义 · 动态主题（token 表由上传图片实时构建） ---------- */
+    "custom": {
+      meta: { name: "自定义", sub: "上传图片 · 亮度自动反色", dark: false, dynamic: true },
+      vars: null
     }
   };
 
   /* select 下拉箭头随主题 ink3 着色 */
   Object.keys(THEMES).forEach(function (id) {
+    if (!THEMES[id].vars) return;
     THEMES[id].vars["--select-arrow"] = arrowUri(THEMES[id].vars["--ink3"]);
   });
 
-  var ORDER = ["star-orbit", "dusk", "star-paper", "aurora", "jike", "neon", "ocean", "parchment", "hc"];
+  var ORDER = ["star-orbit", "dusk", "star-paper", "aurora", "jike", "neon", "ocean", "parchment", "hc", "ink-mist", "ink-night", "custom"];
   var _rzTimer = 0;
 
   /* ================================================================
@@ -11813,11 +12848,16 @@ loadAll().then(function(){
     /** 把一份主题 token 全量写入 <html> 内联变量 */
     static apply(id, opts) {
       opts = opts || {};
-      if (!THEMES[id]) id = ThemeEngine.DEFAULT;
-      var t = THEMES[id];
+      if (id !== "custom" && !THEMES[id]) id = ThemeEngine.DEFAULT;
+      var t = id === "custom" ? ThemeEngine.buildCustomTheme() : THEMES[id];
       var root = document.documentElement;
       var v = t.vars;
       for (var k in v) root.style.setProperty(k, v[k]);
+      /* 场景层重置：切回无场景主题时不残留旧值 */
+      root.style.setProperty("--scene-img", v["--scene-img"] || "none");
+      root.style.setProperty("--scene-opacity", v["--scene-opacity"] != null ? v["--scene-opacity"] : "1");
+      root.style.setProperty("--scene-blur", v["--scene-blur"] || "0px");
+      root.style.setProperty("--scene-scrim", v["--scene-scrim"] || "none");
       root.style.colorScheme = v["--scheme"];
       root.setAttribute("data-skin", id);
       ThemeEngine._cur = id;
@@ -11886,8 +12926,13 @@ loadAll().then(function(){
       var skin = ThemeEngine.DEFAULT;
       try {
         var raw = localStorage.getItem(ThemeEngine.LSKEY);
-        if (raw) { var s = JSON.parse(raw); if (s && s.skin && THEMES[s.skin]) skin = s.skin; }
+        if (raw) {
+          var s = JSON.parse(raw);
+          if (s && s.custom) ThemeEngine._custom = Object.assign({}, CUSTOM_DEFAULTS, s.custom);
+          if (s && s.skin && (THEMES[s.skin] || s.skin === "custom")) skin = s.skin;
+        }
       } catch (e) {}
+      if (skin === "custom" && !ThemeEngine.customCfg().img) skin = ThemeEngine.DEFAULT;
       ThemeEngine.apply(skin, { early: true });
     }
 
@@ -11989,6 +13034,182 @@ loadAll().then(function(){
         if (typeof global.applySkySettings === "function") global.applySkySettings();
         if (typeof global.toast === "function") global.toast("已切换到「" + THEMES[id].meta.name + "」主题", "ok");
       });
+    }
+
+    /* ================================================================
+       自定义主题 —— 上传图片 / 透明度 / 模糊 / 亮度自动反色
+       ================================================================ */
+    static customCfg() {
+      if (!ThemeEngine._custom) ThemeEngine._custom = Object.assign({}, CUSTOM_DEFAULTS);
+      return ThemeEngine._custom;
+    }
+
+    /** 更新自定义配置并持久化（随宿主设置一起存储），当前正在用自定义主题时即时刷新 */
+    static setCustom(patch, opts) {
+      var cfg = Object.assign(ThemeEngine.customCfg(), patch || {});
+      var save = !opts || opts.persist !== false;
+      if (save) {
+        try {
+          if (typeof global.settings === "object" && global.settings) {
+            global.settings.custom = cfg;
+            if (typeof global.persistSettings === "function") global.persistSettings();
+          } else if (typeof global.__persistCustom === "function") {
+            global.__persistCustom(cfg);
+          }
+        } catch (e) {}
+      }
+      if (ThemeEngine.current() === "custom") ThemeEngine.apply("custom", { animate: false });
+      try { document.dispatchEvent(new CustomEvent("sr:custom", { detail: { cfg: cfg } })); } catch (e) {}
+      return cfg;
+    }
+
+    /** 反色判定：亮图 → light 底（暗字）；暗图 → dark 底（亮字）。支持手动锁定 */
+    static customMode(cfg) {
+      cfg = cfg || ThemeEngine.customCfg();
+      if (cfg.scheme === "light" || cfg.scheme === "dark") return cfg.scheme;
+      return (cfg.lum == null || cfg.lum >= 135) ? "light" : "dark";
+    }
+
+    /** 以图片亮度选择深/浅基底，动态构建完整 token 表 */
+    static buildCustomTheme(cfg) {
+      cfg = Object.assign({}, CUSTOM_DEFAULTS, cfg || ThemeEngine.customCfg());
+      var mode = ThemeEngine.customMode(cfg);
+      var paper = mode === "light";
+      var base = THEMES[paper ? "star-paper" : "star-orbit"];
+      var v = Object.assign({}, base.vars);
+      var accent = tuneAccent(cfg.accent, mode);
+      if (paper) {
+        v["--bg0"] = "#f2f1ed"; v["--bg1"] = "#ecebe6"; v["--bg2"] = "#e6e4de";
+        v["--panel"] = "#f6f5f2"; v["--panel2"] = "#efeee9";
+        v["--line"] = "rgba(24,26,30,.10)"; v["--line2"] = "rgba(24,26,30,.20)";
+        v["--ink"] = "#1d1f23"; v["--ink2"] = "#474a50"; v["--ink3"] = "#787c84"; v["--ink4"] = "#a4a8b0";
+        v["--card-bg"] = "linear-gradient(172deg,rgba(252,252,250,.88),rgba(243,242,238,.9))";
+        v["--topbar-bg"] = "rgba(244,243,239,.78)"; v["--search-bg"] = "rgba(24,26,30,.05)";
+        v["--overlay-bg"] = "rgba(38,40,45,.38)"; v["--mask-bg"] = "rgba(38,40,45,.38)";
+        v["--sidebar-bg"] = "rgba(240,239,235,.6)";
+        v["--toast-bg"] = "linear-gradient(170deg,rgba(250,249,246,.96),rgba(240,239,234,.96))"; v["--toast-ink"] = "#1d1f23";
+        v["--float-bg"] = "linear-gradient(170deg,rgba(251,250,248,.97),rgba(241,240,236,.97))";
+        v["--well-bg"] = "rgba(24,26,30,.05)"; v["--raise-bg"] = "rgba(24,26,30,.04)";
+        v["--hover-bg"] = "rgba(24,26,30,.05)"; v["--inp-bg"] = "rgba(24,26,30,.05)";
+        v["--btn-bg"] = "rgba(24,26,30,.04)"; v["--btn-hover"] = "rgba(24,26,30,.08)";
+        v["--shadow-1"] = "0 2px 8px rgba(20,22,26,.08)"; v["--shadow-2"] = "0 8px 28px rgba(20,22,26,.14)";
+        v["--cmd-shadow"] = "0 24px 80px rgba(20,22,26,.16),0 0 0 1px rgba(24,26,30,.08)";
+        v["--modal-ring"] = "0 24px 80px rgba(20,22,26,.16),0 0 0 1px rgba(24,26,30,.06),0 0 110px -30px " + rgba(accent, .16);
+        v["--sky-end"] = "#e7e5df"; v["--check-ink"] = "#f6f5f2";
+        v["--tile-l"] = "36%"; v["--card-sheen"] = "rgba(255,255,255,.4)";
+        v["--neb1"] = NEB("rgba(120,124,132,.10)"); v["--neb2"] = NEB("rgba(100,104,112,.08)");
+        v["--neb3"] = NEB(rgba(accent, .08)); v["--neb4"] = NEB("rgba(130,134,142,.07)");
+        v["--orb1"] = "rgba(120,124,132,.12)"; v["--orb2"] = rgba(accent, .1); v["--orb3"] = "rgba(100,104,112,.1)";
+        v["--scene-scrim"] = "linear-gradient(180deg,rgba(242,241,237,.5),rgba(242,241,237,.2) 34%,rgba(242,241,237,.3) 78%,rgba(242,241,237,.48))";
+      } else {
+        v["--bg0"] = "#0a0c10"; v["--bg1"] = "#0d1015"; v["--bg2"] = "#11151c";
+        v["--panel"] = "#0f1218"; v["--panel2"] = "#141924";
+        v["--line"] = "rgba(220,224,232,.10)"; v["--line2"] = "rgba(220,224,232,.20)";
+        v["--ink"] = "#e9ebf0"; v["--ink2"] = "#a8adb8"; v["--ink3"] = "#6d7280"; v["--ink4"] = "#444956";
+        v["--card-bg"] = "linear-gradient(170deg,rgba(20,24,32,.72),rgba(12,15,20,.84))";
+        v["--topbar-bg"] = "rgba(10,12,16,.7)"; v["--search-bg"] = "rgba(8,10,14,.62)";
+        v["--overlay-bg"] = "rgba(5,6,9,.62)"; v["--mask-bg"] = "rgba(5,6,9,.62)";
+        v["--sidebar-bg"] = "rgba(9,11,15,.5)";
+        v["--toast-bg"] = "linear-gradient(170deg,rgba(24,28,38,.96),rgba(15,18,24,.96))"; v["--toast-ink"] = "#e9ebf0";
+        v["--float-bg"] = "linear-gradient(170deg,rgba(22,26,34,.97),rgba(13,16,21,.97))";
+        v["--well-bg"] = "rgba(8,10,14,.55)"; v["--raise-bg"] = "rgba(233,235,240,.05)";
+        v["--hover-bg"] = "rgba(233,235,240,.05)"; v["--inp-bg"] = "rgba(8,10,14,.6)";
+        v["--btn-bg"] = "rgba(233,235,240,.04)"; v["--btn-hover"] = "rgba(233,235,240,.08)";
+        v["--shadow-1"] = "0 2px 10px rgba(0,0,0,.5)"; v["--shadow-2"] = "0 10px 34px rgba(0,0,0,.62)";
+        v["--cmd-shadow"] = "0 24px 80px rgba(0,0,0,.78),0 0 0 1px rgba(220,224,232,.08)";
+        v["--modal-ring"] = "0 24px 80px rgba(0,0,0,.78),0 0 0 1px rgba(220,224,232,.08),0 0 120px -30px " + rgba(accent, .3);
+        v["--sky-end"] = "#06080b"; v["--check-ink"] = "#0a0c10";
+        v["--tile-l"] = "74%"; v["--card-sheen"] = "rgba(255,255,255,.06)";
+        v["--neb1"] = NEB("rgba(150,156,168,.10)"); v["--neb2"] = NEB("rgba(120,126,140,.08)");
+        v["--neb3"] = NEB(rgba(accent, .1)); v["--neb4"] = NEB("rgba(100,106,120,.08)");
+        v["--orb1"] = "rgba(150,156,168,.12)"; v["--orb2"] = rgba(accent, .12); v["--orb3"] = "rgba(120,126,140,.1)";
+        v["--scene-scrim"] = "linear-gradient(180deg,rgba(10,12,16,.52),rgba(10,12,16,.24) 34%,rgba(10,12,16,.34) 78%,rgba(10,12,16,.54))";
+      }
+      /* 强调色跟随图片主色调 */
+      v["--gold"] = accent;
+      v["--gold2"] = shade(accent, paper ? 0.16 : 0.1);
+      v["--gold-dim"] = rgba(accent, .12);
+      v["--rip-c"] = rgba(accent, paper ? .15 : .2);
+      v["--sel-bg"] = rgba(accent, paper ? .2 : .26);
+      v["--pulse-c"] = rgba(accent, .4);
+      v["--title-glow"] = rgba(accent, paper ? .14 : .24);
+      v["--modal-glow"] = rgba(accent, paper ? .06 : .09);
+      v["--shadow-glow"] = "0 6px 24px " + rgba(accent, .12);
+      v["--btn-primary-bg"] = "linear-gradient(160deg," + v["--gold2"] + ",var(--gold))";
+      v["--btn-primary-ink"] = paper ? "#f7f6f3" : "#14161a";
+      v["--btn-primary-shadow"] = "0 2px 12px " + rgba(accent, paper ? .22 : .28);
+      v["--btn-primary-shadow-h"] = "0 4px 20px " + rgba(accent, paper ? .32 : .42);
+      v["--vfill-hot"] = "linear-gradient(90deg," + v["--gold2"] + ",var(--gold))";
+      v["--chip-hot-b"] = rgba(accent, .4); v["--chip-hot-bg"] = rgba(accent, .1);
+      v["--orb-dot2"] = accent; v["--orb-dot2-glow"] = rgba(accent, .5);
+      v["--scheme"] = paper ? "light" : "dark";
+      v["--glass-blur"] = "16px";
+      /* 场景层：上传的图片 + 用户透明度 / 模糊度 */
+      v["--scene-img"] = cfg.img ? 'url("' + cfg.img + '")' : "none";
+      v["--scene-opacity"] = (Math.max(0, Math.min(100, cfg.opacity == null ? 100 : cfg.opacity)) / 100).toFixed(2);
+      v["--scene-blur"] = Math.max(0, Math.min(24, cfg.blur == null ? 0 : cfg.blur)) + "px";
+      v["--select-arrow"] = arrowUri(v["--ink3"]);
+      var sky = paper ? {
+        stars: ["120,124,132", "120,124,132", "120,124,132", "100,104,112", "130,134,142", "110,114,124"],
+        hero: ["110,114,124", "130,134,142"],
+        shoot: ["120,124,132", "100,104,112", "140,144,152"],
+        constel: "104,108,118", constDot: "130,134,142"
+      } : {
+        stars: ["200,204,214", "200,204,214", "200,204,214", "220,216,204", "176,184,198", "190,188,200"],
+        hero: ["220,216,204", "176,184,198"],
+        shoot: ["200,204,214", "220,216,204", "160,166,178"],
+        constel: "150,154,164", constDot: "204,206,214"
+      };
+      return { meta: { name: "自定义", sub: "上传图片 · 亮度自动反色", dark: !paper }, vars: v, sky: sky };
+    }
+
+    /** 分析图片：平均亮度 0~255 + 主色调（饱和度加权均值） */
+    static analyzeImage(src, cb) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = 96, h = Math.max(2, Math.round(96 * img.height / Math.max(1, img.width)));
+          var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+          var cx = cv.getContext("2d");
+          cx.drawImage(img, 0, 0, w, h);
+          var data = cx.getImageData(0, 0, w, h).data;
+          var sum = 0, n = 0, accR = 0, accG = 0, accB = 0, accN = 0;
+          for (var i = 0; i < data.length; i += 4) {
+            var r = data[i], g = data[i + 1], b = data[i + 2];
+            sum += 0.2126 * r + 0.7152 * g + 0.0722 * b; n++;
+            var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            var s = mx === 0 ? 0 : (mx - mn) / mx;
+            if (s > 0.18 && mx > 60) { accR += r; accG += g; accB += b; accN++; }
+          }
+          cb({ lum: Math.round(sum / Math.max(1, n)), accent: accN ? rgbToHex(accR / accN, accG / accN, accB / accN) : "" });
+        } catch (e) { cb({ lum: 120, accent: "" }); }
+      };
+      img.onerror = function () { cb({ lum: 120, accent: "" }); };
+      img.src = src;
+    }
+
+    /** 读取图片文件：等比压缩到 ≤1920px 的 JPEG dataURL，并附带亮度分析 */
+    static processFile(file, cb) {
+      if (!file || !/^image\//.test(file.type || "")) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var max = 1920, scale = Math.min(1, max / Math.max(img.width, img.height));
+          var w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+          var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+          var cx = cv.getContext("2d");
+          cx.fillStyle = "#101216"; cx.fillRect(0, 0, w, h);
+          cx.drawImage(img, 0, 0, w, h);
+          var dataUrl;
+          try { dataUrl = cv.toDataURL("image/jpeg", 0.82); } catch (e) { return; }
+          ThemeEngine.analyzeImage(dataUrl, function (a) {
+            cb({ img: dataUrl, width: w, height: h, lum: a.lum, accent: a.accent });
+          });
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
     }
 
     /** 接管旧版 applySkin()，让所有入口都走 ThemeEngine */
@@ -12790,7 +14011,11 @@ loadAll().then(function(){
       var built = this.buildData(DB, this._filter, this._exclude);
       this._built = built;
       if (built.nodes.length === 0) {
-        container.innerHTML = '<div class="view-empty"><div class="view-empty-icon"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div><div class="view-empty-title">这片星域是空的</div><div class="view-empty-desc">当前筛选条件下没有节点，调整图层或清除筛选试试</div></div>';
+        container.innerHTML = window._litEmpty
+          ? window._litEmpty(Object.values((DB && DB.bookmarks) || {}).length === 0
+              ? { const: "a", title: "这片星域还是空的", quote: "星未聚来，天幕已张", desc: "导入几枚书签，这片天空便会逐一点亮。" }
+              : { const: "a", title: "这片星域是空的", quote: "换一片星层，或许就有回响", desc: "当前筛选条件下没有节点，调整图层或清除筛选试试。" })
+          : '<div class="view-empty"><div class="view-empty-title">这片星域是空的</div><div class="view-empty-desc">当前筛选条件下没有节点，调整图层或清除筛选试试</div></div>';
         this._els = {}; return;
       }
       var rect = container.getBoundingClientRect();
@@ -14496,6 +15721,15 @@ loadAll().then(function(){
       var all = Object.values(DB.bookmarks || {});
       var bms = all.filter(function (b) { return !b.archived; });
       container.innerHTML = "";
+
+      if (all.length === 0) {
+        container.innerHTML = window._litEmpty ? window._litEmpty({
+          const: "a", title: "仪表盘还安静着", quote: "数未成诗，先养星河",
+          desc: "导入或添加几枚书签，脉搏便会在这里跳动。",
+          acts: typeof window.seedExampleData === "function" ? "<button class=\"btn sm primary\" onclick=\"seedExampleData();refreshDashboard()\">载入示例数据</button>" : ""
+        }) : "";
+        return;
+      }
 
       var widgets = [
         { span: "span3", html: this._wOverview(all, bms) },
@@ -16518,6 +17752,41 @@ function toggleGraphLegend() { var l = document.getElementById("graphLegend"); i
 /* ---------- rss ---------- */
 function openRssView() { closeAllViews(); var el = document.getElementById("rssView"); if (el) { el.classList.remove("hidden"); _enterFeatureMode(el, "rss"); } refreshRssFeedList(); }
 function closeRssView() { var el = document.getElementById("rssView"); if (el) el.classList.add("hidden"); _rssCurrentFeed = null; }
+/* ---------- literary layer: constellation empty states & epigraphs ---------- */
+var RSS_RECS = [
+  { name: "阮一峰的网络日志", url: "https://www.ruanyifeng.com/blog/atom.xml", desc: "科技爱好者的周刊，每周五如约而至" },
+  { name: "少数派", url: "https://sspai.com/feed", desc: "高效工作与品质生活的数字指南" },
+  { name: "Hacker News", url: "https://news.ycombinator.com/rss", desc: "硅谷风向，世界早潮" },
+  { name: "Solidot", url: "https://www.solidot.org/index.rss", desc: "奇闻异事，科技江湖" },
+  { name: "V2EX", url: "https://www.v2ex.com/index.xml", desc: "创意工作者的清晨社区" },
+  { name: "机核 GCORES", url: "https://www.gcores.com/rss", desc: "不止是游戏的声音" }
+];
+function _litConst(v) {
+  var P = (v === "b")
+    ? [[14, 30], [52, 62], [94, 40], [136, 68], [176, 36], [206, 60]]
+    : [[14, 66], [50, 34], [92, 54], [132, 22], [172, 48], [206, 26]];
+  var pts = P.map(function (p) { return p[0] + "," + p[1]; }).join(" ");
+  var stars = P.map(function (p, i) {
+    var r = i % 3 === 0 ? 2.6 : (i % 2 === 0 ? 1.9 : 1.4);
+    return "<circle style=\"animation-delay:" + (i * 0.45).toFixed(2) + "s\" cx=\"" + p[0] + "\" cy=\"" + p[1] + "\" r=\"" + r + "\"/>";
+  }).join("");
+  return "<svg class=\"lit-const\" width=\"220\" height=\"92\" viewBox=\"0 0 220 92\" fill=\"none\" aria-hidden=\"true\">" +
+    "<polyline points=\"" + pts + "\" stroke=\"currentColor\" stroke-opacity=\".28\" stroke-width=\"1\" stroke-dasharray=\"3 5\"/>" + stars + "</svg>";
+}
+function _litEmpty(o) {
+  return "<div class=\"lit-empty" + (o.cls ? " " + o.cls : "") + "\">" + _litConst(o.const || "a") +
+    "<div class=\"lit-title\">" + o.title + "</div>" +
+    (o.quote ? "<div class=\"lit-quote\">" + o.quote + "</div>" : "") +
+    (o.desc ? "<div class=\"lit-desc\">" + o.desc + "</div>" : "") +
+    (o.acts ? "<div class=\"lit-acts\">" + o.acts + "</div>" : "") + "</div>";
+}
+function rssSubscribeRec(url, name) {
+  for (var i = 0; i < _rssFeeds.length; i++) if (_rssFeeds[i].url === url) { toast("已订阅过「" + name + "」", "info"); return; }
+  _rssFeeds.push({ name: name, url: url, unread: 0, items: [], addedAt: Date.now() });
+  try { localStorage.setItem("sr_rss_feeds", JSON.stringify(_rssFeeds)); } catch (e) {}
+  refreshRssFeedList();
+  toast("已订阅「" + name + "」，潮水将按时抵达", "ok");
+}
 function refreshRssFeedList() {
   var list = document.getElementById("rssFeedList");
   if (!list) return;
@@ -16526,11 +17795,18 @@ function refreshRssFeedList() {
   var badge = document.getElementById("rssTotalBadge");
   if (badge) badge.textContent = _rssFeeds.length;
   if (_rssFeeds.length === 0) {
-    list.innerHTML = "<div class=\"view-empty\" style=\"padding:20px;\"><div class=\"view-empty-icon\">&#x1F4E1;</div><div class=\"view-empty-title\">暂无订阅</div><div class=\"view-empty-desc\">点击右上角 + 添加 RSS 源</div></div>";
+    list.innerHTML = _litEmpty({ const: "a", cls: "lit-empty--side", title: "海平面还很安静", quote: "潮水未至，先备灯塔", desc: "世界的消息，正等在海平线外。" });
     var il = document.getElementById("rssItemList");
-    if (il) il.innerHTML = "";
+    if (il) il.innerHTML = "<div class=\"rss-rec-wrap\">" +
+      _litEmpty({ const: "b", title: "拾几路潮水", quote: "潮信有期，不负等待", desc: "下面几路是不错的起点，一键订阅；也可以在右上角自定义添加。" }) +
+      "<div class=\"rss-rec-list\">" + RSS_RECS.map(function (r) {
+        return "<div class=\"rss-rec\"><div class=\"rss-rec-name\">" + _esc(r.name) + "</div>" +
+          "<div class=\"rss-rec-desc\">" + _esc(r.desc) + "</div>" +
+          "<div class=\"rss-rec-foot\"><span class=\"rss-rec-host\">" + _esc(_hostOf(r.url)) + "</span>" +
+          "<button class=\"rss-rec-btn\" data-url=\"" + _esc(r.url) + "\" data-name=\"" + _esc(r.name) + "\" onclick=\"rssSubscribeRec(this.dataset.url,this.dataset.name)\">订阅</button></div></div>";
+      }).join("") + "</div></div>";
     var t = document.getElementById("rssViewTitle");
-    if (t) t.textContent = "选择订阅源查看文章";
+    if (t) t.textContent = "拾几路潮水";
     return;
   }
   list.innerHTML = _rssFeeds.map(function (f, i) {
@@ -16555,7 +17831,7 @@ function loadRssItems(feedIdx) {
   if (!il) return;
   var items = feed.items || [];
   if (items.length === 0) {
-    il.innerHTML = "<div class=\"view-empty\"><div class=\"view-empty-icon\">&#x1F4E1;</div><div class=\"view-empty-title\">暂无文章</div></div>";
+    il.innerHTML = _litEmpty({ const: "b", title: "这一源暂时无文", quote: "潮水有信，终会再来", desc: "点右上角「刷新」去取一次潮水，或稍后再来。" });
     return;
   }
   il.innerHTML = items.map(function (item) {
@@ -16662,10 +17938,10 @@ function refreshVersionTimeline() {
   var commits = [];
   try { var s = localStorage.getItem("sr_version_history"); if (s) commits = JSON.parse(s); } catch (e) {}
   if (!commits || commits.length === 0) {
-    c.innerHTML = "<div class=\"view-empty\"><div class=\"view-empty-icon\">&#x1F4C5;</div><div class=\"view-empty-title\">暂无历史</div><div class=\"view-empty-desc\">书签发生变更后会自动生成快照版本，也可以点右上角手动提交</div></div>";
+    c.innerHTML = _litEmpty({ const: "a", title: "还没有快照", quote: "凡走过，必留痕", desc: "书签发生变更时会自动生成快照；也可以在右上角手动提交，为此刻立碑。", acts: "<button class=\"btn sm primary\" onclick=\"openCommitDialog()\">为此刻立碑</button>" });
     return;
   }
-  var head = "<div class=\"vh-summary\"><b>" + commits.length + "</b> 个版本 · 当前 <b>" + Object.values(DB.bookmarks || {}).length + "</b> 条书签 · 点「回滚」可恢复到任意快照</div>";
+  var head = "<div class=\"vh-epigraph\">每一次提交，都是写给过去自己的一封信</div><div class=\"vh-summary\"><b>" + commits.length + "</b> 个版本 · 当前 <b>" + Object.values(DB.bookmarks || {}).length + "</b> 条书签 · 点「回滚」可恢复到任意快照</div>";
   c.innerHTML = head + commits.slice().reverse().map(function (cm, i) {
     var p = [];
     if (cm.diff) {
@@ -16757,8 +18033,8 @@ function renderTagManager() {
   var badge = document.getElementById("tagTotalBadge");
   if (badge) badge.textContent = tags.length;
   if (tags.length === 0) {
-    list.innerHTML = "<div class=\"view-empty\" style=\"padding:20px;\"><div class=\"view-empty-icon\">&#x1F3F7;&#xFE0F;</div><div class=\"view-empty-title\">暂无标签</div><div class=\"view-empty-desc\">在书签详情里添加标签</div></div>";
-    var d0 = document.getElementById("tagManagerDetail"); if (d0) d0.innerHTML = "<div class=\"view-empty\"><div class=\"view-empty-desc\">暂无标签</div></div>";
+    list.innerHTML = _litEmpty({ const: "a", cls: "lit-empty--side", title: "还没有标签", quote: "命名即占有", desc: "在书签抽屉里为它起个名字，它会在这里升成一颗星。" });
+    var d0 = document.getElementById("tagManagerDetail"); if (d0) d0.innerHTML = _litEmpty({ const: "b", title: "标签星图", quote: "标签是你给星辰起的名字", desc: "先给一枚书签打上标签，这里便会亮起第一颗星。" });
     return;
   }
   if (_tmActiveTag && !tagMap[_tmActiveTag]) _tmActiveTag = null;
@@ -16768,7 +18044,7 @@ function renderTagManager() {
     return "<div class=\"tm-tag-item" + active + "\" onclick=\"selectTagManagerTag('" + safe + "')\">" +
       "<span class=\"tm-tag-name\">" + _esc(t[0]) + "</span><span class=\"tm-tag-count\">" + t[1] + "</span></div>";
   }).join("");
-  if (_tmActiveTag) _renderTagDetail(_tmActiveTag);
+  if (_tmActiveTag) _renderTagDetail(_tmActiveTag); else _renderTagOverview();
 }
 function selectTagManagerTag(name) { _tmActiveTag = name; renderTagManager(); }
 function _renderTagDetail(name) {
@@ -16783,7 +18059,75 @@ function _renderTagDetail(name) {
   }).join("");
   d.innerHTML = html;
 }
-function mergeDuplicateTags() { toast("敬请期待", "ok"); }
+function _renderTagOverview() {
+  var d = document.getElementById("tagManagerDetail");
+  if (!d) return;
+  var tagMap = _tmTagMap();
+  var tags = Object.entries(tagMap).sort(function (a, b) { return b[1] - a[1]; });
+  var all = Object.values(DB.bookmarks || {}).filter(function (b) { return !b.archived; });
+  var untagged = all.filter(function (b) { return _parseTags(b.tags).length === 0; }).length;
+  var named = all.length - untagged;
+  var top = tags.slice(0, 8);
+  d.innerHTML = "<div class=\"tm-ov\">" +
+    "<div class=\"tm-ov-head\">" + _litConst("a") +
+    "<div class=\"tm-ov-quote\">标签是你给星辰起的名字</div>" +
+    "<div class=\"tm-ov-sub\">TAG ATLAS · 标签星图</div></div>" +
+    "<div class=\"tm-ov-stats\">" +
+    "<div class=\"tm-ov-stat\"><b>" + tags.length + "</b><span>枚标签</span></div>" +
+    "<div class=\"tm-ov-stat\"><b>" + named + "</b><span>条已命名</span></div>" +
+    "<div class=\"tm-ov-stat\"><b>" + untagged + "</b><span>条待命名</span></div></div>" +
+    (top.length ? "<div class=\"tm-ov-sec\">最亮的几颗</div><div class=\"tm-ov-chips\">" + top.map(function (t) {
+      var safe = _esc(t[0]).replace(/'/g, "&#39;");
+      return "<button class=\"tm-ov-chip\" onclick=\"selectTagManagerTag('" + safe + "')\">" + _esc(t[0]) + "<i>" + t[1] + "</i></button>";
+    }).join("") + "</div>" : "") +
+    "<div class=\"tm-ov-hint\">点左侧任意标签，看它名下的星辰</div></div>";
+}
+function mergeDuplicateTags() {
+  var norm = function (t) { return t.trim().toLowerCase().replace(/\s+/g, " "); };
+  var groups = {};
+  Object.values(DB.bookmarks || {}).forEach(function (b) {
+    _parseTags(b.tags).forEach(function (t) {
+      var k = norm(t); if (!k) return;
+      (groups[k] = groups[k] || {});
+      groups[k][t] = (groups[k][t] || 0) + 1;
+    });
+  });
+  var canonOf = {}, pairs = 0;
+  Object.keys(groups).forEach(function (k) {
+    var variants = Object.keys(groups[k]);
+    if (variants.length < 2) return;
+    pairs++;
+    variants.sort(function (x, y) { return groups[k][y] - groups[k][x] || x.length - y.length; });
+    canonOf[k] = variants[0];
+  });
+  /* 大小写/空白变体归一；同 norm 的精确重复也一并去重 */
+  var touched = 0;
+  Object.values(DB.bookmarks || {}).forEach(function (b) {
+    var tags = _parseTags(b.tags);
+    if (!tags.length) return;
+    var out = [], seenNorm = {}, changed = false;
+    tags.forEach(function (t) {
+      var k = norm(t);
+      var rep = canonOf[k] || t.trim();
+      if (seenNorm[k]) { changed = true; return; }
+      seenNorm[k] = true;
+      if (rep !== t) changed = true;
+      out.push(rep);
+    });
+    if (changed) {
+      b.tags = Array.isArray(b.tags) ? out : out.join(",");
+      touched++;
+    }
+  });
+  if (touched) {
+    if (typeof touch === "function") touch();
+    renderTagManager();
+    if (typeof renderAll === "function") renderAll();
+    toast("已合并 " + pairs + " 组重复标签，涉及 " + touched + " 条书签", "ok");
+  } else {
+    toast("没有发现重复标签，星图依旧", "info");
+  }
+}
 
 /* ---------- reading list & reader ---------- */
 function openReadingListView(navKey) { closeAllViews(); var el = document.getElementById("readingListView"); if (el) { el.classList.remove("hidden"); _enterFeatureMode(el, navKey || "reading-list"); } renderReadList(); }
@@ -16793,10 +18137,13 @@ function renderReadList() {
   if (!c) return;
   var items = Object.values(DB.bookmarks).filter(function (b) { return b.contentStatus === "fetched" || b.content; });
   if (items.length === 0) {
-    c.innerHTML = "<div class=\"view-empty\"><div class=\"view-empty-icon\">&#x1F4CB;</div><div class=\"view-empty-title\">稍后读清单</div><div class=\"view-empty-desc\">抓取书签正文后，文章会出现在这里</div></div>";
+    c.innerHTML = _litEmpty({ const: "a", title: "今夜无未读", quote: "书架空着，是在等一篇好文章", desc: "在书签抽屉里点「抓取正文」，文章便会进入这片夜空。", acts: "<button class=\"btn sm\" onclick=\"closeAllViews()\">回到书签</button>" });
     return;
   }
-  c.innerHTML = "<div class=\"rl-summary\">" + items.length + " 篇文章</div>" + items.map(function (b) {
+  var mins = items.reduce(function (s2, b) { return s2 + (parseInt(b.readingTime, 10) || 5); }, 0);
+  c.innerHTML = "<div class=\"rl-band\">" + _litConst("b") +
+    "<div><div class=\"rl-band-quote\">未读如星，攒了 " + items.length + " 颗</div>" +
+    "<div class=\"rl-band-sub\">预计 " + mins + " 分钟读完 · 今夜挑一颗摘下吧</div></div></div>" + items.map(function (b) {
     return "<div class=\"rl-item\"><span class=\"rl-title\" onclick=\"openReaderSession('" + b.id + "')\">" + _esc(b.title || b.url) + "</span><span class=\"rl-meta\">" + (b.readingTime || "?") + " min</span></div>";
   }).join("");
 }
@@ -16826,7 +18173,7 @@ function readerRender(bm) {
   if (c) {
     if (bm.content) c.innerHTML = bm.content;
     else if (bm.excerpt) c.innerHTML = "<p>" + _esc(bm.excerpt) + "</p>";
-    else c.innerHTML = "<div class=\"view-empty\"><div class=\"view-empty-icon\">&#x1F4D6;</div><div class=\"view-empty-title\">暂无正文</div><div class=\"view-empty-desc\">点击「抓取正文」获取内容</div></div>";
+    else c.innerHTML = _litEmpty({ const: "a", title: "正文还未到来", quote: "灯已点亮，只欠一卷", desc: "点右上角「抓取」，把文章请到灯下。", acts: "<button class=\"btn sm primary\" onclick=\"readerFetchContent()\">抓取正文</button>" });
   }
   bm.read = true;
   if (typeof touch === "function") touch();
@@ -16926,11 +18273,7 @@ function renderTimelineView(mode) {
     .sort(function (a, b) { return (b.createdAt || b.updatedAt) - (a.createdAt || a.updatedAt); });
 
   if (bms.length === 0) {
-    c.innerHTML = "<div class=\"view-empty tl-empty\"><div class=\"tl-empty-orb\">" +
-      "<svg width=\"40\" height=\"40\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\" ry=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg>" +
-      "</div><div class=\"view-empty-title\">时间线还是空的</div>" +
-      "<div class=\"view-empty-desc\">添加或导入书签后，这里会按时间串成一条星河轨迹，记录你收藏的每一步</div>" +
-      "<div class=\"ve-acts\"><button class=\"btn sm primary\" onclick=\"seedExampleData()\">载入示例数据</button></div>";
+    c.innerHTML = _litEmpty({ const: "a", title: "时间线还是空的", quote: "星河在等第一枚足迹", desc: "添加或导入书签后，这里会按时间串成一条星河轨迹，记录你收藏的每一步。", acts: "<button class=\"btn sm primary\" onclick=\"seedExampleData()\">载入示例数据</button>" });
     return;
   }
 
@@ -17268,7 +18611,8 @@ window.closeAllViews = closeAllViews;
 window.openGraphView = openGraphView; window.closeGraphView = closeGraphView; window.refreshGraph = refreshGraph; window.toggleGraphLegend = toggleGraphLegend;
 window.openRssView = openRssView; window.closeRssView = closeRssView; window.refreshRssFeedList = refreshRssFeedList; window.loadRssItems = loadRssItems;
 window.openRssAddDialog = openRssAddDialog; window.closeRssAddDialog = closeRssAddDialog; window.discoverRssFeed = discoverRssFeed; window.confirmAddRssFeed = confirmAddRssFeed;
-window.refreshAllRssFeeds = refreshAllRssFeeds; window.rssSaveAsBookmark = rssSaveAsBookmark;
+window.refreshAllRssFeeds = refreshAllRssFeeds; window.rssSaveAsBookmark = rssSaveAsBookmark; window.rssSubscribeRec = rssSubscribeRec;
+window._litEmpty = _litEmpty; window._litConst = _litConst;
 window.openDashboard = openDashboard; window.closeDashboard = closeDashboard; window.refreshDashboard = refreshDashboard;
 window.openVersionHistory = openVersionHistory; window.closeVersionHistory = closeVersionHistory; window.refreshVersionTimeline = refreshVersionTimeline;
 window.openCommitDialog = openCommitDialog; window.closeCommitDialog = closeCommitDialog; window.confirmCommit = confirmCommit; window.vhRollback = vhRollback;
@@ -17286,6 +18630,377 @@ window.scheduleAutoCommit = scheduleAutoCommit; window.addSettingsSections = add
 window.updateTagCount = updateTagCount; window.updateReadingListCount = updateReadingListCount; window.updateRssUnreadCount = updateRssUnreadCount;
 window.cmdFetchContent = cmdFetchContent; window.cmdSummarizeInteractive = cmdSummarizeInteractive; window.cmdExport = cmdExport;
 window.cmdArchive = cmdArchive; window.cmdTag = cmdTag; window.cmdMergeDupes = cmdMergeDupes; window.showKeyboardHelp = showKeyboardHelp;
+</script>
+
+<script>
+/* ===== MODULE: nav-controller.js */
+/* ================================================================
+   modules/nav-controller.js — Nav 统一导航控制器
+   所有"返回"的唯一出口：
+   - 视图状态 → hash 深链（刷新 / 分享 / 浏览器前进后退精确还原）
+   - data-back 按钮统一委托（不再内联 onclick）
+   - ESC 覆盖层优先级：命令面板 > 扩展模态 > 右键菜单 > 模态 > 抽屉 > 功能视图
+   - 视图进出场转场动画（prefers-reduced-motion 降级）
+   - 右缘滑动返回手势
+   语法：
+     #/home | #/folder/<id> | #/smart/<key>
+     #/graph #/rss #/dashboard #/history #/tag-manager #/reading-list #/timeline
+     #/reader/<bmId>
+   ================================================================ */
+(function (global) {
+  "use strict";
+
+  var HASH_HOME = "#/home";
+
+  /* hash 头 → 功能面板 id */
+  var FEATURE_OF_HASH = {
+    "graph": "graphView", "rss": "rssView", "dashboard": "dashboardView",
+    "history": "vhView", "tag-manager": "tagManagerView",
+    "reading-list": "readingListView", "timeline": "timelineView"
+  };
+  var HASH_OF_FEATURE = {};
+  Object.keys(FEATURE_OF_HASH).forEach(function (h) { HASH_OF_FEATURE[FEATURE_OF_HASH[h]] = h; });
+
+  /* ---------- 内部状态 ---------- */
+  var _initialized = false;
+  var _ready = false;          /* 深链还原完成后才允许写 hash（防止初始化阶段覆盖深链） */
+  var _syncing = false;        /* hash → UI 同步中（抑制回写） */
+  var _ignoreHash = false;     /* 下一次 hashchange 是我们自己写的 */
+  var _navPushes = 0;          /* 本会话内 push 过的历史条目数（判断能否 history.back） */
+
+  /* ---------- 小工具 ---------- */
+  function $(id) { return document.getElementById(id); }
+  /* DB 是模板层 let 绑定（不在 window 上），用安全访问器读取 */
+  function getDB() { try { return (typeof DB !== "undefined") ? DB : null; } catch (e) { return null; } }
+  function isVisible(id) { var e = $(id); return !!e && !e.classList.contains("hidden"); }
+  function prefersMotion() {
+    try { return !global.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return true; }
+  }
+  function featureActive() {
+    var m = $("main"); return !!(m && m.classList.contains("feature-active"));
+  }
+  function visibleFeaturePanel() {
+    for (var h in FEATURE_OF_HASH) { if (isVisible(FEATURE_OF_HASH[h])) return $(FEATURE_OF_HASH[h]); }
+    return null;
+  }
+
+  /* ---------- hash 解析 / 生成 ---------- */
+  function parseHash() {
+    var h = location.hash || "";
+    if (!h || h === "#" || h === "#/" || h === HASH_HOME) return { type: "home" };
+    var parts = h.replace(/^#\//, "").split("/");
+    var head = parts[0];
+    var arg = "";
+    try { arg = decodeURIComponent(parts[1] || ""); } catch (e) { arg = parts[1] || ""; }
+    if (head === "folder") return { type: "folder", id: arg || null };
+    if (head === "smart") return { type: "smart", id: arg };
+    if (head === "reader") return { type: "reader", id: arg };
+    if (FEATURE_OF_HASH[head]) return { type: "feature", id: head };
+    return { type: "home" };
+  }
+
+  function hashOfRoot() {
+    var v = (typeof view !== "undefined") ? view : null;
+    if (v && v.type === "smart" && v.id) return "#/smart/" + encodeURIComponent(v.id);
+    if (v && v.type === "folder" && v.id) return "#/folder/" + encodeURIComponent(v.id);
+    return HASH_HOME;
+  }
+
+  function hashOfState(s) {
+    if (s.type === "feature") return "#/" + s.id;
+    if (s.type === "reader") return "#/reader/" + encodeURIComponent(s.id || "");
+    if (s.type === "smart") return "#/smart/" + encodeURIComponent(s.id);
+    if (s.type === "folder") return "#/folder/" + encodeURIComponent(s.id || "");
+    return HASH_HOME;
+  }
+
+  function currentState() {
+    if (featureActive()) {
+      if (isVisible("readerView") && global._readerBmId) return { type: "reader", id: global._readerBmId };
+      var p = visibleFeaturePanel();
+      if (p && HASH_OF_FEATURE[p.id]) return { type: "feature", id: HASH_OF_FEATURE[p.id] };
+    }
+    var v = (typeof view !== "undefined") ? view : null;
+    if (v && v.type === "smart" && v.id) return { type: "smart", id: v.id };
+    if (v && v.type === "folder" && v.id) return { type: "folder", id: v.id };
+    return { type: "home" };
+  }
+
+  function sameState(a, b) { return a.type === b.type && (a.id || null) === (b.id || null); }
+
+  /* ---------- hash 写入 ---------- */
+  function writeHash(h, push) {
+    if (_syncing || !_ready) return;
+    var cur = location.hash || "";
+    if (cur === h) return;
+    if (push) {
+      _ignoreHash = true;
+      _navPushes++;
+      location.hash = h;
+    } else {
+      try { history.replaceState(null, "", location.pathname + location.search + h); } catch (e) {}
+    }
+  }
+
+  /* ---------- 转场动画 ---------- */
+  function animateIn(panel) {
+    if (!panel || !prefersMotion()) return;
+    panel.classList.remove("view-enter");
+    void panel.offsetWidth; /* 重启动画 */
+    panel.classList.add("view-enter");
+  }
+
+  function closeFeatureAnimated(cb) {
+    var panel = visibleFeaturePanel();
+    if (!panel || !prefersMotion()) {
+      if (typeof closeFeaturePanels === "function") closeFeaturePanels();
+      if (cb) cb();
+      return;
+    }
+    panel.classList.add("view-exit");
+    var done = false;
+    var fin = function () {
+      if (done) return; done = true;
+      panel.classList.remove("view-exit");
+      if (typeof closeFeaturePanels === "function") closeFeaturePanels();
+      if (cb) cb();
+    };
+    panel.addEventListener("animationend", fin, { once: true });
+    setTimeout(fin, 280);
+  }
+
+  /* ---------- 状态切换（单一渲染出口，不写 hash） ---------- */
+  function transition(target) {
+    var cur = currentState();
+    if (sameState(target, cur)) return;
+
+    if (target.type === "feature") {
+      var opener = {
+        "graph": global.openGraphView, "rss": global.openRssView, "dashboard": global.openDashboard,
+        "history": global.openVersionHistory, "tag-manager": global.openTagManagerView,
+        "reading-list": global.openReadingListView, "timeline": global.openTimelineView
+      }[target.id];
+      if (typeof opener === "function") opener();
+      return;
+    }
+    if (target.type === "reader") {
+      var db0 = getDB();
+      if (target.id && db0 && db0.bookmarks && db0.bookmarks[target.id] && typeof global.openReaderSession === "function") {
+        global.openReaderSession(target.id);
+      }
+      return;
+    }
+
+    /* home / folder / smart —— 根层视图 */
+    var applyRoot = function () {
+      if (typeof view === "undefined") return;
+      if (target.type === "folder") {
+        var db1 = getDB();
+        if (target.id && db1 && db1.folders && !db1.folders[target.id]) {
+          view = { type: "folder", id: null };
+        } else {
+          view = { type: "folder", id: target.id || null };
+        }
+      } else if (target.type === "smart") {
+        view = { type: "smart", id: target.id };
+      } else {
+        view = { type: "folder", id: null };
+      }
+      if (typeof global.renderAll === "function") global.renderAll();
+    };
+
+    if (featureActive()) closeFeatureAnimated(applyRoot);
+    else applyRoot();
+  }
+
+  /* ---------- hashchange → UI ---------- */
+  function onHashChange() {
+    if (_ignoreHash) { _ignoreHash = false; return; }
+    var target = parseHash();
+    if (target.type === "home") _navPushes = 0;
+    else if (_navPushes > 0) _navPushes = Math.max(0, _navPushes - 1);
+    _syncing = true;
+    try { transition(target); } finally { _syncing = false; }
+  }
+
+  /* ---------- 对外 API ---------- */
+  var Nav = {
+    /** 返回上一层：优先浏览器历史，其次回到根视图 */
+    back: function () {
+      if (_navPushes > 0 && history.length > 1) { history.back(); return; }
+      _navPushes = 0;
+      _syncing = true;
+      try { transition({ type: "home" }); } finally { _syncing = false; }
+      writeHash(HASH_HOME, false);
+    },
+    /** 深链跳转（push 历史） */
+    go: function (hash) {
+      writeHash(hash, true);
+      _syncing = true;
+      try { transition(parseHash()); } finally { _syncing = false; }
+    },
+    home: function () { Nav.back(); },
+    canBack: function () { return featureActive(); },
+
+    /**
+     * ESC 统一优先级。返回 true = 已消费。
+     * 命令面板 > 扩展模态(OCR/RSS/提交) > 右键菜单 > 模态 > 抽屉 > 功能视图
+     */
+    resolveEsc: function () {
+      var cls = function (sel, c) { var e = document.querySelector(sel); return !!(e && e.classList.contains(c)); };
+      if (global.cmdOpen && cls("#cmdMask", "show")) { if (global.closeCmdPalette) global.closeCmdPalette(); return true; }
+      if (typeof global.closeExtModals === "function" && global.closeExtModals()) return true;
+      if (cls("#ctx", "show")) { if (global.hideCtx) global.hideCtx(); return true; }
+      if (cls("#mask", "show")) { if (global.closeModal) global.closeModal(); return true; }
+      if (cls("#drawer", "show")) { if (global.closeDrawer) global.closeDrawer(); return true; }
+      if (featureActive()) {
+        if (typeof global.graphConsumeEsc === "function" && global.graphConsumeEsc()) return true;
+        Nav.back();
+        return true;
+      }
+      return false;
+    },
+
+    currentState: currentState,
+    parseHash: parseHash
+  };
+
+  /* ---------- 包装既有 open/close：自动同步 hash + 入场动画 ---------- */
+  function wrapFn(name, after) {
+    var orig = global[name];
+    if (typeof orig !== "function") return;
+    global[name] = function () {
+      var r = orig.apply(this, arguments);
+      try { after.apply(this, arguments); } catch (e) {}
+      return r;
+    };
+  }
+
+  function noteFeature(panelId, hash) {
+    animateIn($(panelId));
+    writeHash(hash, true);
+  }
+
+  function installWrappers() {
+    wrapFn("openGraphView", function () { noteFeature("graphView", "#/graph"); });
+    wrapFn("openRssView", function () { noteFeature("rssView", "#/rss"); });
+    wrapFn("openDashboard", function () { noteFeature("dashboardView", "#/dashboard"); });
+    wrapFn("openVersionHistory", function () { noteFeature("vhView", "#/history"); });
+    wrapFn("openTagManagerView", function () { noteFeature("tagManagerView", "#/tag-manager"); });
+    wrapFn("openReadingListView", function () { noteFeature("readingListView", "#/reading-list"); });
+    wrapFn("openTimelineView", function () { noteFeature("timelineView", "#/timeline"); });
+    wrapFn("openReaderSession", function (bmId) {
+      animateIn($("readerView"));
+      if (bmId) writeHash("#/reader/" + encodeURIComponent(bmId), true);
+    });
+    /* 关闭功能视图 → 根视图 hash（replace，不产生历史） */
+    wrapFn("closeAllViews", function () { writeHash(hashOfRoot(), false); });
+    /* 根层导航（folder/smart 切换）→ replace 同步 hash，保证刷新还原 */
+    wrapFn("renderAll", function () {
+      if (!featureActive()) writeHash(hashOfRoot(), false);
+    });
+  }
+
+  /* ---------- 统一 data-back 委托 ---------- */
+  function installDelegation() {
+    document.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest("[data-back]") : null;
+      if (!b) return;
+      e.preventDefault();
+      Nav.back();
+    });
+  }
+
+  /* ---------- 右缘滑动返回 ---------- */
+  function installEdgeSwipe() {
+    var EDGE = 26, NEED = 72, track = null, hint = null;
+
+    function makeHint() {
+      var d = document.createElement("div");
+      d.className = "sr-edge-hint";
+      d.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+      document.body.appendChild(d);
+      return d;
+    }
+
+    document.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (!featureActive()) return;
+      if (e.clientX > window.innerWidth - EDGE) {
+        track = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      }
+    }, true);
+
+    document.addEventListener("pointermove", function (e) {
+      if (!track || e.pointerId !== track.id) return;
+      var dx = track.x - e.clientX; /* 向左滑为返回方向？不：右缘手势 = 向左拖 */
+      if (dx > 8 && !hint && prefersMotion()) hint = makeHint();
+      if (hint) {
+        var p = Math.min(1, Math.max(0, dx / (NEED * 1.6)));
+        hint.style.opacity = String(0.25 + p * 0.75);
+        hint.style.transform = "translateY(-50%) translateX(" + (-Math.min(dx, NEED) * 0.4) + "px)";
+      }
+    }, true);
+
+    function end(e) {
+      if (!track || e.pointerId !== track.id) return;
+      var dx = track.x - e.clientX;
+      var dy = Math.abs(e.clientY - track.y);
+      track = null;
+      if (hint) { hint.remove(); hint = null; }
+      if (dx > NEED && dy < 90 && featureActive()) Nav.back();
+    }
+    document.addEventListener("pointerup", end, true);
+    document.addEventListener("pointercancel", function (e) {
+      if (track && e.pointerId === track.id) track = null;
+      if (hint) { hint.remove(); hint = null; }
+    }, true);
+  }
+
+  /* ---------- 初始化：等 #app 可见后还原深链 ---------- */
+  function appVisible() {
+    var a = $("app");
+    return !!(a && !a.classList.contains("hidden"));
+  }
+
+  function restoreDeepLink() {
+    _ready = true;
+    var target = parseHash();
+    if (target.type === "home") { writeHash(HASH_HOME, false); return; }
+    _syncing = true;
+    try { transition(target); } finally { _syncing = false; }
+  }
+
+  function init() {
+    if (_initialized) return;
+    _initialized = true;
+    installWrappers();
+    installDelegation();
+    installEdgeSwipe();
+    window.addEventListener("hashchange", onHashChange);
+    document.addEventListener("animationend", function (e) {
+      if (e.target && e.target.classList) e.target.classList.remove("view-enter");
+    });
+
+    if (appVisible()) { restoreDeepLink(); return; }
+    /* 数据异步加载：等 landing/app 切换完成 */
+    var mo = new MutationObserver(function () {
+      if (appVisible()) { mo.disconnect(); restoreDeepLink(); }
+    });
+    var app = $("app");
+    if (app) mo.observe(app, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  global.Nav = Nav;
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    /* 模块注入在 body 末尾，直接初始化 */
+    setTimeout(init, 0);
+  }
+})(window);
+
 </script>
 </body>
 

@@ -246,7 +246,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       db.meta = db.meta || {};
       db.meta.updatedAt = Date.now();
       chrome.storage.local.set({ sr_db: db }, () => {
-        chrome.tabs.create({ url: b.url });
+        chrome.tabs.create({ url: b.url, active: msg.active !== false });
         if (SyncState.enabled) pushToChrome(msg.id, b).catch(() => {});
         sendResponse({ ok: true, visits: b.visits });
       });

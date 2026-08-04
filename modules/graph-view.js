@@ -229,7 +229,11 @@
       var built = this.buildData(DB, this._filter, this._exclude);
       this._built = built;
       if (built.nodes.length === 0) {
-        container.innerHTML = '<div class="view-empty"><div class="view-empty-icon"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div><div class="view-empty-title">这片星域是空的</div><div class="view-empty-desc">当前筛选条件下没有节点，调整图层或清除筛选试试</div></div>';
+        container.innerHTML = window._litEmpty
+          ? window._litEmpty(Object.values((DB && DB.bookmarks) || {}).length === 0
+              ? { const: "a", title: "这片星域还是空的", quote: "星未聚来，天幕已张", desc: "导入几枚书签，这片天空便会逐一点亮。" }
+              : { const: "a", title: "这片星域是空的", quote: "换一片星层，或许就有回响", desc: "当前筛选条件下没有节点，调整图层或清除筛选试试。" })
+          : '<div class="view-empty"><div class="view-empty-title">这片星域是空的</div><div class="view-empty-desc">当前筛选条件下没有节点，调整图层或清除筛选试试</div></div>';
         this._els = {}; return;
       }
       var rect = container.getBoundingClientRect();

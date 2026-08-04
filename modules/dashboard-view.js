@@ -52,6 +52,15 @@
       var bms = all.filter(function (b) { return !b.archived; });
       container.innerHTML = "";
 
+      if (all.length === 0) {
+        container.innerHTML = window._litEmpty ? window._litEmpty({
+          const: "a", title: "仪表盘还安静着", quote: "数未成诗，先养星河",
+          desc: "导入或添加几枚书签，脉搏便会在这里跳动。",
+          acts: typeof window.seedExampleData === "function" ? "<button class=\"btn sm primary\" onclick=\"seedExampleData();refreshDashboard()\">载入示例数据</button>" : ""
+        }) : "";
+        return;
+      }
+
       var widgets = [
         { span: "span3", html: this._wOverview(all, bms) },
         { span: "span2", html: this._wVitality(bms) },
