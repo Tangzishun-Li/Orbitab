@@ -257,6 +257,18 @@
 - [x] 发射台 NAS 同步：对接 docker 服务 `/api/sync`（meta/push/pull），支持自动拉取远端更新
 - [x] 验证：Playwright 纯文件模式 + 扩展加载模式回归
 
+### Block 10：插件功能审查修复（v2.0.1） ✅
+
+- [x] 修复空态「导入数据」按钮：内联 onclick 违反 MV3 CSP，改为 addEventListener
+- [x] 浏览器书签双向同步落地到 UI：设置 → 数据同步 新增开关 / 从浏览器导入 / 导出到浏览器（background 消息驱动，删除未接线的 bookmarks-sync.js）
+- [x] background 同步增强：文件夹 ID 映射、嵌套文件夹导出、删除后重新添加自动复活、chromeSync 开关经 storage.onChanged 实时生效
+- [x] 修复「完整应用」按钮：MV3 CSP 无法运行内联脚本的 star-reader.html，插件内改为指引弹窗并可直达同步设置
+- [x] 命令面板支持文件夹过滤：文件夹药丸点击 → 该文件夹内搜索（ESC 逐级返回）
+- [x] 设置字段统一：sync.auto → sync.autoCheck，chromeSync 纳入发射台设置默认值
+- [x] SW 生命周期：空闲回收唤醒后按设置恢复 chromeSync 同步监听（原仅 onStartup 覆盖浏览器启动）
+- [x] Netscape 导入解析器重写：兼容真实浏览器导出的 <DT>/<P> 包裹结构与嵌套文件夹；CHROME_IMPORT 不再隐式开启持续同步
+- [x] history 权限请求加 5s 超时兜底，弹窗不出现的环境（如 headless）UI 不卡死
+
 ---
 
 ## 五、技术约束备忘
@@ -356,7 +368,7 @@ Block 6 依赖 Block 2（热区需要活力分）和 Block 5（命令面板）�
 | 功能                | 实现方式                                                                         | 状态  |
 | ----------------- | ---------------------------------------------------------------------------- | --- |
 | 3.1 端到端加密同步       | `modules/crypto-sync.js` (AES-256-GCM) + Docker `/api/sync/encrypted`        | ✅   |
-| 3.2 浏览器原生双向同步     | `extension/background.js` + `extension/bookmarks-sync.js`                    | ✅   |
+| 3.2 浏览器原生双向同步     | `extension/background.js`（逻辑） + `extension/newtab.js`（设置面板 UI）      | ✅   |
 | 3.3 Git-like 版本历史 | `modules/version-control.js` (IndexedDB commit 链)                            | ✅   |
 | 3.4 数据迁移向导        | `modules/migration-wizard.js` (Raindrop/Pinboard/Pocket/Instapaper/Wallabag) | ✅   |
 | 3.5 WebDAV/S3 增强  | 冲突合并 + 自动同步调度（预留接口）                                                          | ✅   |
@@ -390,8 +402,7 @@ orbitab/
 │   └── rss/                      # 新增：RSS 缓存目录
 └── extension/
     ├── manifest.json             # 已更新：+bookmarks 权限
-    ├── background.js             # 已更新：+Chrome 书签双向同步
-    └── bookmarks-sync.js         # 新增：浏览器同步模块
+    └── background.js             # 已更新：+Chrome 书签双向同步（v2.0.1：UI 接线 newtab 设置面板）
 \`\`\`
 
 ### 新增 Docker API 端点

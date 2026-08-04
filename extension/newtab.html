@@ -271,6 +271,10 @@ a{color:inherit;text-decoration:none}
 .cmd-item .ci-url{font-family:var(--mono);font-size:10px;color:var(--ink4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cmd-item .ci-v{font-family:var(--mono);font-size:10px;color:var(--ink4);flex:none}
 .cmd-empty{padding:24px;text-align:center;color:var(--ink4);font-size:13px}
+.cmd-folder-bar{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:11px;color:var(--ink3);border-bottom:1px solid var(--line)}
+.cmd-folder-bar b{color:var(--gold2);font-weight:600}
+.cmd-folder-bar button{margin-left:auto;font-size:10.5px;color:var(--ink3);padding:2px 8px;border:1px solid var(--line2);border-radius:5px;transition:all .15s}
+.cmd-folder-bar button:hover{color:var(--ink);border-color:var(--gold);background:var(--gold-dim)}
 .cmd-footer{display:flex;align-items:center;gap:12px;padding:8px 16px;border-top:1px solid var(--line);font-size:10px;color:var(--ink4)}
 .cmd-footer .kbd{margin:0 2px}
 
@@ -305,6 +309,7 @@ a{color:inherit;text-decoration:none}
 .modal-btn:hover{background:rgba(255,255,255,.05);color:var(--ink)}
 .modal-btn.primary{background:var(--gold-dim);border-color:rgba(242,193,78,.3);color:var(--gold2)}
 .modal-btn.primary:hover{background:rgba(242,193,78,.2)}
+.modal-btn:disabled,.check-row input:disabled{opacity:.4;cursor:not-allowed}
 
 /* ============ settings modal ============ */
 .set-box{width:min(580px,92vw);max-height:86vh;display:flex;flex-direction:column;padding:0;overflow:hidden}
@@ -390,6 +395,11 @@ a{color:inherit;text-decoration:none}
 .check-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2);margin:4px 0 14px;cursor:pointer}
 .check-row input{accent-color:var(--gold)}
 .set-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sync-divider{display:flex;align-items:center;gap:10px;margin:22px 0 12px;font-size:10.5px;color:var(--ink3);letter-spacing:.14em}
+.sync-divider::before,.sync-divider::after{content:'';flex:1;height:1px;background:var(--line)}
+.chrome-sync-status{flex-basis:100%;font-size:11.5px;color:var(--ink3);min-height:1em;margin-top:2px}
+.app-path{font-family:var(--mono);font-size:12px;color:var(--gold2);background:var(--gold-dim);border:1px solid var(--line2);border-radius:var(--r-sm);padding:9px 12px;margin:14px 0 10px;word-break:break-all}
+.app-sub{color:var(--ink3);font-size:12px;line-height:1.7}
 .hint-box{
   display:flex;gap:8px;align-items:flex-start;
   background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:var(--r-sm);
@@ -565,12 +575,34 @@ a{color:inherit;text-decoration:none}
           <button class="modal-btn" id="btnSyncPull">立即拉取</button>
         </div>
         <div class="hint-box">活力分、标签、备注、访问记录都存在同一份数据（sr_db）里，推送 / 拉取时一起同步。数据仅保存在本机与你的 NAS，不经过任何第三方。</div>
+        <div class="sync-divider">浏览器书签 · 双向同步</div>
+        <label class="check-row"><input type="checkbox" id="chromeSyncToggle"> 启用双向同步（浏览器新增书签自动收录 · 删除自动归档）</label>
+        <div class="set-actions">
+          <button class="modal-btn" id="btnChromeImport">从浏览器导入</button>
+          <button class="modal-btn" id="btnChromeExport">导出到浏览器</button>
+          <span class="chrome-sync-status" id="chromeSyncStatus"></span>
+        </div>
+        <div class="hint-box">与 Chrome / Edge 自带书签实时互通。开关打开后，浏览器里新增的书签会自动出现在发射台；也可以一键整批导入 / 导出，文件夹结构一并保留。</div>
       </div>
     </div>
     <div class="set-foot">
       <span class="set-status" id="setStatus"></span>
       <button class="modal-btn" id="btnSetCancel">取消</button>
       <button class="modal-btn primary" id="btnSetSave">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- full app notice (extension mode) -->
+<div class="modal-overlay" id="appModal">
+  <div class="modal-box">
+    <h3>完整应用</h3>
+    <p>完整版 Star Reader（仪表盘 / 关系图谱 / 统计报告 / 阅读模式等 14 个模块）是纯 HTML 单文件应用。浏览器插件沙箱（MV3 CSP）不允许运行内联脚本，所以它不随插件分发，而是住在项目仓库里：</p>
+    <div class="app-path">star-reader.html</div>
+    <p class="app-sub">双击即可完全离线使用。两边共享同一套数据模型，配置好下方的 NAS 同步后，发射台与完整应用的数据自动保持一致。</p>
+    <div class="modal-actions">
+      <button class="modal-btn" id="appModalClose">知道了</button>
+      <button class="modal-btn primary" id="appModalSync">去配置同步</button>
     </div>
   </div>
 </div>

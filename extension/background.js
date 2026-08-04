@@ -10,7 +10,7 @@ const DEFAULT_SETTINGS = {
   searchEngine: "bookmarks",
   historyTrack: false,
   chromeSync: false,
-  sync: { nas: { url: "", apiKey: "" }, auto: true, lastPush: 0, lastPull: 0 },
+  sync: { nas: { url: "", apiKey: "" }, autoCheck: true, lastPush: 0, lastPull: 0 },
 };
 
 /* Open new tab on action icon click */
@@ -65,10 +65,20 @@ function ensureHistoryListener() {
 }
 ensureHistoryListener();
 
+/* MV3 生命周期：SW 被唤醒时按设置恢复同步状态（onStartup 只覆盖浏览器启动） */
+chrome.storage.local.get(["sr_settings"], (res) => {
+  if (res.sr_settings?.chromeSync) {
+    SyncState.enabled = true;
+    buildMapping();
+    ensureBookmarksListeners();
+  }
+});
+
 /* ---------- 浏览器书签双向同步 ---------- */
 const SyncState = {
   chromeNodeIdMap: {},
   starReaderIdMap: {},
+  chromeFolderMap: {}, // chromeNodeId -> starReaderFolderId
   syncing: false,
   enabled: false,
 };
@@ -78,8 +88,12 @@ async function buildMapping() {
     const tree = await chrome.bookmarks.getTree();
     SyncState.chromeNodeIdMap = {};
     SyncState.starReaderIdMap = {};
+    SyncState.chromeFolderMap = {};
     const db = await getDb();
     if (!db) return;
+    for (const [fid, f] of Object.entries(db.folders || {})) {
+      if (f.chromeNodeId) SyncState.chromeFolderMap[f.chromeNodeId] = fid;
+    }
     const walk = (nodes) => {
       for (const node of nodes) {
         if (node.url) {
@@ -119,7 +133,14 @@ async function ensureChromeFolder(srFolder) {
     } catch {}
   }
   try {
-    const created = await chrome.bookmarks.create({ parentId: "1", title: srFolder.name });
+    let parentId = "1";
+    if (srFolder.parentId) {
+      const db0 = await getDb();
+      const parentSr = db0?.folders?.[srFolder.parentId];
+      if (parentSr) parentId = await ensureChromeFolder(parentSr);
+    }
+    const created = await chrome.bookmarks.create({ parentId, title: srFolder.name });
+    SyncState.chromeFolderMap[created.id] = srFolder.id;
     const db = await getDb();
     if (db?.folders?.[srFolder.id]) {
       db.folders[srFolder.id].chromeNodeId = created.id;
@@ -155,10 +176,23 @@ async function onChromeCreated(chromeId, bookmark) {
   if (SyncState.starReaderIdMap[chromeId]) return;
   const db = await getDb();
   if (!db) return;
-  const exists = Object.values(db.bookmarks || {}).some(bm => bm.url === bookmark.url);
-  if (exists) return;
+  /* URL 已存在：复用原条目（归档的重新激活），只补映射 */
+  const existing = Object.values(db.bookmarks || {}).find(bm => bm.url === bookmark.url);
+  if (existing) {
+    SyncState.chromeNodeIdMap[existing.id] = chromeId;
+    SyncState.starReaderIdMap[chromeId] = existing.id;
+    if (existing.archived) {
+      existing.archived = false;
+      existing.source = "chrome-sync";
+      await saveDb(db);
+    }
+    return;
+  }
   const id = "bm_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  db.bookmarks[id] = { id, title: bookmark.title || "", url: bookmark.url, createdAt: bookmark.dateAdded || Date.now(), tags: "", notes: "", source: "chrome-sync" };
+  const folderId = SyncState.chromeFolderMap[bookmark.parentId] || "";
+  db.bookmarks[id] = { id, title: bookmark.title || "", url: bookmark.url, createdAt: bookmark.dateAdded || Date.now(), tags: "", notes: "", folderId, source: "chrome-sync" };
+  if (folderId) (db.bookmarkOrder[folderId] = db.bookmarkOrder[folderId] || []).push(id);
+  else (db.bookmarkOrder.root = db.bookmarkOrder.root || []).push(id);
   SyncState.chromeNodeIdMap[id] = chromeId;
   SyncState.starReaderIdMap[chromeId] = id;
   await saveDb(db);
@@ -185,6 +219,20 @@ function ensureBookmarksListeners() {
   ensureBookmarksListeners.on = true;
   return true;
 }
+
+/* ---------- 设置变更感知（newtab 直接写 chrome.storage，此处同步开关状态） ---------- */
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || !changes.sr_settings) return;
+  const next = changes.sr_settings.newValue || {};
+  if (!!next.chromeSync === SyncState.enabled) return;
+  if (next.chromeSync) {
+    SyncState.enabled = true;
+    buildMapping();
+    ensureBookmarksListeners();
+  } else {
+    SyncState.enabled = false;
+  }
+});
 
 /* ---------- Message handler ---------- */
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -271,7 +319,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === "CHROME_IMPORT") {
     (async () => {
-      SyncState.enabled = true;
       await buildMapping();
       const tree = await chrome.bookmarks.getTree();
       const db = await getDb() || { folders: {}, folderOrder: { root: [] }, bookmarks: {}, bookmarkOrder: { root: [] }, meta: { createdAt: Date.now(), updatedAt: 0 } };
@@ -303,7 +350,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       };
       walk(tree);
       await saveDb(db);
-      ensureBookmarksListeners();
+      if (SyncState.enabled) ensureBookmarksListeners();
       sendResponse({ ok: true, added, skipped });
     })();
     return true;

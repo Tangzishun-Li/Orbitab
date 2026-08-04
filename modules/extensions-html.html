@@ -6,7 +6,7 @@
 <!-- 1. Knowledge Graph View -->
 <div id="graphView" class="view-panel hidden">
   <div class="view-header">
-    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>知识图谱</div>
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="refreshGraph()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> 刷新</button>
@@ -26,7 +26,7 @@
 <!-- 2. RSS Subscription View -->
 <div id="rssView" class="view-panel hidden">
   <div class="view-header">
-    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>RSS 订阅</div>
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="refreshAllRssFeeds()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> 刷新</button>
@@ -75,7 +75,7 @@
 <!-- 3. Dashboard View -->
 <div id="dashboardView" class="view-panel hidden">
   <div class="view-header">
-    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>仪表盘</div>
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="refreshDashboard()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> 刷新</button>
@@ -88,7 +88,7 @@
 <!-- 4. Version History View -->
 <div id="vhView" class="view-panel hidden">
   <div class="view-header">
-    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>版本历史</div>
     <div style="flex:1;"></div>
     <button class="btn sm primary" onclick="openCommitDialog()">+ 手动提交</button>
@@ -120,7 +120,7 @@
 <!-- 5. Tag Manager View -->
 <div id="tagManagerView" class="view-panel hidden">
   <div class="view-header">
-    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>标签管理</div>
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="mergeDuplicateTags()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> 合并</button>
@@ -150,7 +150,7 @@
 <!-- 6. Reading List View -->
 <div id="readingListView" class="view-panel hidden">
   <div class="view-header">
-    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>阅读清单</div>
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="clearReadingList()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 清空</button>
@@ -164,9 +164,10 @@
 <!-- 7. Timeline View -->
 <div id="timelineView" class="view-panel hidden">
   <div class="view-header">
-    <button class="btn ghost" onclick="closeAllViews()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <button class="vh-back" onclick="closeAllViews()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title"><svg class="vt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>时间线</div>
     <div style="flex:1;"></div>
+    <button class="btn sm" id="tlExampleBtn" onclick="toggleExamples()" title="载入或清除示例数据">示例</button>
     <div class="seg">
       <button class="active" data-tl-mode="month" onclick="switchTimelineMode('month')">月</button>
       <button data-tl-mode="day" onclick="switchTimelineMode('day')">日</button>
@@ -180,7 +181,7 @@
 <!-- 8. Reader View (for reading list session) -->
 <div id="readerView" class="view-panel hidden">
   <div class="view-header">
-    <button class="btn ghost" onclick="closeReaderView()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> 返回</button>
+    <button class="vh-back" onclick="closeReaderView()" title="返回" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="vh-sep"></span>
     <div class="view-title" id="readerTitle">阅读</div>
     <div style="flex:1;"></div>
     <button class="btn sm" onclick="readerFetchContent()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> 抓取</button>

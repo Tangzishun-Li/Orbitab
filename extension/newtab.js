@@ -57,7 +57,7 @@ const Store = {
 const Settings = {
   _c: null,
   defaults() {
-    return { skin:'star-orbit', searchEngine:'bookmarks', historyTrack:false,
+    return { skin:'star-orbit', searchEngine:'bookmarks', historyTrack:false, chromeSync:false,
       sync:{ nas:{url:'',apiKey:''}, autoCheck:true, lastPush:0, lastPull:0 } };
   },
   async load() {
@@ -216,8 +216,9 @@ async function render() {
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>'
       + '<h3>还没有书签</h3>'
       + '<p>从 Star Reader 导出的 JSON 文件导入，或拖放浏览器导出的 HTML 书签文件。</p>'
-      + '<button class="modal-btn primary" onclick="showImport()">导入数据</button>'
+      + '<button class="modal-btn primary" data-action="import">导入数据</button>'
       + '</div>';
+    $c.querySelector('[data-action="import"]').addEventListener('click', showImport);
     document.getElementById('stats').innerHTML = '';
     return;
   }
@@ -279,16 +280,37 @@ async function render() {
   $c.querySelectorAll('[data-id]').forEach(el => {
     el.addEventListener('click', () => openBookmark(el.dataset.id));
   });
+
+  // bind folder pills -> command palette filtered by folder
+  $c.querySelectorAll('.f-pill').forEach(el => {
+    el.addEventListener('click', () => openCmd(el.dataset.folder));
+  });
 }
 
 /* ============ command palette ============ */
-let cmdOpen = false, cmdIdx = 0, cmdItems = [];
+let cmdOpen = false, cmdIdx = 0, cmdItems = [], cmdFolder = null;
 
-function openCmd() {
+function folderSubtree(fid) {
+  const db = Store.db;
+  const out = new Set();
+  const stack = [fid];
+  while (stack.length) {
+    const cur = stack.pop();
+    (db.bookmarkOrder[bkey(cur)] || []).forEach(id => out.add(id));
+    (db.folderOrder[bkey(cur)] || []).forEach(f => stack.push(f));
+  }
+  return out;
+}
+
+function openCmd(folderId) {
   cmdOpen = true;
+  cmdFolder = (folderId && typeof folderId === 'string' && Store.db.folders[folderId]) ? folderId : null;
   document.getElementById('cmdOverlay').classList.add('open');
   const inp = document.getElementById('cmdInput');
   inp.value = '';
+  inp.placeholder = cmdFolder
+    ? ('在「' + Store.db.folders[cmdFolder].name + '」中搜索…')
+    : '搜索书签、标签、文件夹…';
   inp.focus();
   cmdIdx = 0;
   renderCmdResults('');
@@ -301,16 +323,20 @@ function toggleCmd() { cmdOpen ? closeCmd() : openCmd(); }
 
 function renderCmdResults(q) {
   const db = Store.db;
-  const allBms = Object.values(db.bookmarks).filter(b=>!b.archived);
+  let pool = Object.values(db.bookmarks).filter(b=>!b.archived);
+  if (cmdFolder) {
+    const inF = folderSubtree(cmdFolder);
+    pool = pool.filter(b => inF.has(b.id));
+  }
   const ql = q.toLowerCase().trim();
 
   let results;
   if (!ql) {
     // default: top vitality
-    results = allBms.map(b=>({b, v:calcVitality(b, db)})).sort((a,b)=>b.v-a.v).slice(0,12);
+    results = pool.map(b=>({b, v:calcVitality(b, db)})).sort((a,b)=>b.v-a.v).slice(0,12);
   } else {
     // fuzzy match on title, url, host, tags
-    results = allBms.filter(b => {
+    results = pool.filter(b => {
       const hay = ((b.title||'')+' '+(b.url||'')+' '+(b.host||'')+' '+((b.tags||[]).join(' '))).toLowerCase();
       return hay.includes(ql);
     }).map(b=>({b, v:calcVitality(b, db)})).sort((a,b)=>b.v-a.v).slice(0,12);
@@ -319,19 +345,32 @@ function renderCmdResults(q) {
   cmdItems = results;
   const $r = document.getElementById('cmdResults');
 
-  if (!results.length) {
-    $r.innerHTML = '<div class="cmd-empty">没有匹配的书签</div>';
-    return;
+  let prefix = '';
+  if (cmdFolder && db.folders[cmdFolder]) {
+    prefix = '<div class="cmd-folder-bar">文件夹 <b>'+esc(db.folders[cmdFolder].name)+'</b><button id="cmdClearFolder" type="button">✕ 返回全部</button></div>';
   }
 
-  $r.innerHTML = results.map((r, i) => {
-    const t = vTier(r.v);
-    return '<div class="cmd-item'+(i===cmdIdx?' active':'')+'" data-idx="'+i+'" data-id="'+esc(r.b.id)+'">'
-      + '<div class="ci-fav">'+favHTML(r.b)+'</div>'
-      + '<div class="ci-info"><div class="ci-title">'+esc(r.b.title||r.b.host||'')+'</div><div class="ci-url">'+esc(r.b.url||'')+'</div></div>'
-      + '<span class="ci-v vchip v-'+t+'"><i></i>'+r.v+'</span>'
-      + '</div>';
-  }).join('');
+  if (!results.length) {
+    $r.innerHTML = prefix + '<div class="cmd-empty">'+(cmdFolder?'该文件夹暂无书签':'没有匹配的书签')+'</div>';
+  } else {
+    $r.innerHTML = prefix + results.map((r, i) => {
+      const t = vTier(r.v);
+      return '<div class="cmd-item'+(i===cmdIdx?' active':'')+'" data-idx="'+i+'" data-id="'+esc(r.b.id)+'">'
+        + '<div class="ci-fav">'+favHTML(r.b)+'</div>'
+        + '<div class="ci-info"><div class="ci-title">'+esc(r.b.title||r.b.host||'')+'</div><div class="ci-url">'+esc(r.b.url||'')+'</div></div>'
+        + '<span class="ci-v vchip v-'+t+'"><i></i>'+r.v+'</span>'
+        + '</div>';
+    }).join('');
+  }
+
+  const clr = document.getElementById('cmdClearFolder');
+  if (clr) clr.addEventListener('click', () => {
+    cmdFolder = null;
+    const inp = document.getElementById('cmdInput');
+    inp.placeholder = '搜索书签、标签、文件夹…';
+    cmdIdx = 0;
+    renderCmdResults(inp.value);
+  });
 
   $r.querySelectorAll('.cmd-item').forEach(el => {
     el.addEventListener('click', () => { openBookmark(el.dataset.id); closeCmd(); });
@@ -352,7 +391,17 @@ document.addEventListener('keydown', e => {
   // ⌘K or Ctrl+K
   if ((e.metaKey||e.ctrlKey) && (e.key==='k' || e.key==='K')) { e.preventDefault(); toggleCmd(); return; }
   if (!cmdOpen) return;
-  if (e.key==='Escape') { closeCmd(); return; }
+  if (e.key==='Escape') {
+    if (cmdFolder) {
+      cmdFolder = null;
+      const inp = document.getElementById('cmdInput');
+      inp.placeholder = '搜索书签、标签、文件夹…';
+      cmdIdx = 0;
+      renderCmdResults(inp.value);
+      return;
+    }
+    closeCmd(); return;
+  }
   if (e.key==='ArrowDown') { e.preventDefault(); cmdIdx=Math.min(cmdIdx+1, cmdItems.length-1); highlightCmd(); return; }
   if (e.key==='ArrowUp') { e.preventDefault(); cmdIdx=Math.max(cmdIdx-1, 0); highlightCmd(); return; }
   if (e.key==='Enter') { e.preventDefault(); if(cmdItems[cmdIdx]) { openBookmark(cmdItems[cmdIdx].b.id); closeCmd(); } return; }
@@ -488,7 +537,7 @@ document.getElementById('engineBtn').addEventListener('click', () => toggleEngin
 document.addEventListener('click', e => {
   if (!document.getElementById('searchWrap').contains(e.target)) { toggleEngineMenu(false); closeSuggest(); }
 });
-document.getElementById('searchBtn').addEventListener('click', openCmd);
+document.getElementById('searchBtn').addEventListener('click', () => openCmd());
 
 /* ============ import / export ============ */
 function showImport() { document.getElementById('importModal').classList.add('open'); }
@@ -534,48 +583,67 @@ function handleFiles(files) {
   reader.readAsText(f);
 }
 
-/* Minimal Netscape HTML bookmark parser */
+/* Netscape HTML bookmark parser（兼容真实浏览器导出的 <DT>/<P> 包裹结构） */
 function parseNetscapeHTML(html) {
   const db = { folders:{}, folderOrder:{root:[]}, bookmarks:{}, bookmarkOrder:{root:[]}, meta:{createdAt:Date.now(),updatedAt:0} };
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, 'text/html');
-  const folderStack = [{id:null, el:doc.body}];
+  const consumed = new Set();
+
+  function addA(el, parentId) {
+    const bid = uid('b');
+    const url = el.getAttribute('HREF') || '';
+    const title = el.textContent.trim() || url;
+    const addDate = el.getAttribute('ADD_DATE');
+    const icon = el.getAttribute('ICON') || '';
+    db.bookmarks[bid] = {
+      id:bid, url, title, host:hostOf(url), icon,
+      folderId:parentId, addDate:addDate?+addDate*1000:Date.now(),
+      visits:0, starred:false, notes:'', tags:[], archived:false, reviewed:0
+    };
+    (db.bookmarkOrder[bkey(parentId)] = db.bookmarkOrder[bkey(parentId)]||[]).push(bid);
+  }
+
+  /* H3 可能是 DL 的直接子节点，也可能被 <DT> 包裹；其配对 DL 同理 */
+  function findFolderDL(el, container) {
+    let dl = el.nextElementSibling;
+    while (dl && dl.tagName !== 'DL') dl = dl.nextElementSibling;
+    if (dl) return dl;
+    let p = el.parentElement;
+    while (p && p !== container && p.tagName !== 'DL') {
+      let s = p.nextElementSibling;
+      while (s && s.tagName !== 'DL') s = s.nextElementSibling;
+      if (s) return s;
+      p = p.parentElement;
+    }
+    return null;
+  }
 
   function walk(container, parentId) {
-    const children = container.children;
-    for (let i=0; i<children.length; i++) {
-      const el = children[i];
-      if (el.tagName === 'H3') {
-        // folder
+    const children = Array.from(container.children);
+    for (const el of children) {
+      if (consumed.has(el)) continue;
+      if (el.tagName === 'A') {
+        addA(el, parentId);
+      } else if (el.tagName === 'H3') {
         const fid = uid('f');
         const name = el.textContent.trim() || 'Untitled';
         const addDate = el.getAttribute('ADD_DATE');
         db.folders[fid] = { id:fid, name, parentId:parentId, addDate:addDate?+addDate*1000:Date.now() };
         (db.folderOrder[bkey(parentId)] = db.folderOrder[bkey(parentId)]||[]).push(fid);
         db.bookmarkOrder[fid] = db.bookmarkOrder[fid]||[];
-        // find the DL that follows
-        let dl = el.nextElementSibling;
-        while (dl && dl.tagName !== 'DL') dl = dl.nextElementSibling;
-        if (dl) walk(dl, fid);
-      } else if (el.tagName === 'A') {
-        const bid = uid('b');
-        const url = el.getAttribute('HREF') || '';
-        const title = el.textContent.trim() || url;
-        const addDate = el.getAttribute('ADD_DATE');
-        const icon = el.getAttribute('ICON') || '';
-        db.bookmarks[bid] = {
-          id:bid, url, title, host:hostOf(url), icon,
-          folderId:parentId, addDate:addDate?+addDate*1000:Date.now(),
-          visits:0, starred:false, notes:'', tags:[], archived:false, reviewed:0
-        };
-        (db.bookmarkOrder[bkey(parentId)] = db.bookmarkOrder[bkey(parentId)]||[]).push(bid);
+        const dl = findFolderDL(el, container);
+        if (dl) { consumed.add(dl); walk(dl, fid); }
       } else if (el.tagName === 'DL') {
+        consumed.add(el);
+        walk(el, parentId);
+      } else {
+        /* <DT> / <P> 等包裹层：递归进入 */
         walk(el, parentId);
       }
     }
   }
 
-  // find root DL
   const rootDL = doc.querySelector('DL');
   if (rootDL) walk(rootDL, null);
   return db;
@@ -594,12 +662,21 @@ document.getElementById('btnExport').addEventListener('click', () => {
   toast('已导出 JSON');
 });
 
-/* Full app link */
+/* Full app link: 插件环境（MV3 CSP 无法运行完整应用）显示指引弹窗；纯文件环境直接打开 */
+function showAppModal() { document.getElementById('appModal').classList.add('open'); }
+function hideAppModal() { document.getElementById('appModal').classList.remove('open'); }
+document.getElementById('appModalClose').addEventListener('click', hideAppModal);
+document.getElementById('appModalSync').addEventListener('click', () => {
+  hideAppModal();
+  showSettings();
+  setTab('sync');
+});
+document.getElementById('appModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('appModal')) hideAppModal();
+});
 document.getElementById('btnFullApp').addEventListener('click', () => {
   if (IS_EXT) {
-    chrome.runtime.sendMessage({ type:'OPEN_FULL_APP' }, () => {
-      window.open('star-reader.html', '_blank');
-    });
+    showAppModal();
   } else {
     window.open('../star-reader.html', '_blank');
   }
@@ -658,7 +735,10 @@ async function applyHistMode(mode) {
   const s = Settings.v;
   if (mode === 'full') {
     if (!IS_EXT) { toast('请在插件环境中使用「全站历史增强」'); return false; }
-    const granted = await new Promise(r => { try { chrome.permissions.request({permissions:['history']}, r); } catch(e) { r(false); } });
+    const granted = await Promise.race([
+      new Promise(r => { try { chrome.permissions.request({permissions:['history']}, r); } catch(e) { r(false); } }),
+      new Promise(r => setTimeout(() => r(false), 5000)),
+    ]);
     if (!granted) { toast('未获得 history 权限，保持「只记录发射台打开」'); return false; }
     s.historyTrack = true;
     chrome.runtime.sendMessage({ type:'HISTORY_CHANGED' }, () => {});
@@ -671,6 +751,41 @@ async function applyHistMode(mode) {
     }
   }
   return true;
+}
+
+/* ---- background messaging helper ---- */
+function sendBg(msg) {
+  return new Promise(res => {
+    try { chrome.runtime.sendMessage(msg, r => res(chrome.runtime.lastError ? null : r)); }
+    catch(e) { res(null); }
+  });
+}
+
+/* ---- 浏览器书签双向同步（background 驱动，页面只做 UI） ---- */
+async function refreshChromeSyncUI() {
+  const el = document.getElementById('chromeSyncStatus');
+  const toggle = document.getElementById('chromeSyncToggle');
+  toggle.checked = !!Settings.v.chromeSync;
+  if (!IS_EXT) {
+    toggle.disabled = true;
+    document.getElementById('btnChromeImport').disabled = true;
+    document.getElementById('btnChromeExport').disabled = true;
+    el.textContent = '书签同步仅在插件环境可用（当前为纯文件预览）';
+    return;
+  }
+  toggle.disabled = false;
+  document.getElementById('btnChromeImport').disabled = false;
+  document.getElementById('btnChromeExport').disabled = false;
+  const st = await sendBg({ type:'CHROME_SYNC_STATUS' });
+  el.textContent = !st ? '后台服务暂不可用'
+    : st.enabled ? ('双向同步已开启 · 已映射 ' + st.mappedBookmarks + ' 条书签')
+    : '双向同步未开启';
+}
+async function applyChromeSync(on) {
+  Settings.v.chromeSync = !!on;
+  await Settings.save();
+  await sendBg({ type: on ? 'CHROME_SYNC_ENABLE' : 'CHROME_SYNC_DISABLE' });
+  await refreshChromeSyncUI();
 }
 
 /* ---- NAS sync client (对接 docker/server.js 同步 API) ---- */
@@ -736,6 +851,7 @@ function showSettings() {
   document.querySelectorAll('input[name="histMode"]').forEach(r => { r.checked = (r.value === mode); });
   renderSkinGrid();
   updatePermRow();
+  refreshChromeSyncUI();
   setTab('skin');
   document.getElementById('setStatus').textContent = '';
   document.getElementById('settingsModal').classList.add('open');
@@ -763,6 +879,24 @@ document.getElementById('btnPerm').addEventListener('click', async () => {
   await Settings.save();
   updatePermRow();
   toast('已撤销 history 权限');
+});
+
+/* Chrome bookmark sync controls */
+document.getElementById('chromeSyncToggle').addEventListener('change', async e => {
+  await applyChromeSync(e.target.checked);
+  toast(e.target.checked ? '已开启浏览器书签双向同步' : '已关闭浏览器书签双向同步');
+});
+document.getElementById('btnChromeImport').addEventListener('click', async () => {
+  if (!IS_EXT) { toast('仅插件环境可用'); return; }
+  const r = await sendBg({ type:'CHROME_IMPORT' });
+  if (r && r.ok) { toast('导入完成：新增 ' + r.added + ' 条，跳过已存在 ' + r.skipped + ' 条'); refreshChromeSyncUI(); }
+  else toast('导入失败：后台服务无响应');
+});
+document.getElementById('btnChromeExport').addEventListener('click', async () => {
+  if (!IS_EXT) { toast('仅插件环境可用'); return; }
+  const r = await sendBg({ type:'CHROME_EXPORT' });
+  if (r && r.ok) { toast('导出完成：新增 ' + r.added + ' 条，更新 ' + r.updated + ' 条'); refreshChromeSyncUI(); }
+  else toast('导出失败：后台服务无响应');
 });
 document.getElementById('btnSyncTest').addEventListener('click', async () => {
   const st = document.getElementById('setStatus');

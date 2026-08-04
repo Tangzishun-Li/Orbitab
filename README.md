@@ -27,10 +27,13 @@
 ## 核心能力
 
 - **活力评分** — 多维度加权，随使用数据积累自动校准
+- **知识图谱** — 零依赖力导向引擎（Barnes-Hut 四叉树），聚焦钻取 / 图层筛选 / 布局缓存秒开
 - **三层智能标签** — L0 本地聚类 / L1 即时提取 / L2 AI 顾问（可选，只建议不执行）
 - **归档而非删除** — 不想要的链接进档案馆，想看时随时捞回来
 - **链接健康检测** — 批量扫描死链，404 无所遁形
 - **多引擎搜索** — 内置搜索栏，一键切换 Google / Bing / GitHub 等
+- **浏览器双向同步** — 插件与 Chrome/Edge 书签实时互通，文件夹结构一并保留
+- **时间线 & 仪表盘** — 阅读轨迹与统计一目了然，示例数据一键载入
 - **统计报告** — 阅读习惯可视化，生成 HTML 报告
 - **多主题皮肤** — 深色 / 浅色 / 自定义
 - **移动端适配** — 手机也能用
@@ -44,32 +47,44 @@
   <em>发射台 · 书签搜索与快捷启动</em>
 </p>
 
+<p align="center">
+  <img src="https://cdn.jsdelivr.net/gh/Tangzishun-Li/Orbitab@main/screenshots/block10-graph.png" width="800" alt="知识图谱视图" />
+</p>
+
+<p align="center">
+  <em>知识图谱 · 力导向布局与聚焦钻取</em>
+</p>
+
 ## 快速开始
 
 ### 纯 HTML 版
-`ash
+```bash
 双击 star-reader.html
-`
+```
 
 ### 浏览器插件
-`ash
+```bash
 1. 打开 chrome://extensions
 2. 开启「开发者模式」
 3. 加载已解压的扩展程序 → 选择 extension/ 目录
-`
+```
 
 ### NAS Docker 部署
-`ash
+```bash
 cd docker
 cp .env.example .env   # 编辑配置
 docker compose up -d
-`
+```
 
 ## 技术栈
 
 HTML · CSS · JavaScript · Express.js · Docker
 
 零依赖前端，后端可选，跑在树莓派上也不费劲。
+
+## 版本动态
+
+当前版本 **v2.0.1**。完整更新记录见 [GitHub Releases](https://github.com/Tangzishun-Li/Orbitab/releases)。
 
 ## 文档
 

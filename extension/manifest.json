@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Star Reader",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "星轨书签 — 新标签页发射台：多引擎搜索、活力分热区、本地数据 + NAS 同步 + 浏览器书签双向同步。",
   "chrome_url_overrides": {
     "newtab": "newtab.html"

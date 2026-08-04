@@ -216,7 +216,7 @@ function rssSaveAsBookmark(link, title) {
 }
 
 /* ---------- dashboard ---------- */
-function openDashboard() { closeAllViews(); var el = document.getElementById("dashboardView"); if (el) { el.classList.remove("hidden"); _enterFeatureMode(el, "dashboard"); } refreshDashboard(); }
+function openDashboard() { closeAllViews(); var el = document.getElementById("dashboardView"); if (el) { el.classList.remove("hidden"); _enterFeatureMode(el, "dashboard"); } maybeSeedExamples(); refreshDashboard(); }
 function closeDashboard() { var el = document.getElementById("dashboardView"); if (el) el.classList.add("hidden"); }
 function refreshDashboard() {
   var grid = document.getElementById("dashboardGrid");
@@ -419,7 +419,73 @@ function readerSummarize() { if (_readerBmId) summarizeBookmark(_readerBmId); }
 function closeReaderView() { _readerBmId = null; closeAllViews(); }
 
 /* ---------- timeline ---------- */
-function openTimelineView() { closeAllViews(); var el = document.getElementById("timelineView"); if (el) { el.classList.remove("hidden"); _enterFeatureMode(el, "timeline"); } renderTimelineView(_timelineMode); }
+/* ---------- example data (clearable from UI) ---------- */
+function hasExamples(){ return Object.values(DB.bookmarks||{}).some(function(b){ return b.example; }); }
+function seedExampleData(){
+  if (hasExamples()) { if (typeof toast==="function") toast("示例已存在","info"); return; }
+  var now = Date.now();
+  Object.assign(DB.folders, {
+    ex_f1:{ id:"ex_f1", name:"示例 · 技术", example:true },
+    ex_f2:{ id:"ex_f2", name:"示例 · 设计", example:true },
+    ex_f3:{ id:"ex_f3", name:"示例 · 阅读", example:true }
+  });
+  var rows = [
+    ["Barnes-Hut 四叉树详解","https://en.wikipedia.org/wiki/Barnes%E2%80%93Hut_simulation",["算法","物理"],"ex_f1",3,1,1],
+    ["Force-Directed Graphs 入门","https://d3js.org/force",["前端","可视化"],"ex_f1",6,1,0],
+    ["SVG 性能优化实战","https://developer.mozilla.org/zh-CN/docs/Web/SVG",["前端","性能"],"ex_f1",12,0,1],
+    ["设计系统中的色彩层级","https://refactoringui.com",["设计","色彩"],"ex_f2",20,1,0],
+    ["玻璃拟态的正确用法","https://glassmorphism.com",["设计","UI"],"ex_f2",27,0,0],
+    ["留白与节奏感","https://lawsofux.com",["设计"],"ex_f2",41,1,1],
+    ["卡片式布局的边界","https://css-tricks.com",["设计","前端"],"ex_f2",55,0,0],
+    ["深度工作","https://www.calnewport.com",["阅读","效率"],"ex_f3",70,1,1],
+    ["心流","https://positivepsychology.com",["阅读","心理"],"ex_f3",88,1,0],
+    ["卡片笔记写作法","https://zettelkasten.de",["阅读","方法"],"ex_f3",104,0,0],
+    ["Web 可视化年鉴","https://observablehq.com",["可视化"],"ex_f1",130,1,0],
+    ["星空主题 UI 灵感","https://dribbble.com/tags/space",["设计","灵感"],"ex_f2",160,0,1],
+    ["信息架构之美","https://www.informationarchitects.net",["设计","阅读"],"ex_f3",200,1,0],
+    ["从零写一个力导向图","https://github.com",["前端","算法"],"ex_f1",240,1,1]
+  ];
+  rows.forEach(function(r,i){
+    var ts = now - r[4]*86400000 - (i*3600000)%86400000;
+    DB.bookmarks["ex_"+i] = { id:"ex_"+i, title:r[0], url:r[1], tags:r[2], folderId:r[3],
+      visits:3+(i*7)%40, starred:!!r[6], archived:false, notes:"", content:"", excerpt:"",
+      contentStatus:"none", read:!!r[5], readProgress:r[5]?100:0,
+      addDate:ts, createdAt:ts, updatedAt:ts, lastVisit:ts, example:true };
+  });
+  localStorage.removeItem("sr_examples_cleared");
+  if (typeof touch==="function") touch();
+  if (typeof toast==="function") toast("已载入 "+rows.length+" 条示例数据","ok");
+  _refreshCurrentFeature();
+}
+function clearExampleData(){
+  var n=0;
+  Object.keys(DB.bookmarks||{}).forEach(function(id){ if(DB.bookmarks[id].example){ delete DB.bookmarks[id]; n++; } });
+  Object.keys(DB.folders||{}).forEach(function(id){ if(DB.folders[id].example){ delete DB.folders[id]; } });
+  localStorage.setItem("sr_examples_cleared","1");
+  if (typeof touch==="function") touch();
+  if (typeof toast==="function") toast("已清除 "+n+" 条示例","ok");
+  _refreshCurrentFeature();
+}
+function toggleExamples(){ hasExamples() ? clearExampleData() : seedExampleData(); }
+function updateExampleBtn(){
+  var b = document.getElementById("tlExampleBtn"); if(!b) return;
+  var on = hasExamples();
+  b.textContent = on ? "清除示例" : "示例";
+  b.classList.toggle("primary", !on);
+}
+function _refreshCurrentFeature(){
+  var g=function(id){ var e=document.getElementById(id); return e && !e.classList.contains("hidden"); };
+  if (g("timelineView") && typeof renderTimelineView==="function") renderTimelineView(_timelineMode);
+  if (g("dashboardView") && typeof refreshDashboard==="function") refreshDashboard();
+  if (g("graphView") && typeof refreshGraph==="function") refreshGraph();
+  if (g("tagManagerView") && typeof renderTagManager==="function") renderTagManager();
+  updateExampleBtn();
+}
+function maybeSeedExamples(){
+  if (localStorage.getItem("sr_examples_cleared")) return;
+  if (Object.keys(DB.bookmarks||{}).length === 0) seedExampleData();
+}
+function openTimelineView() { closeAllViews(); var el = document.getElementById("timelineView"); if (el) { el.classList.remove("hidden"); _enterFeatureMode(el, "timeline"); } maybeSeedExamples(); updateExampleBtn(); renderTimelineView(_timelineMode); }
 function closeTimelineView() { var el = document.getElementById("timelineView"); if (el) el.classList.add("hidden"); }
 function switchTimelineMode(mode) {
   _timelineMode = mode;
@@ -438,7 +504,8 @@ function renderTimelineView(mode) {
     c.innerHTML = "<div class=\"view-empty tl-empty\"><div class=\"tl-empty-orb\">" +
       "<svg width=\"40\" height=\"40\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\" ry=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg>" +
       "</div><div class=\"view-empty-title\">时间线还是空的</div>" +
-      "<div class=\"view-empty-desc\">添加或导入书签后，这里会按时间串成一条星河轨迹，记录你收藏的每一步</div></div>";
+      "<div class=\"view-empty-desc\">添加或导入书签后，这里会按时间串成一条星河轨迹，记录你收藏的每一步</div>" +
+      "<div class=\"ve-acts\"><button class=\"btn sm primary\" onclick=\"seedExampleData()\">载入示例数据</button></div>";
     return;
   }
 
@@ -511,6 +578,7 @@ function renderTimelineView(mode) {
       var badges = "";
       if (b.starred) badges += "<span class=\"tl-badge star\">★</span>";
       if (b.read) badges += "<span class=\"tl-badge read\">已读</span>";
+      if (b.example) badges += "<span class=\"tl-badge example\">示例</span>";
       if (b.contentStatus === "fetched") badges += "<span class=\"tl-badge fetched\">正文</span>";
       var d = new Date(ts);
       var timeStr = mode === "day"
@@ -783,7 +851,7 @@ window.selectTagManagerTag = selectTagManagerTag; window.openTagManagerView = op
 window.openReadingListView = openReadingListView; window.closeReadingListView = closeReadingListView; window.renderReadList = renderReadList;
 window.openReaderSession = openReaderSession; window.removeFromReadingList = removeFromReadingList;
 window.clearReadingList = clearReadingList; window.startReadingSession = startReadingSession;
-window.openTimelineView = openTimelineView; window.closeTimelineView = closeTimelineView; window.switchTimelineMode = switchTimelineMode; window.renderTimelineView = renderTimelineView;
+window.openTimelineView = openTimelineView; window.closeTimelineView = closeTimelineView; window.switchTimelineMode = switchTimelineMode; window.renderTimelineView = renderTimelineView; window.seedExampleData = seedExampleData; window.clearExampleData = clearExampleData; window.toggleExamples = toggleExamples; window.updateExampleBtn = updateExampleBtn;
 window.openReader = openReader; window.readerRender = readerRender; window.readerFetchContent = readerFetchContent;
 window.readerToggleRead = readerToggleRead; window.readerSummarize = readerSummarize; window.closeReaderView = closeReaderView;
 window.openOcrModal = openOcrModal; window.closeOcrModal = closeOcrModal; window.handleOcrDrop = handleOcrDrop; window.handleOcrFiles = handleOcrFiles;

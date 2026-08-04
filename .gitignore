@@ -1,4 +1,4 @@
-﻿# Dependencies
+# Dependencies
 node_modules/
 docker/node_modules/
 
@@ -19,3 +19,4 @@ _*.js
 _*.py
 _*.png
 _*.bak
+_*.cjs
