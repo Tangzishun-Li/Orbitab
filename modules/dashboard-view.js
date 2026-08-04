@@ -7,7 +7,7 @@
 (function (global) {
   "use strict";
 
-  var PALETTE = ["#f2c14e", "#63cfd8", "#7ea8ff", "#b9a4f5", "#7ddba4", "#ff7e6e"];
+  var PALETTE = ["var(--gold)", "var(--teal)", "var(--blue)", "var(--violet)", "var(--green)", "var(--rose)"]; // 跟随主题 token
 
   var ICONS = {
     bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
@@ -177,8 +177,8 @@
         '<svg class="dash-chart" viewBox="0 0 ' + W + ' ' + H + '">' +
         '<line class="dash-gridline" x1="' + padX + '" y1="' + midY + '" x2="' + (W - padX) + '" y2="' + midY + '"/>' +
         '<defs><linearGradient id="dashVitGrad" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0%" stop-color="#f2c14e" stop-opacity=".34"/>' +
-        '<stop offset="100%" stop-color="#f2c14e" stop-opacity="0"/>' +
+        '<stop offset="0%" style="stop-color:var(--gold)" stop-opacity=".34"/>' +
+        '<stop offset="100%" style="stop-color:var(--gold)" stop-opacity="0"/>' +
         '</linearGradient></defs>' +
         '<path class="dash-area" d="' + areaD + '" fill="url(#dashVitGrad)"/>' +
         '<path class="dash-line" pathLength="1" d="' + lineD + '"/>' +
@@ -197,7 +197,7 @@
         '<div class="dash-ring-wrap">' +
         '<svg class="dash-ring" viewBox="0 0 120 120">' +
         '<defs><linearGradient id="dashRingGrad" x1="0" y1="0" x2="1" y2="1">' +
-        '<stop offset="0%" stop-color="#ffd98a"/><stop offset="100%" stop-color="#f2c14e"/>' +
+        '<stop offset="0%" style="stop-color:var(--gold2)"/><stop offset="100%" style="stop-color:var(--gold)"/>' +
         '</linearGradient></defs>' +
         '<circle class="dash-ring-bg" cx="60" cy="60" r="50" pathLength="100"/>' +
         '<circle class="dash-ring-fg" cx="60" cy="60" r="50" pathLength="100" data-pct="' + pct + '" stroke-dashoffset="100"/>' +
@@ -298,14 +298,14 @@
 
       var grid = cells.map(function (c) {
         var a = c.count > 0 ? (0.18 + Math.min(1, c.count / max) * 0.72) : 0.05;
-        return '<div class="dash-heat-cell" style="--c:' + c.col + ';background:rgba(242,193,78,' + a.toFixed(2) + ')" title="' +
+        return '<div class="dash-heat-cell" style="--c:' + c.col + ';background:color-mix(in srgb,var(--gold) ' + Math.round(a * 100) + '%,transparent)" title="' +
           c.date.toLocaleDateString() + ' · ' + c.count + ' 条"></div>';
       }).join("");
 
       return '<div class="dash-head"><span class="dash-title">活跃度热力图</span><span class="dash-sub">近 ' + weeks + ' 周</span></div>' +
         '<div class="dash-heat">' + grid + '</div>' +
         '<div class="dash-heat-foot"><span>' + weeks + ' 周前</span><span class="dash-heat-scale">少 ' +
-        [0.12, 0.35, 0.6, 0.9].map(function (a) { return '<i style="background:rgba(242,193,78,' + a + ')"></i>'; }).join("") +
+        [0.12, 0.35, 0.6, 0.9].map(function (a) { return '<i style="background:color-mix(in srgb,var(--gold) ' + Math.round(a * 100) + '%,transparent)"></i>'; }).join("") +
         ' 多</span><span>今天</span></div>';
     },
 

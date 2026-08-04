@@ -182,7 +182,7 @@
 
       const overlay = document.createElement("div");
       overlay.id = "sr-keyboard-help";
-      overlay.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(3,7,15,.75);display:flex;align-items:center;justify-content:center;";
+      overlay.style.cssText = "position:fixed;inset:0;z-index:999;background:var(--overlay-bg);display:flex;align-items:center;justify-content:center;";
       overlay.innerHTML = `
         <div style="background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-lg);padding:32px 36px;max-width:580px;width:90%;max-height:80vh;overflow:auto;box-shadow:var(--shadow-2);">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">

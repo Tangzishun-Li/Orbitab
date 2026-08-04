@@ -1,4 +1,4 @@
-﻿const fs = require("fs");
+const fs = require("fs");
 const path = require("path");
 
 const basePath = "D:\\Codespace\\orbitab";
@@ -86,6 +86,7 @@ console.log("HTML views injected");
 
 // ===== INJECT JS MODULES =====
 const modules = [
+  "theme-engine.js",
   "ocr-engine.js", "content-fetcher.js", "keyboard-nav.js",
   "graph-view.js", "rss-reader.js", "version-control.js",
   "crypto-sync.js", "migration-wizard.js", "knowledge-export.js",
@@ -102,6 +103,10 @@ for (const mod of modules) {
 const lastBodyIdx2 = html.lastIndexOf("</body>");
 html = html.slice(0, lastBodyIdx2) + allModJs + html.slice(lastBodyIdx2);
 console.log("Injected " + modules.length + " module <script> blocks");
+
+// ===== SYNC THEME ENGINE TO EXTENSION =====
+fs.writeFileSync(path.join(basePath, "extension", "theme-engine.js"), fs.readFileSync(path.join(basePath, "modules", "theme-engine.js"), "utf8"));
+console.log("theme-engine.js synced to extension/");
 
 // ===== WRITE =====
 fs.writeFileSync(path.join(basePath, "star-reader.html"), html, "utf8");

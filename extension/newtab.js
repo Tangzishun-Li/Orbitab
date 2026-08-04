@@ -683,12 +683,14 @@ document.getElementById('btnFullApp').addEventListener('click', () => {
 });
 
 /* ============ settings modal ============ */
-const SKINS = [
-  { id:'star-orbit', name:'星轨', sub:'深空蓝 · 金色点缀', live:true },
-  { id:'slot-2', name:'预留皮肤 ②', sub:'位已留好 · 敬请期待', live:false },
-  { id:'slot-3', name:'预留皮肤 ③', sub:'位已留好 · 敬请期待', live:false },
-];
+const SKINS = window.ThemeEngine
+  ? window.ThemeEngine.ORDER.map(function (id) {
+      var m = window.ThemeEngine.THEMES[id].meta;
+      return { id: id, name: m.name, sub: m.sub, live: true };
+    })
+  : [ { id:'star-orbit', name:'星轨', sub:'深空蓝 · 金色点缀', live:true } ];
 function applySkin(id) {
+  if (window.ThemeEngine) { window.ThemeEngine.apply(id || 'star-orbit', { animate: false }); return; }
   document.documentElement.setAttribute('data-skin', id || 'star-orbit');
 }
 function renderSkinGrid() {

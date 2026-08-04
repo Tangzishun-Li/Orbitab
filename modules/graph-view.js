@@ -11,6 +11,23 @@
   "use strict";
 
   var COLORS = { bookmark: "#7ea8ff", tag: "#f2c14e", domain: "#63cfd8", folder: "#b9a4f5" };
+  /* 节点配色跟随主题 token（ThemeEngine 写入的 CSS 变量） */
+  function _cssVar(name, fb) {
+    try { var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return v || fb; }
+    catch (e) { return fb; }
+  }
+  function _refreshColors() {
+    COLORS.bookmark = _cssVar("--blue", "#7ea8ff");
+    COLORS.tag = _cssVar("--gold", "#f2c14e");
+    COLORS.domain = _cssVar("--teal", "#63cfd8");
+    COLORS.folder = _cssVar("--violet", "#b9a4f5");
+  }
+  _refreshColors();
+  document.addEventListener("sr:theme", function () {
+    _refreshColors();
+    var gv = document.getElementById("graphView");
+    if (gv && !gv.classList.contains("hidden") && typeof global.refreshGraph === "function") global.refreshGraph();
+  });
   var TYPE_NAMES = { bookmark: "书签", tag: "标签", domain: "域名", folder: "文件夹" };
 
   /* ===== 集中配置（可调） ===== */
