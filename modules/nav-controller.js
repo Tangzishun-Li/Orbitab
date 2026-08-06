@@ -126,6 +126,9 @@
     var fin = function () {
       if (done) return; done = true;
       panel.classList.remove("view-exit");
+      /* 动画期间若已有新视图接管（用户快速切换），放弃收尾，避免误关新视图 */
+      var cur = visibleFeaturePanel();
+      if (cur && cur !== panel) return;
       if (typeof closeFeaturePanels === "function") closeFeaturePanels();
       if (cb) cb();
     };
@@ -212,7 +215,7 @@
      */
     resolveEsc: function () {
       var cls = function (sel, c) { var e = document.querySelector(sel); return !!(e && e.classList.contains(c)); };
-      if (global.cmdOpen && cls("#cmdMask", "show")) { if (global.closeCmdPalette) global.closeCmdPalette(); return true; }
+      if (cls("#cmdMask", "show")) { if (global.closeCmdPalette) global.closeCmdPalette(); return true; }
       if (typeof global.closeExtModals === "function" && global.closeExtModals()) return true;
       if (cls("#ctx", "show")) { if (global.hideCtx) global.hideCtx(); return true; }
       if (cls("#mask", "show")) { if (global.closeModal) global.closeModal(); return true; }
@@ -277,7 +280,7 @@
 
   /* ---------- 右缘滑动返回 ---------- */
   function installEdgeSwipe() {
-    var EDGE = 26, NEED = 72, track = null, hint = null;
+    var EDGE = 26, NEED = 90, track = null, hint = null;
 
     function makeHint() {
       var d = document.createElement("div");
@@ -290,6 +293,7 @@
     document.addEventListener("pointerdown", function (e) {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (!featureActive()) return;
+      if (e.target && e.target.closest && e.target.closest("#graphContainer")) return;
       if (e.clientX > window.innerWidth - EDGE) {
         track = { x: e.clientX, y: e.clientY, id: e.pointerId };
       }
@@ -312,7 +316,7 @@
       var dy = Math.abs(e.clientY - track.y);
       track = null;
       if (hint) { hint.remove(); hint = null; }
-      if (dx > NEED && dy < 90 && featureActive()) Nav.back();
+      if (dx > NEED && dy < 60 && featureActive()) Nav.back();
     }
     document.addEventListener("pointerup", end, true);
     document.addEventListener("pointercancel", function (e) {

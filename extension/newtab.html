@@ -237,13 +237,12 @@ a{color:inherit;text-decoration:none}
 @keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
 /* ---- 搜索栏呼吸辉光 ---- */
-.search-bar{position:relative}
-.search-bar::after{
-  content:'';position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+.search-wrap::after{
+  content:'';position:absolute;left:0;right:0;top:0;height:50px;border-radius:var(--r-lg);pointer-events:none;z-index:-1;
   box-shadow:0 0 26px 2px color-mix(in srgb,var(--gold) 24%,transparent);
   opacity:.25;animation:srBreathe 4.6s ease-in-out infinite;
 }
-.search-wrap:focus-within .search-bar::after{opacity:.9;animation:none}
+.search-wrap:focus-within::after{opacity:.9;animation:none}
 @keyframes srBreathe{0%,100%{opacity:.16}50%{opacity:.5}}
 
 /* ---- 统一右键菜单 ---- */
@@ -687,6 +686,42 @@ html[data-skin="ink-night"] ::-webkit-scrollbar-thumb{background:rgba(214,214,20
 html[data-skin="ink-night"] .nebula .aur{filter:blur(84px);opacity:.4}
 html[data-skin="ink-night"] .land-title{font-family:'Kaiti SC','STKaiti','KaiTi','Songti SC','SimSun',serif;letter-spacing:.06em}
 html[data-skin="ink-night"] .land-sub{letter-spacing:.12em}
+/* ================================================================
+   INK WASH LAYER · 水墨渲染层（仅 ink 主题）
+   全屏宣纸纸纹 + 墨晕，让 content / side-scroll 不再是纯色
+   ================================================================ */
+#inkWash{position:fixed;inset:0;z-index:0;pointer-events:none;display:none}
+html[data-skin="ink-mist"] #inkWash,
+html[data-skin="ink-night"] #inkWash{display:block}
+html[data-skin="ink-mist"] #inkWash{
+  background:
+    radial-gradient(90% 60% at 82% -8%,rgba(44,43,39,.10),transparent 58%),
+    radial-gradient(70% 55% at 12% 30%,rgba(63,85,102,.08),transparent 60%),
+    radial-gradient(110% 80% at 50% 118%,rgba(35,32,26,.13),transparent 62%),
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'220'%20height%3D'220'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.9'%20numOctaves%3D'2'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20type%3D'matrix'%20values%3D'0%200%200%200%200.22%20%200%200%200%200%200.21%20%200%200%200%200%200.18%20%200%200%200%200.11%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'220'%20height%3D'220'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E");
+}
+html[data-skin="ink-night"] #inkWash{
+  background:
+    radial-gradient(80% 55% at 84% -6%,rgba(214,214,206,.07),transparent 60%),
+    radial-gradient(120% 90% at 50% 118%,rgba(0,0,0,.36),transparent 64%),
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'220'%20height%3D'220'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.9'%20numOctaves%3D'2'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20type%3D'matrix'%20values%3D'0%200%200%200%200.95%20%200%200%200%200%200.95%20%200%200%200%200%200.92%20%200%200%200%200.10%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'220'%20height%3D'220'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E");
+}
+html.sr-theming #inkWash{transition:opacity .55s var(--ease)}
+/* 侧边栏装裱边：墨色晕染两侧，像卷轴立轴 */
+html[data-skin="ink-mist"] #sidebar,
+html[data-skin="ink-night"] #sidebar{position:relative}
+html[data-skin="ink-mist"] #sidebar::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(44,43,39,.08),transparent 26%),
+    linear-gradient(270deg,rgba(44,43,39,.10),transparent 30%);
+}
+html[data-skin="ink-night"] #sidebar::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(0,0,0,.34),transparent 26%),
+    linear-gradient(270deg,rgba(0,0,0,.30),transparent 30%);
+}
 html[data-skin="custom"] .land-title{letter-spacing:.02em}
 
 /* ================================================================
@@ -780,6 +815,7 @@ html[data-skin="custom"] .land-title{letter-spacing:.02em}
 </head>
 <body>
 <div id="sceneBg"></div>
+<div id="inkWash"></div>
 
 <!-- 氛围层：星空画布 + 星云视差 -->
 <canvas id="skyCanvas" aria-hidden="true"></canvas>

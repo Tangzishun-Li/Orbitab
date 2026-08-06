@@ -1216,6 +1216,7 @@ function moveBookmarkToFolder(id, fid) {
   db.bookmarkOrder[from] = (db.bookmarkOrder[from]||[]).filter(x => x !== id);
   b.folderId = fid || null;
   (db.bookmarkOrder[bkey(fid)] = db.bookmarkOrder[bkey(fid)]||[]).push(id);
+  db.meta = db.meta || {};
   db.meta.updatedAt = Date.now();
   Store.save();
 }
@@ -1299,7 +1300,7 @@ $content.addEventListener('contextmenu', e => {
     track = null;
     hint.style.opacity = '0';
     hint.style.transform = 'translateY(-50%)';
-    if (dx > 72 && dy < 90) {
+    if (dx > 90 && dy < 60) {
       const t = topOverlay();
       if (t === 'cmd') closeCmd();
       else if (t === 'settings') hideSettings();

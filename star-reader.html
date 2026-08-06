@@ -304,6 +304,23 @@ body.side-collapsed #btnToggleSide{transform:rotate(180deg)}
 .card-note-ic{color:var(--teal)}
 .card-rank{position:absolute;top:10px;right:12px;font-family:var(--disp);font-style:italic;font-size:21px;font-weight:600;color:var(--gold);opacity:.85;z-index:2}
 .card.starred .card-rank{display:none}
+/* thumbnail + text compact view */
+#grid.thumb-view{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+#grid.thumb-view .thumb-card{padding:0;overflow:hidden;transform:none}
+#grid.thumb-view .thumb-card:hover{transform:translateY(-2px)}
+.thumb-media{position:relative;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden;border-bottom:1px solid var(--line)}
+.thumb-media::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,12,24,0) 52%,rgba(6,12,24,.34));pointer-events:none}
+.thumb-favi{position:relative;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);box-shadow:0 4px 14px rgba(6,12,24,.3)}
+.thumb-favi img{width:24px;height:24px;object-fit:contain}
+.thumb-favi .lt{font-size:17px}
+.thumb-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--bg2)}
+.thumb-text{padding:8px 10px 9px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.thumb-title{font-size:12.5px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb-sub{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;color:var(--ink4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb-sub .hdot{width:6px;height:6px;flex:none}
+#grid.thumb-view .card-check{top:8px;left:8px}
+#grid.thumb-view .card-star{top:6px;right:6px;width:24px;height:24px;border-radius:6px}
+#grid.thumb-view .card-rank{top:auto;bottom:7px;left:8px;right:auto;font-size:12px;line-height:1;padding:3px 6px;border-radius:7px;background:rgba(6,12,24,.55);backdrop-filter:blur(3px);opacity:1;z-index:1}
 /* list rows */
 .row{display:grid;grid-template-columns:26px 30px minmax(0,1.6fr) minmax(0,1fr) 92px 64px 96px 78px 66px;align-items:center;gap:10px;padding:7px 12px;border-radius:var(--r-sm);cursor:pointer;transition:background .13s;user-select:none;animation:cardPop .3s var(--ease) both}
 .row:hover{background:rgba(255,255,255,.045)}
@@ -1324,6 +1341,42 @@ html[data-skin="ink-night"] ::-webkit-scrollbar-thumb{background:rgba(214,214,20
 html[data-skin="ink-night"] .nebula .aur{filter:blur(84px);opacity:.4}
 html[data-skin="ink-night"] .land-title{font-family:'Kaiti SC','STKaiti','KaiTi','Songti SC','SimSun',serif;letter-spacing:.06em}
 html[data-skin="ink-night"] .land-sub{letter-spacing:.12em}
+/* ================================================================
+   INK WASH LAYER · 水墨渲染层（仅 ink 主题）
+   全屏宣纸纸纹 + 墨晕，让 content / side-scroll 不再是纯色
+   ================================================================ */
+#inkWash{position:fixed;inset:0;z-index:0;pointer-events:none;display:none}
+html[data-skin="ink-mist"] #inkWash,
+html[data-skin="ink-night"] #inkWash{display:block}
+html[data-skin="ink-mist"] #inkWash{
+  background:
+    radial-gradient(90% 60% at 82% -8%,rgba(44,43,39,.10),transparent 58%),
+    radial-gradient(70% 55% at 12% 30%,rgba(63,85,102,.08),transparent 60%),
+    radial-gradient(110% 80% at 50% 118%,rgba(35,32,26,.13),transparent 62%),
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'220'%20height%3D'220'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.9'%20numOctaves%3D'2'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20type%3D'matrix'%20values%3D'0%200%200%200%200.22%20%200%200%200%200%200.21%20%200%200%200%200%200.18%20%200%200%200%200.11%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'220'%20height%3D'220'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E");
+}
+html[data-skin="ink-night"] #inkWash{
+  background:
+    radial-gradient(80% 55% at 84% -6%,rgba(214,214,206,.07),transparent 60%),
+    radial-gradient(120% 90% at 50% 118%,rgba(0,0,0,.36),transparent 64%),
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'220'%20height%3D'220'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.9'%20numOctaves%3D'2'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20type%3D'matrix'%20values%3D'0%200%200%200%200.95%20%200%200%200%200%200.95%20%200%200%200%200%200.92%20%200%200%200%200.10%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'220'%20height%3D'220'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E");
+}
+html.sr-theming #inkWash{transition:opacity .55s var(--ease)}
+/* 侧边栏装裱边：墨色晕染两侧，像卷轴立轴 */
+html[data-skin="ink-mist"] #sidebar,
+html[data-skin="ink-night"] #sidebar{position:relative}
+html[data-skin="ink-mist"] #sidebar::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(44,43,39,.08),transparent 26%),
+    linear-gradient(270deg,rgba(44,43,39,.10),transparent 30%);
+}
+html[data-skin="ink-night"] #sidebar::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(0,0,0,.34),transparent 26%),
+    linear-gradient(270deg,rgba(0,0,0,.30),transparent 30%);
+}
 html[data-skin="custom"] .land-title{letter-spacing:.02em}
 
 /* ================================================================
@@ -2234,6 +2287,16 @@ html[data-skin="custom"] .land-title{letter-spacing:.02em}
   overflow-y: auto;
   padding: 20px;
 }
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -4341,6 +4404,7 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
 </style></head>
 <body>
 <div id="sceneBg"></div>
+<div id="inkWash"></div>
 <canvas id="sky"></canvas>
 <div class="nebula"><span class="aur a1"></span><span class="aur a2"></span><span class="aur a3"></span><span class="aur a4"></span></div>
 
@@ -4489,6 +4553,7 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
           <div class="seg" id="viewModeSeg">
             <button data-vm="grid" title="网格视图"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg></button>
             <button data-vm="list" title="列表视图"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01" stroke-width="3" stroke-linecap="round"/></svg></button>
+            <button data-vm="thumb" title="缩略视图（缩略图+文字，一屏更多内容）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3.5" width="18" height="10" rx="2"/><circle cx="7.5" cy="8.5" r="1.2"/><path d="M4.5 18h15M4.5 21h9.5"/></svg></button>
           </div>
           <button class="btn sm" id="btnSelectMode" title="多选模式（点击卡片变为选中）">多选</button>
           <button class="btn sm" id="btnNewFolder" title="在当前文件夹下新建">+ 新建文件夹</button>
@@ -5063,6 +5128,7 @@ document.addEventListener('error', e=>{
     s.style.color=`hsl(${t.dataset.hue||210} 70% var(--tile-l,72%))`; s.textContent=t.dataset.fallback;
     t.replaceWith(s);
   }
+  else if(t.tagName==='IMG' && t.dataset.shotfallback!=null){ t.remove(); }
 }, true);
 
 function renderSidebar(){ _renderSidebarImpl(); }
@@ -5121,7 +5187,7 @@ function visibleBookmarks(){
   } else if(view.type==='smart'){
     const all=Object.values(DB.bookmarks).filter(b=>!b.archived);
     if(view.id==='all') list=all.slice();
-    else if(view.id==='star') list=all.slice().sort((a,b)=> (b.starred-a.starred)||(b.visits-a.visits)||(b.lastVisit||0)-(a.lastVisit||0));
+    else if(view.id==='star') list=all.filter(b=>b.starred).sort((a,b)=> (b.visits-a.visits)||(b.lastVisit||0)-(a.lastVisit||0));
     else if(view.id==='recent') list=all.slice().sort((a,b)=>b.addDate-a.addDate).slice(0,120);
     else if(view.id==='tags'){ list=activeTagFilter?all.filter(b=>(b.tags||[]).includes(activeTagFilter)):all.slice(); }
     else if(view.id==='clusters'){ list=all.slice(); }
@@ -5163,7 +5229,7 @@ function renderFolder(c){
   lastList=list;
   $('#crumbs').innerHTML=crumbsHTML();
   $('#viewCount').textContent=`${list.length} 书签 · ${subs.length} 文件夹`;
-  const subHTML=subs.length?`<div id="grid" style="margin-bottom:18px">${subs.map(id=>folderCard(id)).join('')}</div>`:'';
+  const subHTML=subs.length?`<div id="grid"${settings.ui.viewMode==='thumb'?' class="thumb-view"':''} style="margin-bottom:18px">${subs.map(id=>settings.ui.viewMode==='thumb'?thumbFolderCard(id):folderCard(id)).join('')}</div>`:'';
   c.innerHTML=headHTML(fid?esc(DB.folders[fid]?.name||''):'全部书签', fid?pathOf(fid):'根目录')
     + subHTML
     + (list.length? cardsHTML(list) : emptyHTML(fid?'这个文件夹还是空的':'把书签文件拖进来，或点击右上角「导入」'));
@@ -5175,7 +5241,7 @@ function renderSmart(c){
   $('#viewCount').textContent=`${list.length} 书签`;
   let head;
   if(view.id==='star'){
-    head=headHTML(`<span class="star-gold">★</span> Most Star`, '按星标与访问次数排名的常用书签');
+    head=headHTML(`<span class="star-gold">★</span> Most Star`, '你加星的书签 · 按访问次数排名');
   } else if(view.id==='recent'){
     head=headHTML('最近添加', '最新加入的 120 个书签');
   } else {
@@ -5299,8 +5365,49 @@ function cardsHTML(list){
     return `<div class="list-head"><span></span><span></span><span>名称</span><span>域名</span><span>文件夹</span><span class="cell">访问</span><span class="cell">活力</span><span class="cell">添加</span><span></span></div>
     <div id="grid" class="list-view">${list.map((b,i)=>rowHTML(b,i)).join('')}</div>`;
   }
+  if(vm==='thumb'){
+    const rank=view.type==='smart'&&view.id==='star'&&!searchQ&&sortMode==='manual';
+    return `<div id="grid" class="thumb-view">${list.map((b,i)=>thumbCardHTML(b,i,rank?i+1:0)).join('')}</div>`;
+  }
   const rank=view.type==='smart'&&view.id==='star'&&!searchQ&&sortMode==='manual';
   return `<div id="grid">${list.map((b,i)=>cardHTML(b,i,rank?i+1:0)).join('')}</div>`;
+}
+function thumbShot(b){
+  const h=b.url?getHealth(b.url):null;
+  return (h&&h.screenshot)?h.screenshot:'';
+}
+function thumbCardHTML(b,i,rank){
+  const selected=sel.has(b.id);
+  const isCut=clip&&clip.mode==='cut'&&clip.ids.includes(b.id);
+  const inArch=view.type==='smart'&&view.id==='archive'&&!searchQ;
+  const hue=hashHue(b.host||'');
+  const shot=thumbShot(b);
+  return `<div class="card thumb-card bm ${selected?'selected':''} ${b.starred?'starred':''}" data-id="${b.id}" data-idx="${i}" draggable="true" style="animation-delay:${Math.min(i*10,260)}ms;${isCut?'opacity:.4;':''}">
+    <span class="card-check" data-ck="${b.id}">${ic('check')}</span>
+    ${inArch?`<button class="card-star arch-rs" data-restore="${b.id}" title="恢复到原位置">${ic('restore')}</button>`:`<button class="card-star" data-star="${b.id}" title="${b.starred?'取消星标':'标为常用'}">${ic('star')}</button>`}
+    <div class="thumb-media" style="background:linear-gradient(150deg,hsl(${hue} 46% 32%),hsl(${(hue+50)%360} 52% 20%))">
+      ${rank&&!b.starred&&rank<=3?`<span class="card-rank" style="color:${rank===1?'var(--gold)':rank===2?'var(--rank2)':'var(--rank3)'}">${String(rank).padStart(2,'0')}</span>`:''}
+      <div class="thumb-favi">${favHTML(b)}</div>
+      ${shot?`<img class="thumb-shot" src="${shot}" alt="" loading="lazy" data-shotfallback="1">`:''}
+    </div>
+    <div class="thumb-text">
+      <div class="thumb-title" title="${esc(b.title)}">${esc(b.title)}</div>
+      <div class="thumb-sub">${healthDotHTML(b.url)}<span>${esc(b.host||'')}</span>${b.visits?`<span>· ${b.visits} 次</span>`:''}</div>
+    </div>
+  </div>`;
+}
+function thumbFolderCard(fid){
+  const f=DB.folders[fid]; const n=countRecursive(fid);
+  const hue=hashHue(f.name||'');
+  return `<div class="card thumb-card fcard ${dragOverFolder===fid?'drop-target':''}" data-fid="${fid}" draggable="true" style="animation-delay:0ms">
+    <div class="thumb-media" style="background:linear-gradient(150deg,hsl(${hue} 40% 30%),hsl(${(hue+50)%360} 48% 20%))">
+      <div class="thumb-favi" style="color:var(--blue);background:rgba(126,168,255,.12);border-color:rgba(126,168,255,.26)">${ic('folder')}</div>
+    </div>
+    <div class="thumb-text">
+      <div class="thumb-title" title="${esc(f.name)}">${esc(f.name)}</div>
+      <div class="thumb-sub"><span>${n} 项</span><span>·</span><span>${childrenOf(fid).length} 子文件夹</span></div>
+    </div>
+  </div>`;
 }
 function cardHTML(b,i,rank){
   const selected=sel.has(b.id);
@@ -7689,7 +7796,6 @@ $('#cmdInput').addEventListener('keydown', e=>{
   if(e.key==='ArrowDown'){ e.preventDefault(); cmdActive=Math.min(cmdActive+1, cmdItems.length-1); renderCmdActive(); }
   else if(e.key==='ArrowUp'){ e.preventDefault(); cmdActive=Math.max(cmdActive-1, 0); renderCmdActive(); }
   else if(e.key==='Enter'){ e.preventDefault(); execCmdItem(cmdItems[cmdActive], e.metaKey||e.ctrlKey); }
-  else if(e.key==='Escape'){ e.preventDefault(); closeCmdPalette(); }
 });
 
 /* ---- fuzzy search ---- */
@@ -11765,6 +11871,186 @@ loadAll().then(function(){
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- INJECTED_VIEWS_START -->
 <!-- ============================
    extensions-html.html — All Feature Views
@@ -12714,19 +13000,19 @@ loadAll().then(function(){
         "--shadow-1": "0 2px 8px rgba(52,46,38,.07)", "--shadow-2": "0 8px 28px rgba(52,46,38,.12)",
         "--shadow-glow": "0 6px 22px rgba(63,85,102,.10)",
         "--cmd-shadow": "0 24px 80px rgba(52,46,38,.18),0 0 0 1px rgba(35,32,26,.08)",
-        "--topbar-bg": "rgba(243,240,233,.82)", "--search-bg": "rgba(35,32,26,.05)", "--overlay-bg": "rgba(43,40,34,.35)",
+        "--topbar-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.22%20%200%200%200%200%200.21%20%200%200%200%200%200.18%20%200%200%200%200.11%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),linear-gradient(180deg,rgba(245,242,235,.8),rgba(238,233,224,.74))", "--search-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.22%20%200%200%200%200%200.21%20%200%200%200%200%200.18%20%200%200%200%200.11%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),rgba(35,32,26,.06)", "--overlay-bg": "rgba(43,40,34,.35)",
         "--hover-bg": "rgba(35,32,26,.05)", "--sky-end": "#e8e4d9",
-        "--well-bg": "rgba(35,32,26,.045)", "--raise-bg": "rgba(35,32,26,.04)",
-        "--card-bg": "linear-gradient(172deg,rgba(250,248,242,.92),rgba(240,236,227,.94))",
-        "--sidebar-bg": "rgba(238,234,225,.62)", "--mask-bg": "rgba(43,40,34,.35)",
-        "--toast-bg": "linear-gradient(170deg,#f6f3ec,#ebe7dc)", "--toast-ink": "#211f1b",
-        "--float-bg": "linear-gradient(170deg,#f7f4ed,#ece8dd)",
+        "--well-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.22%20%200%200%200%200%200.21%20%200%200%200%200%200.18%20%200%200%200%200.11%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),rgba(35,32,26,.05)", "--raise-bg": "rgba(35,32,26,.04)",
+        "--card-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.22%20%200%200%200%200%200.21%20%200%200%200%200%200.18%20%200%200%200%200.11%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),radial-gradient(130% 120% at 14% 0%,rgba(63,85,102,.08),transparent 58%),radial-gradient(120% 130% at 108% 112%,rgba(44,43,39,.10),transparent 60%),linear-gradient(172deg,rgba(250,248,242,.86),rgba(238,233,222,.9))",
+        "--sidebar-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.22%20%200%200%200%200%200.21%20%200%200%200%200%200.18%20%200%200%200%200.11%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),radial-gradient(90% 70% at 100% 12%,rgba(44,43,39,.12),transparent 62%),radial-gradient(120% 100% at -12% 112%,rgba(63,85,102,.12),transparent 58%),linear-gradient(90deg,rgba(241,238,230,.68),rgba(230,225,214,.62))", "--mask-bg": "rgba(43,40,34,.35)",
+        "--toast-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.22%20%200%200%200%200%200.21%20%200%200%200%200%200.18%20%200%200%200%200.11%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),linear-gradient(170deg,rgba(249,247,241,.96),rgba(238,233,222,.96))", "--toast-ink": "#211f1b",
+        "--float-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.22%20%200%200%200%200%200.21%20%200%200%200%200%200.18%20%200%200%200%200.11%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),radial-gradient(120% 100% at 0% 0%,rgba(63,85,102,.08),transparent 55%),linear-gradient(170deg,rgba(250,248,243,.94),rgba(240,235,225,.95))",
         "--btn-bg": "rgba(35,32,26,.04)", "--btn-hover": "rgba(35,32,26,.08)",
         "--btn-primary-bg": "linear-gradient(160deg,#47596b,#2c3a48)",
         "--btn-primary-ink": "#f4f1e9",
         "--btn-primary-shadow": "0 2px 10px rgba(44,58,72,.22)",
         "--btn-primary-shadow-h": "0 4px 18px rgba(44,58,72,.32)",
-        "--inp-bg": "rgba(35,32,26,.05)",
+        "--inp-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.22%20%200%200%200%200%200.21%20%200%200%200%200%200.18%20%200%200%200%200.11%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),rgba(35,32,26,.05)",
         "--sel-bg": "rgba(63,85,102,.20)", "--scrollbar": "rgba(35,32,26,.16)", "--scrollbar-hov": "rgba(35,32,26,.3)",
         "--check-ink": "#f4f1e9", "--scheme": "light", "--glass-blur": "12px",
         "--rip-c": "rgba(63,85,102,.14)",
@@ -12748,7 +13034,7 @@ loadAll().then(function(){
         "--vfill-hot": "linear-gradient(90deg,#2c3a48,var(--gold))",
         "--rank2": "#8a8478", "--rank3": "#a8574d", "--tile-l": "34%", "--card-sheen": "rgba(255,255,255,.4)",
         "--scene-img": svgUri(INK_MIST_SCENE), "--scene-opacity": "1", "--scene-blur": "0px",
-        "--scene-scrim": "linear-gradient(180deg,rgba(243,240,233,.4),rgba(243,240,233,.14) 34%,rgba(243,240,233,.26) 78%,rgba(243,240,233,.46))"
+        "--scene-scrim": "linear-gradient(180deg,rgba(243,240,233,.26),rgba(243,240,233,.06) 34%,rgba(243,240,233,.14) 78%,rgba(243,240,233,.32))"
       },
       sky: {
         stars: ["125,120,110", "125,120,110", "125,120,110", "95,105,115", "110,106,96", "130,126,116"],
@@ -12774,19 +13060,19 @@ loadAll().then(function(){
         "--shadow-1": "0 2px 10px rgba(0,0,0,.5)", "--shadow-2": "0 10px 34px rgba(0,0,0,.62)",
         "--shadow-glow": "0 0 34px rgba(201,194,174,.08)",
         "--cmd-shadow": "0 24px 80px rgba(0,0,0,.75),0 0 0 1px rgba(214,214,206,.06)",
-        "--topbar-bg": "rgba(11,13,16,.72)", "--search-bg": "rgba(8,10,12,.65)", "--overlay-bg": "rgba(5,6,8,.62)",
+        "--topbar-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.95%20%200%200%200%200%200.95%20%200%200%200%200%200.92%20%200%200%200%200.10%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),linear-gradient(180deg,rgba(12,14,18,.76),rgba(9,11,14,.7))", "--search-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.95%20%200%200%200%200%200.95%20%200%200%200%200%200.92%20%200%200%200%200.10%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),rgba(8,10,12,.66)", "--overlay-bg": "rgba(5,6,8,.62)",
         "--hover-bg": "rgba(232,230,223,.05)", "--sky-end": "#07080a",
-        "--well-bg": "rgba(8,10,12,.55)", "--raise-bg": "rgba(232,230,223,.05)",
-        "--card-bg": "linear-gradient(170deg,rgba(22,26,32,.78),rgba(14,17,21,.88))",
-        "--sidebar-bg": "rgba(10,12,15,.5)", "--mask-bg": "rgba(5,6,8,.6)",
-        "--toast-bg": "linear-gradient(170deg,#1c2027,#12151a)", "--toast-ink": "#e8e6df",
-        "--float-bg": "linear-gradient(170deg,#1a1e24,#101318)",
+        "--well-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.95%20%200%200%200%200%200.95%20%200%200%200%200%200.92%20%200%200%200%200.10%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),rgba(8,10,12,.56)", "--raise-bg": "rgba(232,230,223,.05)",
+        "--card-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.95%20%200%200%200%200%200.95%20%200%200%200%200%200.92%20%200%200%200%200.10%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),radial-gradient(120% 90% at 88% -6%,rgba(214,214,206,.06),transparent 55%),radial-gradient(130% 110% at -8% 112%,rgba(0,0,0,.44),transparent 62%),linear-gradient(170deg,rgba(22,26,32,.86),rgba(12,15,20,.92))",
+        "--sidebar-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.95%20%200%200%200%200%200.95%20%200%200%200%200%200.92%20%200%200%200%200.10%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),radial-gradient(80% 60% at 100% 8%,rgba(214,214,206,.05),transparent 60%),radial-gradient(120% 100% at -10% 115%,rgba(0,0,0,.42),transparent 60%),linear-gradient(90deg,rgba(16,19,24,.68),rgba(9,11,15,.62))", "--mask-bg": "rgba(5,6,8,.6)",
+        "--toast-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.95%20%200%200%200%200%200.95%20%200%200%200%200%200.92%20%200%200%200%200.10%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),linear-gradient(170deg,rgba(30,34,42,.97),rgba(17,20,26,.97))", "--toast-ink": "#e8e6df",
+        "--float-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.95%20%200%200%200%200%200.95%20%200%200%200%200%200.92%20%200%200%200%200.10%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),radial-gradient(120% 100% at 0% 0%,rgba(214,214,206,.05),transparent 55%),linear-gradient(170deg,rgba(26,30,38,.94),rgba(16,19,25,.96))",
         "--btn-bg": "rgba(232,230,223,.04)", "--btn-hover": "rgba(232,230,223,.08)",
         "--btn-primary-bg": "linear-gradient(160deg,var(--gold2),var(--gold))",
         "--btn-primary-ink": "#191c20",
         "--btn-primary-shadow": "0 2px 14px rgba(201,194,174,.2)",
         "--btn-primary-shadow-h": "0 4px 22px rgba(201,194,174,.32)",
-        "--inp-bg": "rgba(8,10,12,.6)",
+        "--inp-bg": "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%200.95%20%200%200%200%200%200.95%20%200%200%200%200%200.92%20%200%200%200%200.10%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22220%22%20height%3D%22220%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E'),rgba(8,10,12,.6)",
         "--sel-bg": "rgba(201,194,174,.24)", "--scrollbar": "rgba(214,214,206,.16)", "--scrollbar-hov": "rgba(214,214,206,.32)",
         "--check-ink": "#191c20", "--scheme": "dark", "--glass-blur": "14px",
         "--rip-c": "rgba(201,194,174,.16)",
@@ -12808,7 +13094,7 @@ loadAll().then(function(){
         "--vfill-hot": "linear-gradient(90deg,#8a8474,var(--gold))",
         "--rank2": "#9aa0aa", "--rank3": "#b08078", "--tile-l": "74%", "--card-sheen": "rgba(255,255,255,.06)",
         "--scene-img": svgUri(INK_NIGHT_SCENE), "--scene-opacity": "1", "--scene-blur": "0px",
-        "--scene-scrim": "linear-gradient(180deg,rgba(11,13,16,.5),rgba(11,13,16,.22) 34%,rgba(11,13,16,.34) 78%,rgba(11,13,16,.52))"
+        "--scene-scrim": "linear-gradient(180deg,rgba(11,13,16,.34),rgba(11,13,16,.12) 34%,rgba(11,13,16,.2) 78%,rgba(11,13,16,.4))"
       },
       sky: {
         stars: ["196,198,204", "196,198,204", "196,198,204", "226,222,208", "168,176,188", "186,182,196"],
@@ -18762,6 +19048,9 @@ window.cmdArchive = cmdArchive; window.cmdTag = cmdTag; window.cmdMergeDupes = c
     var fin = function () {
       if (done) return; done = true;
       panel.classList.remove("view-exit");
+      /* 动画期间若已有新视图接管（用户快速切换），放弃收尾，避免误关新视图 */
+      var cur = visibleFeaturePanel();
+      if (cur && cur !== panel) return;
       if (typeof closeFeaturePanels === "function") closeFeaturePanels();
       if (cb) cb();
     };
@@ -18848,7 +19137,7 @@ window.cmdArchive = cmdArchive; window.cmdTag = cmdTag; window.cmdMergeDupes = c
      */
     resolveEsc: function () {
       var cls = function (sel, c) { var e = document.querySelector(sel); return !!(e && e.classList.contains(c)); };
-      if (global.cmdOpen && cls("#cmdMask", "show")) { if (global.closeCmdPalette) global.closeCmdPalette(); return true; }
+      if (cls("#cmdMask", "show")) { if (global.closeCmdPalette) global.closeCmdPalette(); return true; }
       if (typeof global.closeExtModals === "function" && global.closeExtModals()) return true;
       if (cls("#ctx", "show")) { if (global.hideCtx) global.hideCtx(); return true; }
       if (cls("#mask", "show")) { if (global.closeModal) global.closeModal(); return true; }
@@ -18913,7 +19202,7 @@ window.cmdArchive = cmdArchive; window.cmdTag = cmdTag; window.cmdMergeDupes = c
 
   /* ---------- 右缘滑动返回 ---------- */
   function installEdgeSwipe() {
-    var EDGE = 26, NEED = 72, track = null, hint = null;
+    var EDGE = 26, NEED = 90, track = null, hint = null;
 
     function makeHint() {
       var d = document.createElement("div");
@@ -18926,6 +19215,7 @@ window.cmdArchive = cmdArchive; window.cmdTag = cmdTag; window.cmdMergeDupes = c
     document.addEventListener("pointerdown", function (e) {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (!featureActive()) return;
+      if (e.target && e.target.closest && e.target.closest("#graphContainer")) return;
       if (e.clientX > window.innerWidth - EDGE) {
         track = { x: e.clientX, y: e.clientY, id: e.pointerId };
       }
@@ -18948,7 +19238,7 @@ window.cmdArchive = cmdArchive; window.cmdTag = cmdTag; window.cmdMergeDupes = c
       var dy = Math.abs(e.clientY - track.y);
       track = null;
       if (hint) { hint.remove(); hint = null; }
-      if (dx > NEED && dy < 90 && featureActive()) Nav.back();
+      if (dx > NEED && dy < 60 && featureActive()) Nav.back();
     }
     document.addEventListener("pointerup", end, true);
     document.addEventListener("pointercancel", function (e) {
