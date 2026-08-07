@@ -170,7 +170,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 
 /* ============ app shell ============ */
 #app{position:relative;z-index:2;height:100vh;display:flex;flex-direction:column}
-#topbar{height:var(--topbar-h);flex:none;display:flex;align-items:center;gap:16px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--topbar-bg);backdrop-filter:blur(14px)}
+#topbar{height:var(--topbar-h);flex:none;display:flex;align-items:center;gap:16px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--topbar-bg);backdrop-filter:blur(14px);position:relative;z-index:5}
 .brand{display:flex;align-items:center;gap:11px;flex:none;cursor:default;user-select:none}
 .brand-mark{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:radial-gradient(circle at 32% 28%, var(--panel2), var(--bg1));border:1px solid var(--line2);position:relative;overflow:hidden}
 .brand-mark svg{width:19px;height:19px;color:var(--gold);animation:markSpin 24s linear infinite}
