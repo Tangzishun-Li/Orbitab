@@ -62,12 +62,16 @@
 双击 star-reader.html
 ```
 
-### 浏览器插件
+### 浏览器插件（完整版 v2.1.0）
+
+新标签页直接运行**完整应用**：仪表盘 / 知识图谱 / 阅读统计 / 多引擎搜索 / 浏览器书签双向同步 / NAS 同步。MV3 CSP 禁内联脚本，构建时已自动把 star-reader.html 拆分为外部脚本。
 ```bash
 1. 打开 chrome://extensions
 2. 开启「开发者模式」
 3. 加载已解压的扩展程序 → 选择 extension/ 目录
 ```
+
+> manifest 已内置稳定密钥（`key`），扩展 ID 固定为 `ipdkfhddhejlfiepmapfdoaepaeleeih`，重装/多机一致；构建脚本同时校验输出 HTML 与脚本内零内联处理器（同一元素的多个处理器转成 `data-act-<event>` 事件专属委托），跑完 `node build-extension.js` 后如报 `[FAIL]` 即代表残留 CSP 违规点。
 
 ### NAS Docker 部署
 ```bash
@@ -84,11 +88,14 @@ HTML · CSS · JavaScript · Express.js · Docker
 
 ## 版本动态
 
-当前版本 **v2.0.1**。完整更新记录见 [GitHub Releases](https://github.com/Tangzishun-Li/Orbitab/releases)。
+当前版本 **v2.1.0**。完整更新记录见 [GitHub Releases](https://github.com/Tangzishun-Li/Orbitab/releases)。
 
 ## 文档
 
 - [项目计划](PROJECT_PLAN.md) — 完整设计与路线图
+- 插件构建 — 
+node build-extension.js（把 star-reader.html 生成为 MV3 安全插件）
+- [发射台精简版归档](archive/launchpad-v2.0.1/) — v2.0.1 旧版插件存档
 - [Docker 部署文档](docker/README.md) — 同步服务配置细节
 
 ---
