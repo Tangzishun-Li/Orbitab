@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Star Reader",
+  "version": "2.0.1",
+  "description": "星轨书签 — 新标签页发射台：多引擎搜索、活力分热区、本地数据 + NAS 同步 + 浏览器书签双向同步。",
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "bookmarks"
+  ],
+  "optional_permissions": [
+    "history"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    },
+    "default_title": "Star Reader"
+  }
+}
