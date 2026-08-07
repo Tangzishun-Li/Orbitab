@@ -743,7 +743,7 @@ function openOcrModal() {
   if (b) { b.disabled = true; b.textContent = "导入已选 (0)"; }
 }
 function closeOcrModal() { var m = document.getElementById("ocrModal"); if (m) m.classList.add("hidden"); _ocrResults = []; }
-function handleOcrDrop(e) { e.preventDefault(); e.currentTarget.classList.remove("over"); if (e.dataTransfer && e.dataTransfer.files) handleOcrFiles(e.dataTransfer.files); }
+function handleOcrDrop(e) { e.preventDefault(); var dz = e.currentTarget && e.currentTarget.classList ? e.currentTarget : (e.target && e.target.closest ? e.target.closest(".ocr-dropzone") : null); if (dz) dz.classList.remove("over"); if (e.dataTransfer && e.dataTransfer.files) handleOcrFiles(e.dataTransfer.files); }
 function handleOcrFiles(files) {
   if (!files || files.length === 0) return;
   var st = document.getElementById("ocrStatus");

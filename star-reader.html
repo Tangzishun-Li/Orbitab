@@ -4784,6 +4784,27 @@ window.settings = settings; /* 供 ThemeEngine 读取/持久化（含自定义�
 function repairData(){
   if(!DB || !DB.bookmarks || !DB.folders) return false;
   let dirty=false;
+  /* 迁移：旧版插件导入残留的「书签栏/其他书签/移动设备」顶层结构文件夹（chromeNodeId 1/2/3）→ 摊平到根，与新版导入一致。
+     旧数据缺 order 列表，故直接按 folderId/parentId 归集，不依赖 order。 */
+  const LEGACY_CHROME_ROOTS=new Set(['1','2','3']);
+  const legacyIds=[];
+  for(const id in DB.folders){ const f=DB.folders[id]; if(f && f.chromeNodeId && LEGACY_CHROME_ROOTS.has(String(f.chromeNodeId))) legacyIds.push(id); }
+  if(legacyIds.length){
+    const legacySet=new Set(legacyIds);
+    for(const bid in DB.bookmarks){
+      const b=DB.bookmarks[bid]; if(!b || !legacySet.has(b.folderId)) continue;
+      rmOrder(DB.bookmarkOrder, b.folderId, bid); b.folderId=null; arr(DB.bookmarkOrder,'root').push(bid);
+    }
+    for(const fid in DB.folders){
+      const f=DB.folders[fid]; if(!f || legacySet.has(fid) || !legacySet.has(f.parentId)) continue;
+      rmOrder(DB.folderOrder, f.parentId, fid); f.parentId=null; arr(DB.folderOrder,'root').push(fid);
+    }
+    for(const id of legacyIds){
+      rmOrder(DB.folderOrder,'root',id);
+      delete DB.folders[id]; delete DB.folderOrder[id]; delete DB.bookmarkOrder[id];
+    }
+    dirty=true;
+  }
   const seenB={}, seenF={};
   for(const k in DB.bookmarkOrder){
     DB.bookmarkOrder[k]=(DB.bookmarkOrder[k]||[]).filter(id=>{ if(!DB.bookmarks[id]||seenB[id]) return false; seenB[id]=1; return true; });
@@ -5150,17 +5171,36 @@ function importJSONText(text){
 })();
 
 /* ================= rendering ================= */
+function titleOf(b){
+  if(b && b.title && String(b.title).trim()) return b.title;
+  if(b && (b.host || (b.url && hostOf(b.url)))) return b.host || hostOf(b.url);
+  if(b && b.url) return b.url;
+  return '未命名书签';
+}
+function faviconChain(b){
+  if(b.icon) return [b.icon];
+  const host=b.host||hostOf(b.url||'');
+  if(!host) return [];
+  return [`https://${host}/favicon.ico`, `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`];
+}
 function favHTML(b, small){
-  if(b.icon) return `<img src="${b.icon}" alt="" loading="lazy" data-fallback="${esc((b.title||'?').trim().charAt(0).toUpperCase())}" data-hue="${hashHue(b.host||'')}">`;
+  const chain=faviconChain(b);
+  if(chain.length){
+    return `<img src="${chain[0]}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="${esc(titleOf(b).trim().charAt(0).toUpperCase())}" data-hue="${hashHue(b.host||'')}" data-favchain="${esc(JSON.stringify(chain.slice(1)))}">`;
+  }
   return letterTile(b);
 }
 function letterTile(b){
-  const ch=esc((b.title||b.host||'?').trim().charAt(0).toUpperCase());
+  const ch=esc(titleOf(b).trim().charAt(0).toUpperCase());
   return `<span class="lt" style="color:hsl(${hashHue(b.host||'x')} 70% var(--tile-l,72%))">${ch}</span>`;
 }
 document.addEventListener('error', e=>{
   const t=e.target;
   if(t.tagName==='IMG' && t.dataset.fallback!=null){
+    if(t.dataset.favchain){
+      let chain=[]; try{ chain=JSON.parse(t.dataset.favchain); }catch(err){}
+      if(chain.length){ t.dataset.favchain=JSON.stringify(chain.slice(1)); t.src=chain[0]; return; }
+    }
     const s=document.createElement('span'); s.className='lt';
     s.style.color=`hsl(${t.dataset.hue||210} 70% var(--tile-l,72%))`; s.textContent=t.dataset.fallback;
     t.replaceWith(s);
@@ -5221,7 +5261,7 @@ function visibleBookmarks(){
   let list;
   if(searchQ){
     const q=searchQ.toLowerCase();
-    list=Object.values(DB.bookmarks).filter(b=> !b.archived&&(b.title.toLowerCase().includes(q)||b.url.toLowerCase().includes(q)||(b.notes||'').toLowerCase().includes(q)||(b.tags||[]).some(t=>t.toLowerCase().includes(q))));
+    list=Object.values(DB.bookmarks).filter(b=> !b.archived&&(titleOf(b).toLowerCase().includes(q)||b.url.toLowerCase().includes(q)||(b.notes||'').toLowerCase().includes(q)||(b.tags||[]).some(t=>t.toLowerCase().includes(q))));
   } else if(view.type==='smart'){
     const all=Object.values(DB.bookmarks).filter(b=>!b.archived);
     if(view.id==='all') list=all.slice();
@@ -5315,7 +5355,7 @@ function renderDupes(c){
       ${g.map((b,i)=>`<div class="dupe-row" data-id="${b.id}">
         <span class="card-check ${sel.has(b.id)?'selected':''}" ${sel.has(b.id)?'style="background:var(--gold);border-color:var(--gold)"':''}>${sel.has(b.id)?ic('check'):''}</span>
         <div class="favi">${favHTML(b)}</div>
-        <div class="row-title">${esc(b.title)} ${i===0?'<span class="dupe-keep">保留</span>':''}</div>
+        <div class="row-title">${esc(titleOf(b))} ${i===0?'<span class="dupe-keep">保留</span>':''}</div>
         <div class="row-folder">${esc(pathOf(b.folderId))}</div>
         <div class="cell">${fmtDate(b.addDate)}</div>
       </div>`).join('')}
@@ -5430,7 +5470,7 @@ function thumbCardHTML(b,i,rank){
       ${shot?`<img class="thumb-shot" src="${shot}" alt="" loading="lazy" data-shotfallback="1">`:''}
     </div>
     <div class="thumb-text">
-      <div class="thumb-title" title="${esc(b.title)}">${esc(b.title)}</div>
+      <div class="thumb-title" title="${esc(titleOf(b))}">${esc(titleOf(b))}</div>
       <div class="thumb-sub">${healthDotHTML(b.url)}<span>${esc(b.host||'')}</span>${b.visits?`<span>· ${b.visits} 次</span>`:''}</div>
     </div>
   </div>`;
@@ -5458,7 +5498,7 @@ function cardHTML(b,i,rank){
     ${rank&&!b.starred&&rank<=3?`<span class="card-rank" style="color:${rank===1?'var(--gold)':rank===2?'var(--rank2)':'var(--rank3)'}">${String(rank).padStart(2,'0')}</span>`:''}
     <div class="card-top">
       <div class="favi">${favHTML(b)}</div>
-      <div class="card-title" title="${esc(b.title)}">${esc(b.title)}</div>
+      <div class="card-title" title="${esc(titleOf(b))}">${esc(titleOf(b))}</div>
     </div>
     <div class="card-url">${esc(b.host)}</div>
     <div class="card-meta">
@@ -5478,7 +5518,7 @@ function rowHTML(b,i){
   return `<div class="row bm ${selected?'selected':''}" data-id="${b.id}" data-idx="${i}" draggable="true" style="animation-delay:${Math.min(i*10,200)}ms;${isCut?'opacity:.4;':''}">
     <span class="card-check" data-ck="${b.id}">${ic('check')}</span>
     <div class="favi">${favHTML(b)}</div>
-    <div class="row-title">${b.starred?'<span style="color:var(--gold)">★</span> ':''}${esc(b.title)}${b.notes?` <span style="color:var(--teal)" title="有备注">✎</span>`:''}</div>
+    <div class="row-title">${b.starred?'<span style="color:var(--gold)">★</span> ':''}${esc(titleOf(b))}${b.notes?` <span style="color:var(--teal)" title="有备注">✎</span>`:''}</div>
     <div class="row-url">${healthDotHTML(b.url)}${esc(b.host)}</div>
     <div class="row-folder">${esc(pathOf(b.folderId))}</div>
     <div class="cell">${b.visits||0}</div>
@@ -8028,8 +8068,8 @@ function cmdItemHTML(item, idx, q){
   let ico='', title='', sub='', hint='';
   if(item.type==='bm'){
     const b=item.b;
-    ico=`<div class="cmd-ico">${b.icon?`<img src="${b.icon}" alt="">`:`<span style="color:hsl(${hashHue(b.host||'x')} 70% var(--tile-l,72%))">${esc((b.title||'?').charAt(0).toUpperCase())}</span>`}</div>`;
-    title=highlightMatch(q, b.title||b.url);
+    ico=`<div class="cmd-ico">${b.icon?`<img src="${b.icon}" alt="">`:`<span style="color:hsl(${hashHue(b.host||'x')} 70% var(--tile-l,72%))">${esc(titleOf(b).charAt(0).toUpperCase())}</span>`}</div>`;
+    title=highlightMatch(q, titleOf(b));
     sub=`<span class="cmd-folder">${esc(b.host)}</span> · ${esc(pathOf(b.folderId))}`;
     if(b.starred) title='<span style="color:var(--gold)">★</span> '+title;
     hint='↵ 编辑';
@@ -17716,7 +17756,7 @@ loadAll().then(function(){
   function _getFaviconUrl(url) {
     try {
       var host = new URL(url).hostname;
-      return "" + host + "&sz=32";
+      return "https://www.google.com/s2/favicons?domain=" + host + "&sz=32";
     } catch (e) { return ""; }
   }
 
