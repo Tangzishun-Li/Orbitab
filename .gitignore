@@ -20,3 +20,6 @@ _*.py
 _*.png
 _*.bak
 _*.cjs
+
+# QA scratch
+.qatmp/
