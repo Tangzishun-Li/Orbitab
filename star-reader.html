@@ -4776,8 +4776,42 @@ function loadAll(){
 window.settings = settings; /* 供 ThemeEngine 读取/持久化（含自定义主题） */
     try{ var cl=localStorage.getItem(LS.clip); if(cl) clip=JSON.parse(cl); }catch(e){}
     try{ var u=localStorage.getItem(LS.ui); if(u){ var o=JSON.parse(u); if(o.viewMode) settings.ui.viewMode=o.viewMode; if(o.collapsed) settings.ui.collapsed=o.collapsed; } }catch(e){}
+    if(repairData()) persist();
     updateDbByteEstimate();
   });
+}
+/* 数据自愈：重建 order 列表 + 归一化书签字段（兼容 chrome 导入等来源） */
+function repairData(){
+  if(!DB || !DB.bookmarks || !DB.folders) return false;
+  let dirty=false;
+  const seenB={}, seenF={};
+  for(const k in DB.bookmarkOrder){
+    DB.bookmarkOrder[k]=(DB.bookmarkOrder[k]||[]).filter(id=>{ if(!DB.bookmarks[id]||seenB[id]) return false; seenB[id]=1; return true; });
+  }
+  for(const id in DB.bookmarks){
+    if(seenB[id]) continue;
+    const fid=DB.folders[DB.bookmarks[id].folderId]?DB.bookmarks[id].folderId:null;
+    arr(DB.bookmarkOrder, bkey(fid)).push(id); seenB[id]=1; dirty=true;
+  }
+  for(const k in DB.folderOrder){
+    DB.folderOrder[k]=(DB.folderOrder[k]||[]).filter(id=>{ if(!DB.folders[id]||seenF[id]) return false; seenF[id]=1; return true; });
+  }
+  for(const id in DB.folders){
+    if(seenF[id]) continue;
+    const f=DB.folders[id];
+    if(f.parentId===""){ f.parentId=null; dirty=true; }
+    arr(DB.folderOrder, bkey(f.parentId)).push(id); seenF[id]=1; dirty=true;
+  }
+  for(const id in DB.bookmarks){
+    const b=DB.bookmarks[id];
+    if(!b.addDate){ b.addDate=b.createdAt||Date.now(); dirty=true; }
+    if(b.host===undefined){ try{ b.host=hostOf(b.url||''); }catch(e){ b.host=''; } dirty=true; }
+    if(!Array.isArray(b.tags)){ b.tags=(b.tags&&typeof b.tags==='string')?b.tags.split(/[,，]/).map(x=>x.trim()).filter(Boolean):[]; dirty=true; }
+    if(b.notes===undefined){ b.notes=''; dirty=true; }
+    if(b.visits===undefined){ b.visits=0; dirty=true; }
+    if(b.starred===undefined){ b.starred=false; dirty=true; }
+  }
+  return dirty;
 }
 function deepMerge(a,b){ const o=Array.isArray(a)?a.slice():Object.assign({},a); for(const k in b){ if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])) o[k]=deepMerge(a[k]||{},b[k]); else o[k]=b[k]; } return o; }
 function persistSettings(){ localStorage.setItem(LS.set, JSON.stringify(settings)); }

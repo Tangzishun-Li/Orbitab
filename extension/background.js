@@ -124,6 +124,31 @@ async function saveDb(db) {
   });
 }
 
+/* 重建 bookmarkOrder/folderOrder：把游离的书签/文件夹挂回其归属列表（幂等） */
+function repairDbOrders(db) {
+  if (!db || !db.bookmarks || !db.folders) return db;
+  const bkey = id => id || "root";
+  const seenB = {}, seenF = {};
+  db.bookmarkOrder = db.bookmarkOrder || {};
+  db.folderOrder = db.folderOrder || {};
+  for (const k in db.bookmarkOrder) db.bookmarkOrder[k] = (db.bookmarkOrder[k] || []).filter(id => { if (!db.bookmarks[id] || seenB[id]) return false; seenB[id] = 1; return true; });
+  for (const id in db.bookmarks) {
+    if (seenB[id]) continue;
+    const fid = db.folders[db.bookmarks[id].folderId] ? db.bookmarks[id].folderId : null;
+    (db.bookmarkOrder[bkey(fid)] = db.bookmarkOrder[bkey(fid)] || []).push(id);
+    seenB[id] = 1;
+  }
+  for (const k in db.folderOrder) db.folderOrder[k] = (db.folderOrder[k] || []).filter(id => { if (!db.folders[id] || seenF[id]) return false; seenF[id] = 1; return true; });
+  for (const id in db.folders) {
+    if (seenF[id]) continue;
+    const f = db.folders[id];
+    if (f.parentId === "") f.parentId = null;
+    (db.folderOrder[bkey(f.parentId)] = db.folderOrder[bkey(f.parentId)] || []).push(id);
+    seenF[id] = 1;
+  }
+  return db;
+}
+
 async function ensureChromeFolder(srFolder) {
   if (!srFolder) return "1";
   if (srFolder.chromeNodeId) {
@@ -190,7 +215,9 @@ async function onChromeCreated(chromeId, bookmark) {
   }
   const id = "bm_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const folderId = SyncState.chromeFolderMap[bookmark.parentId] || "";
-  db.bookmarks[id] = { id, title: bookmark.title || "", url: bookmark.url, createdAt: bookmark.dateAdded || Date.now(), tags: "", notes: "", folderId, source: "chrome-sync" };
+  let host = "";
+  try { host = new URL(bookmark.url).hostname.replace(/^www\./, ""); } catch {}
+  db.bookmarks[id] = { id, title: bookmark.title || "", url: bookmark.url, createdAt: bookmark.dateAdded || Date.now(), addDate: bookmark.dateAdded || Date.now(), host, tags: [], notes: "", visits: 0, starred: false, folderId, source: "chrome-sync" };
   if (folderId) (db.bookmarkOrder[folderId] = db.bookmarkOrder[folderId] || []).push(id);
   else (db.bookmarkOrder.root = db.bookmarkOrder.root || []).push(id);
   SyncState.chromeNodeIdMap[id] = chromeId;
@@ -322,14 +349,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       await buildMapping();
       const tree = await chrome.bookmarks.getTree();
       const db = await getDb() || { folders: {}, folderOrder: { root: [] }, bookmarks: {}, bookmarkOrder: { root: [] }, meta: { createdAt: Date.now(), updatedAt: 0 } };
+      db.folders = db.folders || {}; db.folderOrder = db.folderOrder || {};
+      db.bookmarks = db.bookmarks || {}; db.bookmarkOrder = db.bookmarkOrder || {};
       let added = 0, skipped = 0;
-      const walk = (nodes, parentId) => {
+      const walk = (nodes, parentId, flatTop) => {
         for (const node of nodes) {
           if (node.url) {
-            const exists = Object.values(db.bookmarks || {}).some(bm => bm.url === node.url);
+            const exists = Object.values(db.bookmarks).some(bm => bm.url === node.url);
             if (!exists) {
               const id = "bm_" + Date.now().toString(36) + added.toString(36);
-              db.bookmarks[id] = { id, title: node.title || "", url: node.url, createdAt: node.dateAdded || Date.now(), tags: "", notes: "", folderId: parentId || "", source: "chrome-import" };
+              let host = "";
+              try { host = new URL(node.url).hostname.replace(/^www\./, ""); } catch {}
+              db.bookmarks[id] = { id, title: node.title || "", url: node.url, createdAt: node.dateAdded || Date.now(), addDate: node.dateAdded || Date.now(), host, tags: [], notes: "", visits: 0, starred: false, folderId: parentId || "", source: "chrome-import" };
+              if (parentId) (db.bookmarkOrder[parentId] = db.bookmarkOrder[parentId] || []).push(id);
+              else (db.bookmarkOrder.root = db.bookmarkOrder.root || []).push(id);
               SyncState.chromeNodeIdMap[id] = node.id;
               SyncState.starReaderIdMap[node.id] = id;
               added++;
@@ -337,18 +370,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           }
           if (node.children) {
             let folderId = "";
-            for (const [fid, f] of Object.entries(db.folders || {})) {
-              if (f.name === node.title && f.chromeNodeId === node.id) { folderId = fid; break; }
+            if (!flatTop) {   /* 顶层结构节点（书签栏/其他书签/移动设备）摊平到根，不建文件夹 */
+              for (const [fid, f] of Object.entries(db.folders)) {
+                if (f.name === node.title && f.chromeNodeId === node.id) { folderId = fid; break; }
+              }
+              if (!folderId && node.title) {
+                folderId = "fld_" + Date.now().toString(36) + Object.keys(db.folders).length;
+                db.folders[folderId] = { id: folderId, name: node.title, parentId: parentId || "", chromeNodeId: node.id };
+                if (parentId) (db.folderOrder[parentId] = db.folderOrder[parentId] || []).push(folderId);
+                else (db.folderOrder.root = db.folderOrder.root || []).push(folderId);
+              }
             }
-            if (!folderId && node.title) {
-              folderId = "fld_" + Date.now().toString(36) + Object.keys(db.folders || {}).length;
-              db.folders[folderId] = { id: folderId, name: node.title, parentId: parentId || "", chromeNodeId: node.id };
-            }
-            walk(node.children, folderId);
+            walk(node.children, folderId, false);
           }
         }
       };
-      walk(tree);
+      walk((tree[0] && tree[0].children) || [], "", true);   /* getTree() 首层是根节点，书签栏/其他书签在第二层，一并摊平 */
+      repairDbOrders(db);   /* 兜底：旧数据缺 order 也一并修复 */
       await saveDb(db);
       if (SyncState.enabled) ensureBookmarksListeners();
       sendResponse({ ok: true, added, skipped });
