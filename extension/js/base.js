@@ -1454,7 +1454,7 @@ function doImport(payload, mode){
     if(mode==='replace'){ replaceWithParsed(payload.parsed); r={addedB:payload.parsed.bookmarks.length, skip:0}; }
     else r=mergeParsed(payload.parsed);
   }
-  touch(); view={type:'folder', id:null}; sel.clear(); enterApp(); renderAll();
+  touch(); view={type:'folder', id:null}; sel.clear(); srMarkBootDone(); enterApp(); renderAll();
   toast(`导入完成：新增 ${r.addedB} 个书签${r.skip?`，跳过重复 ${r.skip} 个`:''}`,'ok',{timeout:5000});
 }
 
@@ -1463,8 +1463,32 @@ $('#landDrop').onclick=()=>$('#filePick').click();
 ['dragover','dragenter'].forEach(ev=>$('#landDrop').addEventListener(ev, e=>{ e.preventDefault(); $('#landDrop').classList.add('over'); }));
 ['dragleave','drop'].forEach(ev=>$('#landDrop').addEventListener(ev, ()=>$('#landDrop').classList.remove('over')));
 $('#landDrop').addEventListener('drop', e=>{ e.preventDefault(); if(e.dataTransfer.files[0]) handleImportFile(e.dataTransfer.files[0]); });
-$('#landEmpty').onclick=()=>{ enterApp(); renderAll(); toast('已从空白开始，点「+ 新建文件夹」搭建结构吧','info'); };
+$('#landEmpty').onclick=()=>{ srMarkBootDone(); enterApp(); renderAll(); toast('已从空白开始，点「+ 新建文件夹」搭建结构吧','info'); };
 function enterApp(){ $('#landing').classList.add('hidden'); $('#app').classList.remove('hidden'); }
+
+/* ---- 首次启动标记：导入页只在第一次出现（网页版 localStorage / 插件版 chrome.storage） ---- */
+function srBootDone(cb){
+  try{
+    if(typeof chrome!=='undefined' && chrome.storage && chrome.storage.local){
+      chrome.storage.local.get(['sr.bootDone'], function(r){ cb(!!(r && r['sr.bootDone'])); });
+      return;
+    }
+  }catch(e){}
+  var done=false; try{ done=localStorage.getItem('sr.bootDone')==='1'; }catch(e2){}
+  cb(done);
+}
+function srMarkBootDone(){
+  try{
+    if(typeof chrome!=='undefined' && chrome.storage && chrome.storage.local){ chrome.storage.local.set({'sr.bootDone': true}); }
+    else { localStorage.setItem('sr.bootDone','1'); }
+  }catch(e){}
+}
+function srClearBootDone(){
+  try{
+    if(typeof chrome!=='undefined' && chrome.storage && chrome.storage.local){ chrome.storage.local.remove('sr.bootDone'); }
+    else { localStorage.removeItem('sr.bootDone'); }
+  }catch(e){}
+}
 
 /* ================= snapshots modal ================= */
 function openSnapshots(){
@@ -2023,7 +2047,7 @@ function openSettings(){
         if(r && r.ok){
           if(r.checked) dl(`star-reader_backup_${stamp()}.json`, exportJSON(), 'application/json');
           DB=emptyDB(); view={type:'folder',id:null}; sel.clear(); clip=null; persistClip(); touch(); renderAll(); closeModal();
-          $('#app').classList.add('hidden'); $('#landing').classList.remove('hidden');
+          srClearBootDone(); $('#app').classList.add('hidden'); $('#landing').classList.remove('hidden');
           toast('已清空全部数据','ok');
         }
       };
@@ -6074,8 +6098,12 @@ body.zen-mode #content { padding: 30px 60px; }
   syncViewSeg();
   updateSyncPill();
   if(totalBookmarks()===0 && totalFolders()===0){
-    $('#landing').classList.remove('hidden');
+    srBootDone(function(done){
+      if(!done){ $('#landing').classList.remove('hidden'); srMarkBootDone(); }
+      else { enterApp(); if(settings.sync.mode!=='off' && settings.sync.autoCheck) setTimeout(autoCheckRemote, 1200); }
+    });
   } else {
+    srMarkBootDone();
     enterApp();
     if(settings.sync.mode!=='off' && settings.sync.autoCheck) setTimeout(autoCheckRemote, 1200);
   }

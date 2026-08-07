@@ -4437,6 +4437,7 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
       </div>
       <div class="land-alt">
         <button class="btn primary" id="landBrowse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>选择文件…</button>
+        <button class="btn primary" id="landChromeImport" style="display:none" title="插件版可用：直接读取浏览器书签库"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h4"/></svg>从浏览器书签导入</button>
         <button class="btn ghost" id="landEmpty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/></svg>从空白开始</button>
       </div>
       <p class="land-note">数据保存在浏览器 <code>IndexedDB</code> 中（无 5 MB 上限），可随时导出 JSON / HTML 备份，或推送到 NAS（WebDAV / S3）远程同步。</p>
@@ -4660,8 +4661,12 @@ loadAll().then(function(){
   syncViewSeg();
   updateSyncPill();
   if(totalBookmarks()===0 && totalFolders()===0){
-    $('#landing').classList.remove('hidden');
+    srBootDone(function(done){
+      if(!done){ $('#landing').classList.remove('hidden'); srMarkBootDone(); }
+      else { enterApp(); if(settings.sync.mode!=='off' && settings.sync.autoCheck) setTimeout(autoCheckRemote, 1200); }
+    });
   } else {
+    srMarkBootDone();
     enterApp();
     if(settings.sync.mode!=='off' && settings.sync.autoCheck) setTimeout(autoCheckRemote, 1200);
   }

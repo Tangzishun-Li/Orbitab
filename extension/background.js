@@ -381,6 +381,38 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  /* 应用侧编辑 → 推送到浏览器（双向：新增/修改） */
+  if (msg.type === "CHROME_PUSH_BOOKMARK") {
+    (async () => {
+      if (!SyncState.enabled) { sendResponse({ ok: false }); return; }
+      const db = await getDb();
+      const b = db?.bookmarks?.[msg.id];
+      const bm = msg.bm || b;
+      if (!b || !bm?.url) { sendResponse({ ok: false }); return; }
+      await pushToChrome(msg.id, bm);
+      sendResponse({ ok: true });
+    })();
+    return true;
+  }
+
+  /* 应用侧删除/归档 → 从浏览器移除（双向：删除） */
+  if (msg.type === "CHROME_REMOVE_BOOKMARK") {
+    (async () => {
+      if (!SyncState.enabled) { sendResponse({ ok: false }); return; }
+      const chromeId = SyncState.chromeNodeIdMap[msg.id];
+      if (!chromeId) { sendResponse({ ok: false }); return; }
+      SyncState.syncing = true;
+      try {
+        await chrome.bookmarks.remove(chromeId);
+        delete SyncState.chromeNodeIdMap[msg.id];
+        delete SyncState.starReaderIdMap[chromeId];
+      } catch {}
+      SyncState.syncing = false;
+      sendResponse({ ok: true });
+    })();
+    return true;
+  }
+
   if (msg.type === "CHROME_SYNC_STATUS") {
     sendResponse({
       enabled: SyncState.enabled,
