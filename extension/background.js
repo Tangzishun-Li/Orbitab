@@ -69,7 +69,7 @@ ensureHistoryListener();
 chrome.storage.local.get(["sr_settings"], (res) => {
   if (res.sr_settings?.chromeSync) {
     SyncState.enabled = true;
-    buildMapping();
+    refreshSyncFromChrome();
     ensureBookmarksListeners();
   }
 });
@@ -132,7 +132,7 @@ function repairDbOrders(db) {
   db.folderOrder = db.folderOrder || {};
   /* 迁移：旧版导入残留的「书签栏/其他书签/移动设备」顶层结构文件夹（chromeNodeId 1/2/3）→ 摊平到根，与新版导入一致。
      旧数据缺 order 列表，故直接按 folderId/parentId 归集，不依赖 order。 */
-  const LEGACY_CHROME_ROOTS = new Set(["1", "2", "3"]);
+  const LEGACY_CHROME_ROOTS = new Set(["1"]);   /* 仅「收藏夹栏」摊平到根；其他书签/移动收藏夹/工作区保留为独立文件夹 */
   const legacyIds = [];
   for (const id in db.folders) { const f = db.folders[id]; if (f && f.chromeNodeId && LEGACY_CHROME_ROOTS.has(String(f.chromeNodeId))) legacyIds.push(id); }
   if (legacyIds.length) {
@@ -173,6 +173,145 @@ function repairDbOrders(db) {
   return db;
 }
 
+/* ================================================================
+   applyChromeOrder — 以浏览器书签树为源，全量重建 app 的文件夹结构、书签归属与顺序。
+   - 收藏夹栏(bookmark_bar, id=1) 摊平为 app 根目录（其书签直接进根，其文件夹进顶层）
+   - 其他书签 / 移动收藏夹 / 工作区 等其它根 → 顶层文件夹（按 chromeNodeId 复用/创建）
+   - 每个层级按浏览器 children 顺序重建 bookmarkOrder / folderOrder
+   - 库中已存在但浏览器里没有的条目保留在原归属列表末尾（不丢数据）
+   - 未入库的浏览器书签/文件夹按需创建（幂等，可反复调用）
+   ================================================================ */
+const CHROME_FLAT_ROOTS = new Set(["1"]);
+const CHROME_TOP_NAMES = { "2": "其他书签", "3": "移动收藏夹", "186": "其他书签", "420": "移动收藏夹", "486": "工作区" };
+
+/* 串行执行：buildMapping 可能回写 chromeNodeId 并保存，必须先完成再重排，避免覆盖竞争 */
+async function refreshSyncFromChrome() {
+  await buildMapping();
+  const db = await getDb();
+  if (db) {
+    const r = await applyChromeOrder(db);
+    await saveDb(r.db);
+  }
+}
+
+async function applyChromeOrder(db) {
+  if (!db) return { db, createdB: 0, createdF: 0, skipped: 0 };
+  db.folders = db.folders || {}; db.folderOrder = db.folderOrder || {};
+  db.bookmarks = db.bookmarks || {}; db.bookmarkOrder = db.bookmarkOrder || {};
+  let tree;
+  try { tree = await chrome.bookmarks.getTree(); } catch { return { db, createdB: 0, createdF: 0, skipped: 0 }; }
+  const roots = (tree[0] && tree[0].children) || [];
+
+  /* 1. 映射：chrome 节点 → sr 条目 */
+  const folderByChrome = {};   // chromeNodeId -> srFolderId
+  for (const [fid, f] of Object.entries(db.folders)) if (f && f.chromeNodeId) folderByChrome[String(f.chromeNodeId)] = fid;
+  const srByChrome = {};       // chromeBookmarkId -> srId
+  const urlFirst = {};         // url -> srId（重复 URL 只认第一次出现的 chrome 节点）
+  for (const [srId, bm] of Object.entries(db.bookmarks)) {
+    if (!bm || !bm.url) continue;
+    if (bm.chromeNodeId) srByChrome[String(bm.chromeNodeId)] = srId;
+    else if (!(bm.url in urlFirst)) urlFirst[bm.url] = srId;
+  }
+  const preMap = (nodes) => {
+    for (const n of nodes || []) {
+      if (n.url) { if (!(n.id in srByChrome) && n.url in urlFirst) srByChrome[n.id] = urlFirst[n.url]; }
+      else if (n.children) preMap(n.children);
+    }
+  };
+  for (const r of roots) preMap([r]);
+
+  const newBookmarkOrder = { root: [] };
+  const newFolderOrder = { root: [] };
+  const placedB = new Set(), placedF = new Set();
+  let createdB = 0, createdF = 0, skipped = 0, orderCursor = 0;
+
+  const ensureFolder = (chromeNode, srParent) => {
+    let fid = folderByChrome[String(chromeNode.id)];
+    if (!fid) {
+      const name = chromeNode.title || CHROME_TOP_NAMES[String(chromeNode.id)] || "未命名文件夹";
+      fid = "fld_imp_" + Date.now().toString(36) + "_" + Object.keys(db.folders).length;
+      db.folders[fid] = { id: fid, name, parentId: srParent || null, chromeNodeId: String(chromeNode.id), source: "chrome-import" };
+      folderByChrome[String(chromeNode.id)] = fid;
+      createdF++;
+    }
+    return fid;
+  };
+  const ensureBookmark = (chromeNode, srParent) => {
+    let srId = srByChrome[String(chromeNode.id)];
+    if (!srId && chromeNode.url) {
+      const found = Object.values(db.bookmarks).find(b => b && b.url === chromeNode.url);
+      if (found) srId = found.id;
+    }
+    if (!srId) {
+      let host = ""; try { host = new URL(chromeNode.url).hostname.replace(/^www\./, ""); } catch {}
+      srId = "bm_imp_" + Date.now().toString(36) + "_" + Object.keys(db.bookmarks).length;
+      db.bookmarks[srId] = { id: srId, title: chromeNode.title || host || chromeNode.url, url: chromeNode.url, createdAt: chromeNode.dateAdded || Date.now(), addDate: chromeNode.dateAdded || Date.now(), host, tags: [], notes: "", visits: 0, starred: false, folderId: srParent || "", source: "chrome-import", chromeNodeId: String(chromeNode.id), chromeIdx: orderCursor };
+      createdB++;
+    } else {
+      const bm = db.bookmarks[srId];
+      if (bm) {
+        if (!bm.chromeNodeId) bm.chromeNodeId = String(chromeNode.id);
+        if (bm.chromeIdx === undefined) bm.chromeIdx = orderCursor;
+      }
+    }
+    srByChrome[String(chromeNode.id)] = srId;
+    return srId;
+  };
+
+  const walk = (chromeNode, srParent) => {
+    for (const child of chromeNode.children || []) {
+      if (child.url) {
+        const srId = ensureBookmark(child, srParent);
+        orderCursor++;
+        if (placedB.has(srId)) { skipped++; continue; }
+        placedB.add(srId);
+        (newBookmarkOrder[srParent || "root"] = newBookmarkOrder[srParent || "root"] || []).push(srId);
+        const bm = db.bookmarks[srId];
+        if (bm) { const want = srParent || ""; if ((bm.folderId || "") !== want) bm.folderId = want || null; }
+      } else if (child.children) {
+        if (CHROME_FLAT_ROOTS.has(String(child.id))) { walk(child, srParent); continue; }
+        const fid = ensureFolder(child, srParent);
+        if (!placedF.has(fid)) {
+          placedF.add(fid);
+          (newFolderOrder[srParent || "root"] = newFolderOrder[srParent || "root"] || []).push(fid);
+          const f = db.folders[fid];
+          if (f) { const want = srParent || null; if ((f.parentId || null) !== want) f.parentId = want; }
+        }
+        walk(child, fid);
+      }
+    }
+  };
+  for (const rootNode of roots) {
+    if (CHROME_FLAT_ROOTS.has(String(rootNode.id))) { walk(rootNode, ""); continue; }
+    const fid = ensureFolder(rootNode, null);
+    if (!placedF.has(fid)) {
+      placedF.add(fid);
+      (newFolderOrder.root = newFolderOrder.root || []).push(fid);
+      const f = db.folders[fid];
+      if (f && f.parentId !== null && f.parentId !== undefined) f.parentId = null;
+    }
+    walk(rootNode, fid);
+  }
+
+  /* 2. 库中有但浏览器树里没有的条目：保留在各自归属列表末尾 */
+  for (const [srId, bm] of Object.entries(db.bookmarks)) {
+    if (!bm || placedB.has(srId)) continue;
+    const fid = db.folders[bm.folderId] ? bm.folderId : "";
+    (newBookmarkOrder[fid || "root"] = newBookmarkOrder[fid || "root"] || []).push(srId);
+    placedB.add(srId);
+  }
+  for (const [fid, f] of Object.entries(db.folders)) {
+    if (!f || placedF.has(fid)) continue;
+    const parent = db.folders[f.parentId] ? f.parentId : null;
+    (newFolderOrder[parent || "root"] = newFolderOrder[parent || "root"] || []).push(fid);
+    placedF.add(fid);
+  }
+
+  db.bookmarkOrder = newBookmarkOrder;
+  db.folderOrder = newFolderOrder;
+  return { db, createdB, createdF, skipped };
+}
+
 async function ensureChromeFolder(srFolder) {
   if (!srFolder) return "1";
   if (srFolder.chromeNodeId) {
@@ -205,7 +344,22 @@ async function pushToChrome(srId, bm) {
   try {
     const chromeId = SyncState.chromeNodeIdMap[srId];
     if (chromeId) {
-      await chrome.bookmarks.update(chromeId, { title: bm.title, url: bm.url });
+      const updates = {};
+      if (bm.title !== undefined) updates.title = bm.title;
+      if (bm.url !== undefined) updates.url = bm.url;
+      if (Object.keys(updates).length) await chrome.bookmarks.update(chromeId, updates);
+      /* 文件夹变更 → 同步移动 */
+      let wantParent = "1";
+      if (bm.folderId) {
+        const db = await getDb();
+        if (db?.folders?.[bm.folderId]) wantParent = await ensureChromeFolder(db.folders[bm.folderId]);
+      }
+      try {
+        const nodes = await chrome.bookmarks.get(chromeId);
+        if (nodes[0] && String(nodes[0].parentId) !== String(wantParent)) {
+          await chrome.bookmarks.move(chromeId, { parentId: wantParent });
+        }
+      } catch {}
     } else {
       let parentId = "1";
       if (bm.folderId) {
@@ -222,6 +376,7 @@ async function pushToChrome(srId, bm) {
 
 async function onChromeCreated(chromeId, bookmark) {
   if (SyncState.syncing || !SyncState.enabled || !bookmark.url) return;
+  await buildMapping();
   if (SyncState.starReaderIdMap[chromeId]) return;
   const db = await getDb();
   if (!db) return;
@@ -230,35 +385,52 @@ async function onChromeCreated(chromeId, bookmark) {
   if (existing) {
     SyncState.chromeNodeIdMap[existing.id] = chromeId;
     SyncState.starReaderIdMap[chromeId] = existing.id;
+    if (!existing.chromeNodeId) existing.chromeNodeId = chromeId;
     if (existing.archived) {
       existing.archived = false;
       existing.source = "chrome-sync";
-      await saveDb(db);
     }
+    await applyChromeOrder(db);
+    await saveDb(db);
     return;
   }
   const id = "bm_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const folderId = SyncState.chromeFolderMap[bookmark.parentId] || "";
   let host = "";
   try { host = new URL(bookmark.url).hostname.replace(/^www\./, ""); } catch {}
-  db.bookmarks[id] = { id, title: bookmark.title || host || bookmark.url, url: bookmark.url, createdAt: bookmark.dateAdded || Date.now(), addDate: bookmark.dateAdded || Date.now(), host, tags: [], notes: "", visits: 0, starred: false, folderId, source: "chrome-sync" };
-  if (folderId) (db.bookmarkOrder[folderId] = db.bookmarkOrder[folderId] || []).push(id);
-  else (db.bookmarkOrder.root = db.bookmarkOrder.root || []).push(id);
+  db.bookmarks[id] = { id, title: bookmark.title || host || bookmark.url, url: bookmark.url, createdAt: bookmark.dateAdded || Date.now(), addDate: bookmark.dateAdded || Date.now(), host, tags: [], notes: "", visits: 0, starred: false, folderId, source: "chrome-sync", chromeNodeId: chromeId };
   SyncState.chromeNodeIdMap[id] = chromeId;
   SyncState.starReaderIdMap[chromeId] = id;
+  await applyChromeOrder(db);
   await saveDb(db);
 }
 
 async function onChromeRemoved(chromeId) {
   if (SyncState.syncing || !SyncState.enabled) return;
-  const srId = SyncState.starReaderIdMap[chromeId];
-  if (!srId) return;
+  await buildMapping();
   const db = await getDb();
-  if (!db?.bookmarks?.[srId]) return;
+  let srId = SyncState.starReaderIdMap[chromeId];
+  if (!srId && db?.bookmarks) {
+    for (const [sid, b] of Object.entries(db.bookmarks)) {
+      if (b && String(b.chromeNodeId) === String(chromeId)) { srId = sid; break; }
+    }
+  }
+  if (!srId || !db?.bookmarks?.[srId]) return;
   db.bookmarks[srId].archived = true;
   db.bookmarks[srId].source = "chrome-removed";
   delete SyncState.chromeNodeIdMap[srId];
   delete SyncState.starReaderIdMap[chromeId];
+  await applyChromeOrder(db);
+  await saveDb(db);
+}
+
+/* 浏览器内移动/重排 → 全量按浏览器顺序重排 app（幂等） */
+async function onChromeMoved() {
+  if (SyncState.syncing || !SyncState.enabled) return;
+  await buildMapping();
+  const db = await getDb();
+  if (!db) return;
+  await applyChromeOrder(db);
   await saveDb(db);
 }
 
@@ -267,9 +439,11 @@ function ensureBookmarksListeners() {
   if (!chrome.bookmarks) return false;
   chrome.bookmarks.onCreated.addListener(onChromeCreated);
   chrome.bookmarks.onRemoved.addListener(onChromeRemoved);
+  chrome.bookmarks.onMoved.addListener(onChromeMoved);
   ensureBookmarksListeners.on = true;
   return true;
 }
+ensureBookmarksListeners();   /* 顶层同步注册：MV3 事件唤醒 SW 时若监听器在异步回调里注册会丢事件 */
 
 /* ---------- 设置变更感知（newtab 直接写 chrome.storage，此处同步开关状态） ---------- */
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -278,7 +452,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (!!next.chromeSync === SyncState.enabled) return;
   if (next.chromeSync) {
     SyncState.enabled = true;
-    buildMapping();
+    refreshSyncFromChrome();
     ensureBookmarksListeners();
   } else {
     SyncState.enabled = false;
@@ -327,7 +501,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       // Update sync enabled state
       if (msg.settings.chromeSync) {
         SyncState.enabled = true;
-        buildMapping();
+        refreshSyncFromChrome();
         ensureBookmarksListeners();
       } else {
         SyncState.enabled = false;
@@ -356,7 +530,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   /* Chrome bookmarks sync messages */
   if (msg.type === "CHROME_SYNC_ENABLE") {
     SyncState.enabled = true;
-    buildMapping();
+    refreshSyncFromChrome();
     const ok = ensureBookmarksListeners();
     sendResponse({ ok, listening: !!ensureBookmarksListeners.on });
     return true;
@@ -371,49 +545,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === "CHROME_IMPORT") {
     (async () => {
       await buildMapping();
-      const tree = await chrome.bookmarks.getTree();
       const db = await getDb() || { folders: {}, folderOrder: { root: [] }, bookmarks: {}, bookmarkOrder: { root: [] }, meta: { createdAt: Date.now(), updatedAt: 0 } };
       db.folders = db.folders || {}; db.folderOrder = db.folderOrder || {};
       db.bookmarks = db.bookmarks || {}; db.bookmarkOrder = db.bookmarkOrder || {};
-      let added = 0, skipped = 0;
-      const walk = (nodes, parentId, flatTop) => {
-        for (const node of nodes) {
-          if (node.url) {
-            const exists = Object.values(db.bookmarks).some(bm => bm.url === node.url);
-            if (!exists) {
-              const id = "bm_" + Date.now().toString(36) + added.toString(36);
-              let host = "";
-              try { host = new URL(node.url).hostname.replace(/^www\./, ""); } catch {}
-              db.bookmarks[id] = { id, title: node.title || host || node.url, url: node.url, createdAt: node.dateAdded || Date.now(), addDate: node.dateAdded || Date.now(), host, tags: [], notes: "", visits: 0, starred: false, folderId: parentId || "", source: "chrome-import" };
-              if (parentId) (db.bookmarkOrder[parentId] = db.bookmarkOrder[parentId] || []).push(id);
-              else (db.bookmarkOrder.root = db.bookmarkOrder.root || []).push(id);
-              SyncState.chromeNodeIdMap[id] = node.id;
-              SyncState.starReaderIdMap[node.id] = id;
-              added++;
-            } else skipped++;
-          }
-          if (node.children) {
-            let folderId = "";
-            if (!flatTop) {   /* 顶层结构节点（书签栏/其他书签/移动设备）摊平到根，不建文件夹 */
-              for (const [fid, f] of Object.entries(db.folders)) {
-                if (f.name === node.title && f.chromeNodeId === node.id) { folderId = fid; break; }
-              }
-              if (!folderId && node.title) {
-                folderId = "fld_" + Date.now().toString(36) + Object.keys(db.folders).length;
-                db.folders[folderId] = { id: folderId, name: node.title, parentId: parentId || "", chromeNodeId: node.id };
-                if (parentId) (db.folderOrder[parentId] = db.folderOrder[parentId] || []).push(folderId);
-                else (db.folderOrder.root = db.folderOrder.root || []).push(folderId);
-              }
-            }
-            walk(node.children, folderId, false);
-          }
-        }
-      };
-      walk((tree[0] && tree[0].children) || [], "", true);   /* getTree() 首层是根节点，书签栏/其他书签在第二层，一并摊平 */
-      repairDbOrders(db);   /* 兜底：旧数据缺 order 也一并修复 */
-      await saveDb(db);
+      const r = await applyChromeOrder(db);   /* 全量对齐浏览器树：结构 + 顺序 + 补建缺失条目 */
+      await saveDb(r.db);
       if (SyncState.enabled) ensureBookmarksListeners();
-      sendResponse({ ok: true, added, skipped });
+      sendResponse({ ok: true, added: r.createdB, skipped: r.skipped, folders: r.createdF });
     })();
     return true;
   }
@@ -502,7 +640,7 @@ chrome.runtime.onStartup.addListener(() => {
   chrome.storage.local.get(["sr_settings"], (res) => {
     if (res.sr_settings?.chromeSync) {
       SyncState.enabled = true;
-      buildMapping();
+      refreshSyncFromChrome();
       ensureBookmarksListeners();
     }
   });

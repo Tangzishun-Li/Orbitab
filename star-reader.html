@@ -4786,7 +4786,7 @@ function repairData(){
   let dirty=false;
   /* 迁移：旧版插件导入残留的「书签栏/其他书签/移动设备」顶层结构文件夹（chromeNodeId 1/2/3）→ 摊平到根，与新版导入一致。
      旧数据缺 order 列表，故直接按 folderId/parentId 归集，不依赖 order。 */
-  const LEGACY_CHROME_ROOTS=new Set(['1','2','3']);
+  const LEGACY_CHROME_ROOTS=new Set(['1']);   /* 仅「收藏夹栏」摊平到根；其他书签/移动收藏夹/工作区保留为独立文件夹 */
   const legacyIds=[];
   for(const id in DB.folders){ const f=DB.folders[id]; if(f && f.chromeNodeId && LEGACY_CHROME_ROOTS.has(String(f.chromeNodeId))) legacyIds.push(id); }
   if(legacyIds.length){
@@ -5264,7 +5264,7 @@ function visibleBookmarks(){
     list=Object.values(DB.bookmarks).filter(b=> !b.archived&&(titleOf(b).toLowerCase().includes(q)||b.url.toLowerCase().includes(q)||(b.notes||'').toLowerCase().includes(q)||(b.tags||[]).some(t=>t.toLowerCase().includes(q))));
   } else if(view.type==='smart'){
     const all=Object.values(DB.bookmarks).filter(b=>!b.archived);
-    if(view.id==='all') list=all.slice();
+    if(view.id==='all') list=all.slice().sort((a,b)=>((a.chromeIdx??Infinity)-(b.chromeIdx??Infinity))||0);
     else if(view.id==='star') list=all.filter(b=>b.starred).sort((a,b)=> (b.visits-a.visits)||(b.lastVisit||0)-(a.lastVisit||0));
     else if(view.id==='recent') list=all.slice().sort((a,b)=>b.addDate-a.addDate).slice(0,120);
     else if(view.id==='tags'){ list=activeTagFilter?all.filter(b=>(b.tags||[]).includes(activeTagFilter)):all.slice(); }
@@ -6080,11 +6080,11 @@ $('#btnSelectMode').onclick=()=>{ selectMode=!selectMode; $('#btnSelectMode').cl
 $('#btnNewFolder').onclick=()=>newFolderDialog(view.type==='folder'?view.id:null);
 $('#btnNewFolderSide').onclick=()=>newFolderDialog(null);
 $('#btnSnapshots').onclick=openSnapshots;
-$('#btnSettings').onclick=openSettings;
+$('#btnSettings').onclick=()=>openSettings();
 $('#btnToggleSide').onclick=()=>{ document.body.classList.toggle('side-collapsed'); };
 if($('#btnClassify')) $('#btnClassify').onclick=openSmartClassify;
 if($("#btnHealth")) $("#btnHealth").onclick=openHealthCheck;
-$('#syncPill').onclick=openSettings;
+$('#syncPill').onclick=()=>openSettings();
 
 /* ================= import / export flows ================= */
 $('#btnImport').onclick=()=>$('#filePick').click();

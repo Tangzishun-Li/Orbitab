@@ -126,21 +126,41 @@
     });
   }
 
-  /* ---------- 浏览器同步设置卡片 ---------- */
-  function chromeSyncCardHTML() {
+  /* ---------- 浏览器书签双向同步卡片 ----------
+     交互语义：只开不关。
+     - 未开启：一个「打开双向同步」按钮（首次一定是从浏览器 → Star Reader）
+     - 已开启：状态说明 + 重新导入 / 导出 / 「清空本地副本重新开始」
+     「清空本地副本」= 删除 Star Reader 本地全部数据（浏览器书签不受影响），回到首次导入页。 */
+  function chromeSyncCardHTML(state) {
+    var cloud = (typeof ic === "function" ? ic("cloud") : "☁");
+    if (state) {
+      return '<div class="field" id="extChromeSyncCard" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">'
+        + '<div class="proto-tag">' + cloud + '浏览器书签双向同步 · 已开启</div>'
+        + '<div style="font-size:12px;line-height:1.6;color:var(--ink3);margin:6px 0 10px">以浏览器收藏夹为唯一数据源：<b>收藏夹栏即「全部书签」</b>，其他书签 / 移动收藏夹 / 工作区成为独立文件夹；顺序与浏览器完全一致，浏览器里拖拽排序、新增、修改、删除都会实时同步到 Star Reader，应用内编辑也会写回浏览器。</div>'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'
+        + '<button class="btn" id="extChromeImport" type="button">从浏览器重新导入</button>'
+        + '<button class="btn ghost" id="extChromeExport" type="button">导出到浏览器</button>'
+        + '</div>'
+        + '<div style="margin-top:12px;border-top:1px dashed var(--line);padding-top:12px">'
+        + '<button class="btn danger" id="extChromeReset" type="button">清空本地副本，重新开始</button>'
+        + '<div style="font-size:11.5px;line-height:1.6;color:var(--ink4);margin-top:5px">Star Reader 的数据全部依托浏览器收藏夹；清空仅删除本地副本（浏览器书签不受影响），之后可再次从浏览器导入。这也是重新开始唯一的入口。</div>'
+        + '</div>'
+        + '<div id="extChromeStatus" style="font-family:var(--mono);font-size:11.5px;color:var(--ink3);min-height:16px;margin-top:8px">检查中…</div>'
+        + '</div>';
+    }
     return '<div class="field" id="extChromeSyncCard" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">'
-      + '<div class="proto-tag">' + (typeof ic === "function" ? ic("cloud") : "☁") + '浏览器书签双向同步（Chrome ↔ Star Reader）</div>'
-      + '<label class="toggle-row" style="margin:8px 0 4px"><input type="checkbox" id="extChromeSyncToggle"> 启用浏览器书签双向同步</label>'
-      + '<div style="font-size:12px;line-height:1.6;color:var(--ink3);margin:2px 0 8px">开启后自动读取浏览器全部书签并入库存量（按 URL 去重）；此后两边的新增、修改、删除实时互通。</div>'
+      + '<div class="proto-tag">' + cloud + '浏览器书签双向同步（Chrome ↔ Star Reader）</div>'
+      + '<div style="font-size:12px;line-height:1.6;color:var(--ink3);margin:6px 0 10px">首次开启时自动从浏览器导入全部书签：<b>收藏夹栏即「全部书签」</b>，其他书签 / 移动收藏夹 / 工作区成为独立文件夹，顺序与浏览器一致；此后两边新增、修改、移动、删除实时互通。</div>'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'
-      + '<button class="btn" id="extChromeImport" type="button">从浏览器导入</button>'
-      + '<button class="btn ghost" id="extChromeExport" type="button">导出到浏览器</button>'
+      + '<button class="btn primary" id="extChromeOpen" type="button">打开双向同步</button>'
+      + '<button class="btn ghost" id="extChromeImport" type="button">仅导入一次</button>'
       + '</div>'
-      + '<div id="extChromeStatus" style="font-family:var(--mono);font-size:11.5px;color:var(--ink3);min-height:16px">检查中…</div>'
+      + '<div style="font-size:11.5px;line-height:1.6;color:var(--ink4)">打开后不再提供「关闭」开关：数据以浏览器收藏夹为准，重新开始的方式是清空本地副本（见开启后的说明）。</div>'
+      + '<div id="extChromeStatus" style="font-family:var(--mono);font-size:11.5px;color:var(--ink3);min-height:16px;margin-top:8px">未启用 · 浏览器书签不会自动同步</div>'
       + '</div>';
   }
 
-  /* 读取/刷新 chromeSync 开关状态（供 pushDiffs 判断） */
+  /* 读取/刷新 chromeSync 状态（供 pushDiffs 判断） */
   function refreshSyncFlag(cb) {
     chrome.storage.local.get(["sr_settings"], function (res) {
       chromeSyncOn = !!(res.sr_settings || {}).chromeSync;
@@ -159,47 +179,84 @@
     });
   }
 
+  /* 清空本地副本：删除全部数据（浏览器书签不受影响），回到首次导入页 */
+  function clearLocalCopy() {
+    try { localStorage.removeItem("sr.db.v1"); } catch (e) {}
+    try { localStorage.removeItem("sr.settings.v1"); } catch (e) {}
+    try { localStorage.removeItem("sr.bootDone"); } catch (e) {}
+    chrome.storage.local.get(null, function (items) {
+      var keep = {};
+      if (items.sr_settings) keep.sr_settings = Object.assign({}, items.sr_settings, { chromeSync: false });
+      keep.sr_db = { folders: {}, folderOrder: { root: [] }, bookmarks: {}, bookmarkOrder: { root: [] }, meta: { createdAt: Date.now(), updatedAt: 0 } };
+      chrome.storage.local.set(keep, function () {
+        try { chrome.storage.local.remove("sr.bootDone"); } catch (e) {}
+        try {
+          var r = indexedDB.deleteDatabase("star-reader");
+          r.onsuccess = r.onerror = function () { location.reload(); };
+          setTimeout(function () { location.reload(); }, 400);
+        } catch (e2) { location.reload(); }
+      });
+    });
+  }
+
   function bindChromeSyncCard() {
-    var toggle = document.getElementById("extChromeSyncToggle");
+    var open = document.getElementById("extChromeOpen");
     var imp = document.getElementById("extChromeImport");
     var exp = document.getElementById("extChromeExport");
-    if (!toggle || !imp || !exp) return;
+    var reset = document.getElementById("extChromeReset");
+    if (!imp && !open) return;
+    refreshChromeStatus();
 
-    chrome.storage.local.get(["sr_settings"], function (res) {
-      var s = res.sr_settings || {};
-      toggle.checked = !!s.chromeSync;
-      refreshChromeStatus();
-    });
-
-    toggle.addEventListener("change", function () {
-      var on = toggle.checked;
-      chrome.storage.local.get(["sr_settings"], function (res) {
-        var s = Object.assign({}, (res.sr_settings || {}), { chromeSync: on });
-        chrome.storage.local.set({ sr_settings: s }, function () {
-          chromeSyncOn = on;
-          if (typeof toast === "function") toast(on ? "浏览器书签同步已开启" : "浏览器书签同步已关闭", "ok");
-          if (on) doChromeImport(true);   /* 开启即自动读取浏览器书签，让书签立刻可见 */
-          else refreshChromeStatus();
+    if (open) {
+      open.addEventListener("click", function () {
+        open.disabled = true;
+        chrome.storage.local.get(["sr_settings"], function (res) {
+          var s = Object.assign({}, (res.sr_settings || {}), { chromeSync: true });
+          chrome.storage.local.set({ sr_settings: s }, function () {
+            chromeSyncOn = true;
+            if (typeof toast === "function") toast("浏览器书签同步已开启，正在读取浏览器书签…", "ok");
+            doChromeImport(true);
+            setTimeout(function () { renderSyncCard(); }, 300);   /* 卡片切换为「已开启」态 */
+          });
         });
       });
-    });
-
-    imp.addEventListener("click", function () {
-      imp.disabled = true;
-      imp.textContent = "导入中…";
-      doChromeImport(false);
-      setTimeout(function () { imp.disabled = false; imp.textContent = "从浏览器导入"; }, 4000);
-    });
-
-    exp.addEventListener("click", function () {
-      exp.disabled = true;
-      exp.textContent = "导出中…";
-      chrome.runtime.sendMessage({ type: "CHROME_EXPORT" }, function (r) {
-        exp.disabled = false;
-        exp.textContent = "导出到浏览器";
-        var st = document.getElementById("extChromeStatus");
-        if (st) st.textContent = r && r.ok ? ("已导出到浏览器：新增 " + r.added + " 条，更新 " + r.updated + " 条") : "导出失败";
+    }
+    if (imp) {
+      imp.addEventListener("click", function () {
+        imp.disabled = true;
+        imp.textContent = "导入中…";
+        doChromeImport(false);
+        setTimeout(function () { if (imp) { imp.disabled = false; imp.textContent = document.getElementById("extChromeOpen") ? "仅导入一次" : "从浏览器重新导入"; } }, 4000);
       });
+    }
+    if (exp) {
+      exp.addEventListener("click", function () {
+        exp.disabled = true;
+        exp.textContent = "导出中…";
+        chrome.runtime.sendMessage({ type: "CHROME_EXPORT" }, function (r) {
+          exp.disabled = false;
+          exp.textContent = "导出到浏览器";
+          var st = document.getElementById("extChromeStatus");
+          if (st) st.textContent = r && r.ok ? ("已导出到浏览器：新增 " + r.added + " 条，更新 " + r.updated + " 条") : "导出失败";
+        });
+      });
+    }
+    if (reset) {
+      reset.addEventListener("click", function () {
+        var sure = false;
+        try { sure = confirm("确定清空 Star Reader 本地副本吗？浏览器书签不会受影响，清空后将回到首次导入页，可随时重新从浏览器导入。"); } catch (e) { sure = true; }
+        if (sure) clearLocalCopy();
+      });
+    }
+  }
+
+  /* 按当前开关状态渲染卡片并绑定（设置弹窗每次打开都会重新注入） */
+  function renderSyncCard() {
+    var card = document.getElementById("extChromeSyncCard");
+    if (!card) return;
+    refreshSyncFlag(function (on) {
+      card.innerHTML = chromeSyncCardHTML(on);
+      bindChromeSyncCard();
     });
   }
 
@@ -226,9 +283,9 @@
     if (!pane) return;
     if (document.getElementById("extChromeSyncCard")) return;
     var wrap = document.createElement("div");
-    wrap.innerHTML = chromeSyncCardHTML();
+    wrap.innerHTML = '<div id="extChromeSyncCard"></div>';
     pane.insertBefore(wrap.firstChild, pane.firstChild);
-    bindChromeSyncCard();
+    renderSyncCard();
   }
 
   /* 远程同步页签的指路提示 */
