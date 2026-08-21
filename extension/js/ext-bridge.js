@@ -92,8 +92,12 @@
         chrome.runtime.sendMessage({ type: "CHROME_PUSH_BOOKMARK", id: id, bm: { title: b.title || "", url: b.url, folderId: b.folderId || "" } });
         continue;
       }
-      var changedFlag = (a.title !== b.title) || (a.url !== b.url) || ((a.folderId || "") !== (b.folderId || "")) || (!!a.archived !== !!b.archived);
-      if (!changedFlag) continue;
+      /* 浏览器顺序保护：folderId 变更只对「应用新建、浏览器还没有」的书签生效；
+         来自浏览器同步的书签（chrome-*）其结构/位置一律以浏览器为准，不反推。 */
+      var contentChanged = (a.title !== b.title) || (a.url !== b.url) || (!!a.archived !== !!b.archived);
+      var folderChanged = ((a.folderId || "") !== (b.folderId || ""));
+      var chromeSourced = b.source && b.source.indexOf("chrome-") === 0;
+      if (!contentChanged && (chromeSourced || !folderChanged)) continue;
       if (b.archived && !a.archived) {
         chrome.runtime.sendMessage({ type: "CHROME_REMOVE_BOOKMARK", id: id });
       } else {
@@ -136,7 +140,7 @@
     if (state) {
       return '<div class="field" id="extChromeSyncCard" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">'
         + '<div class="proto-tag">' + cloud + '浏览器书签双向同步 · 已开启</div>'
-        + '<div style="font-size:12px;line-height:1.6;color:var(--ink3);margin:6px 0 10px">以浏览器收藏夹为唯一数据源：<b>收藏夹栏即「全部书签」</b>，其他书签 / 移动收藏夹 / 工作区成为独立文件夹；顺序与浏览器完全一致，浏览器里拖拽排序、新增、修改、删除都会实时同步到 Star Reader，应用内编辑也会写回浏览器。</div>'
+        + '<div style="font-size:12px;line-height:1.6;color:var(--ink3);margin:6px 0 10px">以浏览器收藏夹为唯一数据源：<b>收藏夹栏即「全部书签」</b>，其他书签 / 移动收藏夹 / 工作区成为独立文件夹；顺序始终跟随浏览器，浏览器里拖拽排序、新增、修改、删除都会实时同步到 Star Reader。<b>Star Reader 不会改动浏览器收藏夹的顺序/位置</b>，只会同步标题、链接、新增与删除。</div>'
         + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'
         + '<button class="btn" id="extChromeImport" type="button">从浏览器重新导入</button>'
         + '<button class="btn ghost" id="extChromeExport" type="button">导出到浏览器</button>'
@@ -150,7 +154,7 @@
     }
     return '<div class="field" id="extChromeSyncCard" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">'
       + '<div class="proto-tag">' + cloud + '浏览器书签双向同步（Chrome ↔ Star Reader）</div>'
-      + '<div style="font-size:12px;line-height:1.6;color:var(--ink3);margin:6px 0 10px">首次开启时自动从浏览器导入全部书签：<b>收藏夹栏即「全部书签」</b>，其他书签 / 移动收藏夹 / 工作区成为独立文件夹，顺序与浏览器一致；此后两边新增、修改、移动、删除实时互通。</div>'
+      + '<div style="font-size:12px;line-height:1.6;color:var(--ink3);margin:6px 0 10px">首次开启时自动从浏览器导入全部书签：<b>收藏夹栏即「全部书签」</b>，其他书签 / 移动收藏夹 / 工作区成为独立文件夹，顺序与浏览器一致；此后新增、修改、删除实时互通，浏览器收藏夹的顺序/位置始终受保护，不会被 Star Reader 改动。</div>'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'
       + '<button class="btn primary" id="extChromeOpen" type="button">打开双向同步</button>'
       + '<button class="btn ghost" id="extChromeImport" type="button">仅导入一次</button>'

@@ -94,15 +94,37 @@ async function buildMapping() {
     for (const [fid, f] of Object.entries(db.folders || {})) {
       if (f.chromeNodeId) SyncState.chromeFolderMap[f.chromeNodeId] = fid;
     }
+    /* 映射以 chromeNodeId 为主键；URL 兜底只用于「未被任何节点认领」的书签，
+       避免重复 URL 导致串号（把错误的浏览器书签当成目标来更新/删除/移动） */
+    const chromeIds = new Set();
+    const collect = (nodes) => {
+      for (const n of nodes || []) {
+        chromeIds.add(String(n.id));
+        if (n.children) collect(n.children);
+      }
+    };
+    collect(tree);
+    const byNode = {};
+    for (const [srId, bm] of Object.entries(db.bookmarks || {})) {
+      if (bm && bm.chromeNodeId) byNode[String(bm.chromeNodeId)] = srId;
+    }
+    const claimed = new Set();
     const walk = (nodes) => {
       for (const node of nodes) {
         if (node.url) {
-          for (const [srId, bm] of Object.entries(db.bookmarks || {})) {
-            if (bm.url === node.url) {
-              SyncState.chromeNodeIdMap[srId] = node.id;
-              SyncState.starReaderIdMap[node.id] = srId;
-              break;
+          let srId = byNode[String(node.id)];
+          if (!srId) {
+            for (const [sid, bm] of Object.entries(db.bookmarks || {})) {
+              if (!bm || claimed.has(sid)) continue;
+              const stale = bm.chromeNodeId && !chromeIds.has(String(bm.chromeNodeId));
+              if (bm.url === node.url && (!bm.chromeNodeId || stale)) { srId = sid; break; }
             }
+          }
+          if (srId) {
+            claimed.add(srId);
+            byNode[String(node.id)] = srId;
+            SyncState.chromeNodeIdMap[srId] = node.id;
+            SyncState.starReaderIdMap[node.id] = srId;
           }
         }
         if (node.children) walk(node.children);
@@ -202,6 +224,16 @@ async function applyChromeOrder(db) {
   try { tree = await chrome.bookmarks.getTree(); } catch { return { db, createdB: 0, createdF: 0, skipped: 0 }; }
   const roots = (tree[0] && tree[0].children) || [];
 
+  /* 收集浏览器树全部节点 id，用于判断本地 chromeNodeId 是否已失效（节点被删除） */
+  const chromeIds = new Set();
+  const collectIds = (nodes) => {
+    for (const n of nodes || []) {
+      chromeIds.add(String(n.id));
+      if (n.children) collectIds(n.children);
+    }
+  };
+  collectIds(tree);
+
   /* 1. 映射：chrome 节点 → sr 条目 */
   const folderByChrome = {};   // chromeNodeId -> srFolderId
   for (const [fid, f] of Object.entries(db.folders)) if (f && f.chromeNodeId) folderByChrome[String(f.chromeNodeId)] = fid;
@@ -209,7 +241,7 @@ async function applyChromeOrder(db) {
   const urlFirst = {};         // url -> srId（重复 URL 只认第一次出现的 chrome 节点）
   for (const [srId, bm] of Object.entries(db.bookmarks)) {
     if (!bm || !bm.url) continue;
-    if (bm.chromeNodeId) srByChrome[String(bm.chromeNodeId)] = srId;
+    if (bm.chromeNodeId && chromeIds.has(String(bm.chromeNodeId))) srByChrome[String(bm.chromeNodeId)] = srId;
     else if (!(bm.url in urlFirst)) urlFirst[bm.url] = srId;
   }
   const preMap = (nodes) => {
@@ -239,7 +271,7 @@ async function applyChromeOrder(db) {
   const ensureBookmark = (chromeNode, srParent) => {
     let srId = srByChrome[String(chromeNode.id)];
     if (!srId && chromeNode.url) {
-      const found = Object.values(db.bookmarks).find(b => b && b.url === chromeNode.url);
+      const found = Object.values(db.bookmarks).find(b => b && b.url === chromeNode.url && (!b.chromeNodeId || !chromeIds.has(String(b.chromeNodeId))));
       if (found) srId = found.id;
     }
     if (!srId) {
@@ -250,8 +282,8 @@ async function applyChromeOrder(db) {
     } else {
       const bm = db.bookmarks[srId];
       if (bm) {
-        if (!bm.chromeNodeId) bm.chromeNodeId = String(chromeNode.id);
-        if (bm.chromeIdx === undefined) bm.chromeIdx = orderCursor;
+        if (!bm.chromeNodeId || !chromeIds.has(String(bm.chromeNodeId))) bm.chromeNodeId = String(chromeNode.id);
+        bm.chromeIdx = orderCursor;   /* 始终跟随浏览器树序，避免旧 chromeIdx 造成「全部书签」乱序 */
       }
     }
     srByChrome[String(chromeNode.id)] = srId;
@@ -299,6 +331,7 @@ async function applyChromeOrder(db) {
     const fid = db.folders[bm.folderId] ? bm.folderId : "";
     (newBookmarkOrder[fid || "root"] = newBookmarkOrder[fid || "root"] || []).push(srId);
     placedB.add(srId);
+    delete bm.chromeIdx;   /* 不在浏览器树中的书签排到「全部书签」末尾，不再按旧顺序混排 */
   }
   for (const [fid, f] of Object.entries(db.folders)) {
     if (!f || placedF.has(fid)) continue;
@@ -338,6 +371,24 @@ async function ensureChromeFolder(srFolder) {
   } catch { return "1"; }
 }
 
+/* 在目标文件夹（含子文件夹）内按 URL 查重，防止重复书签被创建并堆积到收藏夹栏末尾 */
+async function findChromeBookmark(url, parentId) {
+  try {
+    const tree = await chrome.bookmarks.getSubTree(parentId);
+    let found = null;
+    const walk = (nodes) => {
+      for (const n of nodes || []) {
+        if (n.url && n.url === url) { found = n; return; }
+        if (n.children) walk(n.children);
+      }
+    };
+    walk(tree);
+    return found;
+  } catch { return null; }
+}
+
+/* 浏览器顺序保护：已存在于浏览器的书签只更新标题/链接，绝不 move，不改变收藏夹顺序/位置；
+   缺失的书签按 URL 查重后创建，避免重复条目堆积。 */
 async function pushToChrome(srId, bm) {
   if (!SyncState.enabled) return;
   SyncState.syncing = true;
@@ -348,27 +399,29 @@ async function pushToChrome(srId, bm) {
       if (bm.title !== undefined) updates.title = bm.title;
       if (bm.url !== undefined) updates.url = bm.url;
       if (Object.keys(updates).length) await chrome.bookmarks.update(chromeId, updates);
-      /* 文件夹变更 → 同步移动 */
-      let wantParent = "1";
-      if (bm.folderId) {
-        const db = await getDb();
-        if (db?.folders?.[bm.folderId]) wantParent = await ensureChromeFolder(db.folders[bm.folderId]);
-      }
-      try {
-        const nodes = await chrome.bookmarks.get(chromeId);
-        if (nodes[0] && String(nodes[0].parentId) !== String(wantParent)) {
-          await chrome.bookmarks.move(chromeId, { parentId: wantParent });
-        }
-      } catch {}
     } else {
       let parentId = "1";
       if (bm.folderId) {
         const db = await getDb();
         if (db?.folders?.[bm.folderId]) parentId = await ensureChromeFolder(db.folders[bm.folderId]);
       }
-      const created = await chrome.bookmarks.create({ parentId, title: bm.title, url: bm.url });
-      SyncState.chromeNodeIdMap[srId] = created.id;
-      SyncState.starReaderIdMap[created.id] = srId;
+      const dup = await findChromeBookmark(bm.url, parentId);
+      if (dup) {
+        SyncState.chromeNodeIdMap[srId] = dup.id;
+        SyncState.starReaderIdMap[dup.id] = srId;
+        const db = await getDb();
+        if (db?.bookmarks?.[srId]) { db.bookmarks[srId].chromeNodeId = dup.id; await saveDb(db); }
+        const updates = {};
+        if (bm.title !== undefined) updates.title = bm.title;
+        if (bm.url !== undefined) updates.url = bm.url;
+        if (Object.keys(updates).length) await chrome.bookmarks.update(dup.id, updates);
+      } else {
+        const created = await chrome.bookmarks.create({ parentId, title: bm.title, url: bm.url });
+        SyncState.chromeNodeIdMap[srId] = created.id;
+        SyncState.starReaderIdMap[created.id] = srId;
+        const db = await getDb();
+        if (db?.bookmarks?.[srId]) { db.bookmarks[srId].chromeNodeId = created.id; await saveDb(db); }
+      }
     }
   } catch {}
   SyncState.syncing = false;
@@ -558,6 +611,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === "CHROME_EXPORT") {
     (async () => {
+      await buildMapping();
       const db = await getDb();
       let added = 0, updated = 0;
       for (const [id, bm] of Object.entries(db?.bookmarks || {})) {
@@ -569,13 +623,24 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           try {
             let parentId = "1";
             if (bm.folderId && db.folders?.[bm.folderId]) parentId = await ensureChromeFolder(db.folders[bm.folderId]);
-            const created = await chrome.bookmarks.create({ parentId, title: bm.title, url: bm.url });
-            SyncState.chromeNodeIdMap[id] = created.id;
-            SyncState.starReaderIdMap[created.id] = id;
-            added++;
+            const dup = await findChromeBookmark(bm.url, parentId);
+            if (dup) {
+              SyncState.chromeNodeIdMap[id] = dup.id;
+              SyncState.starReaderIdMap[dup.id] = id;
+              if (db.bookmarks[id]) db.bookmarks[id].chromeNodeId = dup.id;
+              try { await chrome.bookmarks.update(dup.id, { title: bm.title, url: bm.url }); } catch {}
+              updated++;
+            } else {
+              const created = await chrome.bookmarks.create({ parentId, title: bm.title, url: bm.url });
+              SyncState.chromeNodeIdMap[id] = created.id;
+              SyncState.starReaderIdMap[created.id] = id;
+              if (db.bookmarks[id]) db.bookmarks[id].chromeNodeId = created.id;
+              added++;
+            }
           } catch {}
         }
       }
+      await saveDb(db);
       sendResponse({ ok: true, added, updated });
     })();
     return true;
@@ -584,7 +649,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   /* 应用侧编辑 → 推送到浏览器（双向：新增/修改） */
   if (msg.type === "CHROME_PUSH_BOOKMARK") {
     (async () => {
-      if (!SyncState.enabled) { sendResponse({ ok: false }); return; }
+      if (!SyncState.enabled) {
+        const st = await new Promise(res => chrome.storage.local.get(["sr_settings"], r => res(r.sr_settings || {})));
+        if (!st.chromeSync) { sendResponse({ ok: false }); return; }
+        SyncState.enabled = true;
+      }
+      await buildMapping();   /* 先刷新映射，避免后台刚被唤醒时映射为空而重复创建书签 */
       const db = await getDb();
       const b = db?.bookmarks?.[msg.id];
       const bm = msg.bm || b;
@@ -598,9 +668,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   /* 应用侧删除/归档 → 从浏览器移除（双向：删除） */
   if (msg.type === "CHROME_REMOVE_BOOKMARK") {
     (async () => {
-      if (!SyncState.enabled) { sendResponse({ ok: false }); return; }
+      if (!SyncState.enabled) {
+        const st = await new Promise(res => chrome.storage.local.get(["sr_settings"], r => res(r.sr_settings || {})));
+        if (!st.chromeSync) { sendResponse({ ok: false }); return; }
+        SyncState.enabled = true;
+      }
+      await buildMapping();
       const chromeId = SyncState.chromeNodeIdMap[msg.id];
       if (!chromeId) { sendResponse({ ok: false }); return; }
+      const db = await getDb();
+      const b = db?.bookmarks?.[msg.id];
+      try {
+        const nodes = await chrome.bookmarks.get(chromeId);
+        if (!nodes[0] || (b?.url && nodes[0].url && normUrl(nodes[0].url) !== normUrl(b.url))) {
+          /* 映射串号保护：浏览器节点与本地书签 URL 不一致时拒绝删除 */
+          sendResponse({ ok: false }); return;
+        }
+      } catch { sendResponse({ ok: false }); return; }
       SyncState.syncing = true;
       try {
         await chrome.bookmarks.remove(chromeId);
