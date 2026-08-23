@@ -427,8 +427,30 @@ async function pushToChrome(srId, bm) {
   SyncState.syncing = false;
 }
 
+/* ---------- 设置读取（带缓存）：MV3 事件唤醒时监听器同步执行，
+   若等异步 storage.get 完成再处理事件会丢事件 → 先入队、设置就绪后重放 ---------- */
+const SettingsCache = { loaded: false, chromeSync: false };
+const EventQueue = [];
+function whenReady(fn) {
+  if (SettingsCache.loaded) { fn(); return; }
+  EventQueue.push(fn);
+  chrome.storage.local.get(["sr_settings"], (res) => {
+    if (!SettingsCache.loaded) {
+      SettingsCache.chromeSync = !!(res.sr_settings || {}).chromeSync;
+      SettingsCache.loaded = true;
+      SyncState.enabled = SettingsCache.chromeSync;
+      let q;
+      while ((q = EventQueue.shift())) { try { q(); } catch {} }
+    }
+  });
+}
+
 async function onChromeCreated(chromeId, bookmark) {
-  if (SyncState.syncing || !SyncState.enabled || !bookmark.url) return;
+  if (!bookmark.url) return;
+  whenReady(() => _onChromeCreated(chromeId, bookmark));
+}
+async function _onChromeCreated(chromeId, bookmark) {
+  if (SyncState.syncing || !SyncState.enabled) return;
   await buildMapping();
   if (SyncState.starReaderIdMap[chromeId]) return;
   const db = await getDb();
@@ -443,6 +465,7 @@ async function onChromeCreated(chromeId, bookmark) {
       existing.archived = false;
       existing.source = "chrome-sync";
     }
+    delete existing.deletedLocally;   /* 浏览器重新创建同一条目 → 本地墓碑解除 */
     await applyChromeOrder(db);
     await saveDb(db);
     return;
@@ -459,6 +482,9 @@ async function onChromeCreated(chromeId, bookmark) {
 }
 
 async function onChromeRemoved(chromeId) {
+  whenReady(() => _onChromeRemoved(chromeId));
+}
+async function _onChromeRemoved(chromeId) {
   if (SyncState.syncing || !SyncState.enabled) return;
   await buildMapping();
   const db = await getDb();
@@ -479,6 +505,9 @@ async function onChromeRemoved(chromeId) {
 
 /* 浏览器内移动/重排 → 全量按浏览器顺序重排 app（幂等） */
 async function onChromeMoved() {
+  whenReady(() => _onChromeMoved());
+}
+async function _onChromeMoved() {
   if (SyncState.syncing || !SyncState.enabled) return;
   await buildMapping();
   const db = await getDb();
@@ -502,7 +531,9 @@ ensureBookmarksListeners();   /* 顶层同步注册：MV3 事件唤醒 SW 时若
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local" || !changes.sr_settings) return;
   const next = changes.sr_settings.newValue || {};
-  if (!!next.chromeSync === SyncState.enabled) return;
+  SettingsCache.chromeSync = !!next.chromeSync;
+  if (SettingsCache.loaded && next.chromeSync === SyncState.enabled) return;
+  SettingsCache.loaded = true;
   if (next.chromeSync) {
     SyncState.enabled = true;
     refreshSyncFromChrome();
@@ -551,6 +582,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === "SET_SETTINGS") {
     chrome.storage.local.set({ sr_settings: msg.settings }, () => {
+      SettingsCache.chromeSync = !!msg.settings.chromeSync;
+      SettingsCache.loaded = true;
       // Update sync enabled state
       if (msg.settings.chromeSync) {
         SyncState.enabled = true;
@@ -665,35 +698,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
-  /* 应用侧删除/归档 → 从浏览器移除（双向：删除） */
+  /* 应用侧删除/归档 → 策略性拒绝：Star Reader 绝不主动删除浏览器收藏夹。
+     应用内的删除是本地软删除（墓碑），浏览器里对应条目保持不动；
+     真正要删书签请直接在浏览器收藏夹里删，删除会实时同步回来。 */
   if (msg.type === "CHROME_REMOVE_BOOKMARK") {
-    (async () => {
-      if (!SyncState.enabled) {
-        const st = await new Promise(res => chrome.storage.local.get(["sr_settings"], r => res(r.sr_settings || {})));
-        if (!st.chromeSync) { sendResponse({ ok: false }); return; }
-        SyncState.enabled = true;
-      }
-      await buildMapping();
-      const chromeId = SyncState.chromeNodeIdMap[msg.id];
-      if (!chromeId) { sendResponse({ ok: false }); return; }
-      const db = await getDb();
-      const b = db?.bookmarks?.[msg.id];
-      try {
-        const nodes = await chrome.bookmarks.get(chromeId);
-        if (!nodes[0] || (b?.url && nodes[0].url && normUrl(nodes[0].url) !== normUrl(b.url))) {
-          /* 映射串号保护：浏览器节点与本地书签 URL 不一致时拒绝删除 */
-          sendResponse({ ok: false }); return;
-        }
-      } catch { sendResponse({ ok: false }); return; }
-      SyncState.syncing = true;
-      try {
-        await chrome.bookmarks.remove(chromeId);
-        delete SyncState.chromeNodeIdMap[msg.id];
-        delete SyncState.starReaderIdMap[chromeId];
-      } catch {}
-      SyncState.syncing = false;
-      sendResponse({ ok: true });
-    })();
+    sendResponse({ ok: false, reason: "app-delete-not-allowed" });
     return true;
   }
 

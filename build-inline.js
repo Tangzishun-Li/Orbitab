@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const basePath = "D:\\Codespace\\orbitab";
+const basePath = __dirname;
 let html = fs.readFileSync(path.join(basePath, "star-reader.html"), "utf8");
 
 // ===== HELPERS =====

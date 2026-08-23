@@ -71,39 +71,41 @@
   };
 
   /* 应用侧编辑 → 自动推送到浏览器（开启 chromeSync 时）。
+     策略：只增改、不删 —— 应用侧删除/归档是本地软删除（墓碑），绝不反删浏览器收藏夹。
      仅关注 标题/链接/文件夹/归档 变化；来源为 chrome-* 的新增不反推（避免回声）。 */
   function pushDiffs(prev, next) {
     if (!chromeSyncOn || !prev || !next) return;
     var prevB = prev.bookmarks || {}, nextB = next.bookmarks || {};
-    var clearAll = Object.keys(nextB).length === 0;   /* 清空全部数据时不同步删除到浏览器 */
     var ids = {};
     for (var k in prevB) ids[k] = 1;
     for (var k2 in nextB) ids[k2] = 1;
     for (var id in ids) {
       var a = prevB[id], b = nextB[id];
       if (!a && !b) continue;
-      if (!b) {   /* 应用内删除 → 浏览器删除 */
-        if (clearAll) continue;
-        chrome.runtime.sendMessage({ type: "CHROME_REMOVE_BOOKMARK", id: id });
-        continue;
-      }
+      if (!b) continue;   /* 应用内删除：本地墓碑，浏览器条目保持不动 */
       if (!a) {   /* 应用内新增 → 浏览器新建（chrome-* 来源不反推，避免回声） */
         if (b.source && b.source.indexOf("chrome-") === 0) continue;
+        if (b.deletedLocally) continue;
         chrome.runtime.sendMessage({ type: "CHROME_PUSH_BOOKMARK", id: id, bm: { title: b.title || "", url: b.url, folderId: b.folderId || "" } });
         continue;
       }
       /* 浏览器顺序保护：folderId 变更只对「应用新建、浏览器还没有」的书签生效；
          来自浏览器同步的书签（chrome-*）其结构/位置一律以浏览器为准，不反推。 */
-      var contentChanged = (a.title !== b.title) || (a.url !== b.url) || (!!a.archived !== !!b.archived);
+      if (b.deletedLocally) continue;   /* 本地墓碑：不再向浏览器推送任何变更 */
+      var contentChanged = (a.title !== b.title) || (a.url !== b.url);
       var folderChanged = ((a.folderId || "") !== (b.folderId || ""));
       var chromeSourced = b.source && b.source.indexOf("chrome-") === 0;
       if (!contentChanged && (chromeSourced || !folderChanged)) continue;
-      if (b.archived && !a.archived) {
-        chrome.runtime.sendMessage({ type: "CHROME_REMOVE_BOOKMARK", id: id });
-      } else {
-        chrome.runtime.sendMessage({ type: "CHROME_PUSH_BOOKMARK", id: id, bm: { title: b.title || "", url: b.url, folderId: b.folderId || "" } });
-      }
+      chrome.runtime.sendMessage({ type: "CHROME_PUSH_BOOKMARK", id: id, bm: { title: b.title || "", url: b.url, folderId: b.folderId || "" } });
     }
+  }
+
+  /* 启动自动对齐：只要 chromeSync 已开启，每次打开新标签页都静默向浏览器对齐一次，
+     收回离线期间浏览器里发生的增删改（本地墓碑不受影响，仍保持隐藏直到恢复）。 */
+  function autoAlignOnBoot() {
+    refreshSyncFlag(function (on) {
+      if (on) doChromeImport(true);
+    });
   }
 
   /* ---------- 外部变更：background 更新 sr_db 后重载应用 ---------- */
@@ -139,8 +141,8 @@
     var cloud = (typeof ic === "function" ? ic("cloud") : "☁");
     if (state) {
       return '<div class="field" id="extChromeSyncCard" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">'
-        + '<div class="proto-tag">' + cloud + '浏览器书签双向同步 · 已开启</div>'
-        + '<div style="font-size:12px;line-height:1.6;color:var(--ink3);margin:6px 0 10px">以浏览器收藏夹为唯一数据源：<b>收藏夹栏即「全部书签」</b>，其他书签 / 移动收藏夹 / 工作区成为独立文件夹；顺序始终跟随浏览器，浏览器里拖拽排序、新增、修改、删除都会实时同步到 Star Reader。<b>Star Reader 不会改动浏览器收藏夹的顺序/位置</b>，只会同步标题、链接、新增与删除。</div>'
+        + '<div class="proto-tag">' + cloud + '浏览器书签双向同步 · 已开启（浏览器收藏夹 = 唯一实时数据源）</div>'
+          + '<div style="font-size:12px;line-height:1.6;color:var(--ink3);margin:6px 0 10px">每次打开新标签页自动与收藏夹对齐：浏览器里新增、修改、删除都会实时同步到 Star Reader。<b>Star Reader 只增改、不删</b>——在本页里删除浏览器书签只是本地隐藏（可在归档找回），收藏夹里的条目不会被删掉；要真正删除请直接在浏览器收藏夹里删。收藏夹的顺序/位置始终受保护。</div>'
         + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'
         + '<button class="btn" id="extChromeImport" type="button">从浏览器重新导入</button>'
         + '<button class="btn ghost" id="extChromeExport" type="button">导出到浏览器</button>'
@@ -153,8 +155,8 @@
         + '</div>';
     }
     return '<div class="field" id="extChromeSyncCard" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">'
-      + '<div class="proto-tag">' + cloud + '浏览器书签双向同步（Chrome ↔ Star Reader）</div>'
-      + '<div style="font-size:12px;line-height:1.6;color:var(--ink3);margin:6px 0 10px">首次开启时自动从浏览器导入全部书签：<b>收藏夹栏即「全部书签」</b>，其他书签 / 移动收藏夹 / 工作区成为独立文件夹，顺序与浏览器一致；此后新增、修改、删除实时互通，浏览器收藏夹的顺序/位置始终受保护，不会被 Star Reader 改动。</div>'
+      + '<div class="proto-tag">' + cloud + '浏览器书签双向同步（Chrome 收藏夹 ↔ Star Reader）</div>'
+      + '<div style="font-size:12px;line-height:1.6;color:var(--ink3);margin:6px 0 10px">开启后浏览器收藏夹就是唯一实时数据源：<b>收藏夹栏即「全部书签」</b>，其他书签 / 移动收藏夹 / 工作区成为独立文件夹；此后新增、修改实时互通，删除只能从浏览器发起（本页内删除只是本地隐藏，不会动收藏夹）。收藏夹的顺序/位置始终受保护。</div>'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'
       + '<button class="btn primary" id="extChromeOpen" type="button">打开双向同步</button>'
       + '<button class="btn ghost" id="extChromeImport" type="button">仅导入一次</button>'
@@ -300,7 +302,7 @@
     if (document.getElementById("extSyncPaneHint")) return;
     var wrap = document.createElement("div");
     wrap.innerHTML = '<div class="hint-box" id="extSyncPaneHint" style="margin-top:14px">'
-      + (typeof ic === "function" ? ic("cloud") : "☁") + ' 浏览器书签双向同步（Chrome 书签 ↔ Star Reader）请在「<b>数据</b>」页签开启：自动读取浏览器书签并显示，双向编辑实时互通。</div>';
+      + (typeof ic === "function" ? ic("cloud") : "☁") + ' 这一页是<b>远程备份</b>（WebDAV / S3 / NAS，整库快照），与浏览器收藏夹无关；浏览器书签双向同步请在「<b>数据</b>」页签开启，开启后收藏夹即实时数据源，无需手动备份。</div>';
     pane.appendChild(wrap.firstChild);
   }
 
@@ -324,6 +326,7 @@
     if (!IS_EXT) return;
     refreshSyncFlag();
     bindLandingChromeImport();
+    autoAlignOnBoot();
     if (typeof openSettings === "function") {
       var _os = openSettings;
       window.openSettings = function () {

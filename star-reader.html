@@ -305,7 +305,7 @@ body.side-collapsed #btnToggleSide{transform:rotate(180deg)}
 .card-rank{position:absolute;top:10px;right:12px;font-family:var(--disp);font-style:italic;font-size:21px;font-weight:600;color:var(--gold);opacity:.85;z-index:2}
 .card.starred .card-rank{display:none}
 /* thumbnail + text compact view */
-#grid.thumb-view{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:11px}
+#grid.thumb-view{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
 #grid.thumb-view .thumb-card{padding:0;overflow:hidden;transform:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #grid.thumb-view .thumb-card::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(172deg,rgba(255,255,255,.07),rgba(255,255,255,0) 40%);pointer-events:none}
 #grid.thumb-view .thumb-card:hover{transform:translateY(-2px)}
@@ -323,6 +323,19 @@ body.side-collapsed #btnToggleSide{transform:rotate(180deg)}
 #grid.thumb-view .card-check{top:8px;left:8px}
 #grid.thumb-view .card-star{top:6px;right:6px;width:24px;height:24px;border-radius:6px}
 #grid.thumb-view .card-rank{top:auto;bottom:8px;left:8px;right:auto;font-size:12px;line-height:1;padding:3px 6px;border-radius:7px;background:rgba(6,12,24,.6);backdrop-filter:blur(4px);opacity:1;z-index:1}
+/* home folder sections —— 首页按文件夹分区，取代大盒子文件夹卡片 */
+.fsec{margin-bottom:22px}
+.fsec:last-child{margin-bottom:0}
+.fsec-head{display:flex;align-items:center;gap:9px;padding:2px 2px 9px;cursor:pointer;user-select:none;border-radius:var(--r-sm);transition:background .14s}
+.fsec-head:hover{background:rgba(255,255,255,.03)}
+.fsec-head.drop-target{outline:1.5px dashed var(--gold);outline-offset:-1.5px;background:var(--gold-dim);border-radius:var(--r-sm)}
+.fsec-dot{width:9px;height:9px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 2px 6px rgba(6,12,24,.4)}
+.fsec-name{font-family:var(--disp);font-size:15.5px;font-weight:600;letter-spacing:.01em}
+.fsec-cnt{font-size:11px;color:var(--ink4);font-family:var(--mono);transform:translateY(.5px)}
+.fsec-more{margin-left:auto;width:20px;height:20px;border-radius:5px;display:grid;place-items:center;color:var(--ink4);opacity:.55;transition:all .14s;flex:none}
+.fsec-head:hover .fsec-more{opacity:1;background:rgba(255,255,255,.06);color:var(--ink2)}
+.fsec-more svg{width:12px;height:12px}
+.fsec-empty{padding:5px 2px 2px;font-size:11.5px;color:var(--ink3);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 /* list rows */
 .row{display:grid;grid-template-columns:26px 30px minmax(0,1.6fr) minmax(0,1fr) 92px 64px 96px 78px 66px;align-items:center;gap:10px;padding:7px 12px;border-radius:var(--r-sm);cursor:pointer;transition:background .13s;user-select:none;animation:cardPop .3s var(--ease) both}
 .row:hover{background:rgba(255,255,255,.045)}
@@ -2289,6 +2302,8 @@ html[data-skin="custom"] .land-title{letter-spacing:.02em}
   overflow-y: auto;
   padding: 20px;
 }
+
+
 
 
 
@@ -4889,17 +4904,28 @@ function openBookmark(id){
   window.open(b.url,'_blank','noopener');
   renderAll();
 }
+function isChromeLinked(b){ return !!b.chromeNodeId; }
+
 function deleteBookmarks(ids){
   const items=[];
   for(const id of ids){ const b=DB.bookmarks[id]; if(!b) continue;
     items.push(Object.assign({},b,{tags:b.tags.slice()}));
-    rmOrder(DB.bookmarkOrder, bkey(b.folderId), id); delete DB.bookmarks[id];
-    sel.delete(id);
+    if(isChromeLinked(b)){
+      /* 浏览器书签只做本地软删除（墓碑）：绝不反向删除浏览器收藏夹，
+         下次从浏览器同步时会按收藏夹实况自动复活 */
+      b.archived=true; b.archivedAt=Date.now(); b.deletedLocally=true; sel.delete(id);
+    } else {
+      rmOrder(DB.bookmarkOrder, bkey(b.folderId), id); delete DB.bookmarks[id];
+      sel.delete(id);
+    }
   }
   if(items.length){
     undoBuf={type:'bm', items};
     touch(); renderAll();
-    toast(`已删除 ${items.length} 个书签`, 'warn', {action:{label:'撤销', fn:undoDelete}});
+    const soft=items.filter(b=>isChromeLinked(b)).length;
+    toast(soft===items.length?`已在本页隐藏 ${items.length} 个书签（浏览器收藏夹不受影响）`
+      :soft>0?`已删除 ${items.length} 个书签（其中 ${soft} 个来自浏览器，仅本页隐藏）`
+      :`已删除 ${items.length} 个书签`, 'warn', {action:{label:'撤销', fn:undoDelete}});
   }
 }
 function deleteFolder(fid, mode){ // mode: 'all' | 'keep-bm'
@@ -4909,7 +4935,10 @@ function deleteFolder(fid, mode){ // mode: 'all' | 'keep-bm'
   for(const id of fids){ for(const bid of bmsOf(id)){ const b=DB.bookmarks[bid]; if(b) items.push(Object.assign({},b,{tags:b.tags.slice()})); } }
   const folders=fids.map(id=>Object.assign({},DB.folders[id]));
   // remove bookmarks
-  if(mode==='all'){ for(const b of items){ delete DB.bookmarks[b.id]; sel.delete(b.id); } }
+  if(mode==='all'){ for(const b of items){ const cur=DB.bookmarks[b.id];
+      if(isChromeLinked(cur)){ /* 浏览器书签软删除：不反删收藏夹 */ cur.archived=true; cur.archivedAt=Date.now(); cur.deletedLocally=true; }
+      else { delete DB.bookmarks[b.id]; }
+      sel.delete(b.id); } }
   else { // keep: move direct bookmarks of each removed folder to parent of fid
     for(const id of fids){ for(const bid of bmsOf(id).slice()){ const b=DB.bookmarks[bid]; if(!b) continue; rmOrder(DB.bookmarkOrder, bkey(id), bid); b.folderId=f.parentId??null; arr(DB.bookmarkOrder, bkey(f.parentId)).push(bid); } }
   }
@@ -5000,7 +5029,7 @@ function archiveBookmarks(ids, opts={}){
 function restoreBookmarks(ids){
   let n=0;
   for(const id of ids){ const b=DB.bookmarks[id]; if(!b||!b.archived) continue;
-    b.archived=false; delete b.archivedAt; b.reviewed=Date.now(); n++; }
+    b.archived=false; delete b.archivedAt; delete b.deletedLocally; b.reviewed=Date.now(); n++; }
   if(n){ touch(); renderAll(); toast(`已恢复 ${n} 条书签`,'ok'); }
   return n;
 }
@@ -5307,11 +5336,53 @@ function renderFolder(c){
   lastList=list;
   $('#crumbs').innerHTML=crumbsHTML();
   $('#viewCount').textContent=`${list.length} 书签 · ${subs.length} 文件夹`;
+  /* 首页（根目录）：按文件夹分区直出书签缩略卡，取代大盒子文件夹卡片 */
+  if(!fid && subs.length){
+    c.innerHTML=headHTML('全部书签','根目录')+homeSectionsHTML(subs);
+    afterRender();
+    return;
+  }
   const subHTML=subs.length?`<div id="grid"${settings.ui.viewMode==='thumb'?' class="thumb-view"':''} style="margin-bottom:18px">${subs.map(id=>settings.ui.viewMode==='thumb'?thumbFolderCard(id):folderCard(id)).join('')}</div>`:'';
   c.innerHTML=headHTML(fid?esc(DB.folders[fid]?.name||''):'全部书签', fid?pathOf(fid):'根目录')
     + subHTML
     + (list.length? cardsHTML(list) : emptyHTML(fid?'这个文件夹还是空的':'把书签文件拖进来，或点击右上角「导入」'));
   afterRender();
+}
+/* 首页分区：每个文件夹一条纤细分区头 + 该文件夹直属书签的缩略卡平铺 */
+function homeSectionsHTML(subs){
+  const vm=settings.ui.viewMode;
+  const cell=(b,i)=>vm==='thumb'?thumbCardHTML(b,i,0):vm==='list'?rowHTML(b,i):cardHTML(b,i,0);
+  const gridCls=vm==='thumb'?'grid thumb-view':vm==='list'?'grid list-view':'grid';
+  const secHTML=(dotHue, name, cnt, inner, fid)=>{
+    const dot=dotHue==null
+      ?'<span class="fsec-dot" style="background:linear-gradient(135deg,#7ea8ff,#63cfd8)"></span>'
+      :`<span class="fsec-dot" style="background:linear-gradient(135deg,hsl(${dotHue} 58% 62%),hsl(${(dotHue+40)%360} 52% 48%))"></span>`;
+    const headInner=dot+`<span class="fsec-name">${esc(name)}</span><span class="fsec-cnt">${cnt}</span>`
+      +(fid?`<span class="fsec-more" data-fmore="${fid}" title="更多操作">${ic('dots')}</span>`:'');
+    const headAttr=fid?` class="fsec-head fcard" data-fid="${fid}" draggable="true"`:` class="fsec-head"`;
+    return `<div class="fsec"><div${headAttr}>${headInner}</div>${inner}</div>`;
+  };
+  let html='';
+  /* 根目录直属书签（未归入任何文件夹）排最前 */
+  const rootBms=bmsOf(null).map(id=>DB.bookmarks[id]).filter(b=>b&&!b.archived);
+  if(rootBms.length) html+=secHTML(null, '未归类', `${rootBms.length} 项`, `<div id="grid" class="${gridCls}">${rootBms.map((b,i)=>cell(b,i)).join('')}</div>`);
+  let loose=[];
+  for(const fid of subs){
+    const f=DB.folders[fid]; if(!f) continue;
+    const n=countRecursive(fid);
+    const direct=bmsOf(fid).map(id=>DB.bookmarks[id]).filter(b=>b&&!b.archived);
+    const kids=childrenOf(fid);
+    if(!direct.length && kids.length){ loose.push(...kids); continue; }
+    const hue=hashHue(f.name||'');
+    const inner=direct.length
+      ?`<div id="grid" class="${gridCls}">${direct.map((b,i)=>cell(b,i)).join('')}</div>`
+      :`<div class="fsec-empty">${kids.length?'子文件夹：'+kids.map(k=>`<span class="crumb" data-openf="${k}">${esc(DB.folders[k].name)}</span>`).join(''):'空文件夹'}</div>`;
+    html+=secHTML(hue, f.name, `${n} 项`, inner, fid);
+  }
+  if(loose.length){
+    html+=secHTML(null, '子文件夹', `${loose.length} 个`, `<div id="grid" class="${gridCls}">${loose.map(k=>vm==='thumb'?thumbFolderCard(k):folderCard(k)).join('')}</div>`);
+  }
+  return html;
 }
 function renderSmart(c){
   const list=visibleBookmarks(); lastList=list;
@@ -5858,7 +5929,7 @@ document.addEventListener('click', e=>{
   const of=t.closest('[data-openf]');
   if(of){ searchQ=''; $('#search').value=''; view={type:'folder', id:of.dataset.openf}; sel.clear(); renderAll(); return; }
   const fc=t.closest('.fcard');
-  if(fc && !t.closest('[data-star]') && !t.closest('.card-check')){ if(typeof closeFeaturePanels==='function') closeFeaturePanels(); view={type:'folder', id:fc.dataset.fid}; sel.clear(); renderAll(); return; }
+  if(fc && !t.closest('[data-star]') && !t.closest('.card-check') && !t.closest('[data-fmore]')){ if(typeof closeFeaturePanels==='function') closeFeaturePanels(); view={type:'folder', id:fc.dataset.fid}; sel.clear(); renderAll(); return; }
   // caret
   const tw=t.closest('[data-tw]');
   if(tw){ const fid=tw.dataset.tw; settings.ui.collapsed[fid]=!settings.ui.collapsed[fid]; persistUI(); renderSidebar(); return; }
@@ -6368,8 +6439,8 @@ function openSettings(){
       </div>
 
       <div data-spane="sync" class="hidden">
-        <div class="field"><label>同步方式</label>
-          <select class="inp" id="stMode">
+              <div class="field"><label>远程备份（WebDAV / S3 / NAS — 手动或定时快照，与浏览器收藏夹无关）</label>
+                <select class="inp" id="stMode">
             <option value="off" ${s.mode==='off'?'selected':''}>关闭（仅本地）</option>
             <option value="webdav" ${s.mode==='webdav'?'selected':''}>WebDAV（NAS / 坚果云 / Nextcloud…）</option>
             <option value="s3" ${s.mode==='s3'?'selected':''}>S3 兼容对象存储（MinIO / R2 / AWS / OSS…）</option>
@@ -6417,7 +6488,7 @@ function openSettings(){
           <button class="btn sm" id="stPull">${ic('down')}立即拉取</button>
         </div>
         <div id="stMsg" class="dlg-status"></div>
-        <div class="hint-box danger">${ic('alert')} 浏览器直连 NAS 需要服务端允许 <code>CORS</code>（在 NAS 的 WebDAV 服务设置中配置允许的来源，飞牛在「文件管理 → WebDAV」中开启）。拉取会先自动拍快照再覆盖本地。密钥只保存在本机 localStorage，不经过任何第三方。</div>
+        <div class="hint-box danger">${ic('alert')} 远程备份是<b>整库快照</b>：拉取会用远端快照覆盖本地 Star Reader 数据（覆盖前自动拍快照）。它不会改动浏览器收藏夹；浏览器书签的增删改始终以收藏夹为准。密钥只保存在本机 localStorage，不经过任何第三方。</div>
 
         <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
           <div class="field"><label>NAS 链接检测服务（可选）</label>
@@ -6618,7 +6689,7 @@ function openSettings(){
       </div>
 
 <div data-spane="data" class="hidden">
-        <div class="field"><label>备份导出</label>
+        <div class="field"><label>备份导出（手动、整库快照 — 实时数据以浏览器收藏夹为准）</label>
           <div class="dlg-actions">
             <button class="btn" id="stExpJson">${ic('down')}导出 JSON（完整备份）</button>
             <button class="btn" id="stExpHtml">${ic('down')}导出 HTML（浏览器通用）</button>
@@ -10853,6 +10924,42 @@ loadAll().then(function(){
   }
 });
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

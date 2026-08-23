@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Star Reader",
-  "version": "2.1.0",
-  "description": "星轨书签 · 完整版 — 新标签页直跑完整应用：仪表盘 / 知识图谱 / 阅读统计 / 多引擎搜索 / 浏览器书签双向同步 / NAS 同步。",
+  "version": "2.2.0",
+  "description": "星轨书签 · 完整版 — 新标签页直跑完整应用：仪表盘 / 知识图谱 / 阅读统计 / 多引擎搜索 / 浏览器书签实时同步（只增改不删）/ 远程备份。",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
