@@ -1,0 +1,92 @@
+# 轨道文本 · R1 首页美化迭代（rail spec）
+
+> 本文件是 oribtab 板 R1 波次所有子卡的**权威对接规范**。子卡 body 只写「必读本文件第 X 节 + 我的文件清单 + 我的验收」，细节一律以本文为准。
+> 正文修订权归编排者与 INTEG；执行卡只许在文末「轨道更新日志」**追加**日志行。
+
+## 1. 规模红线（禁用技术清单）
+
+- **禁止**改动 `extension/background.js`、`ext-*.js` 的同步策略逻辑（收藏夹=唯一数据源、只增不删、墓碑机制是用户定稿，碰了就是事故）。
+- **禁止**引入任何 npm 依赖 / 构建工具链变更（repo 保持零依赖，`node build-inline.js` + `node build-extension.js` 必须始终可用）。
+- **禁止**删除或重命名既有全局函数（`addBookmark`/`deleteBookmark`/`renderFolder` 等），只许新增或在函数体内改实现。
+- 每张执行卡改动 ≤ 3 个文件（见第 3 节所有权表，超界=违规）。
+- 视觉基准：用户偏好「 airy 卡片网格、白底圆角分组容器、单层卡片、名称左+标签右、大字号价格区、▲▼」的通透风格；**厌恶列表/表格型排名布局与大空占位盒**。参考「小新同学」新标签页：缩略图在上、文字在下。
+
+## 2. 环境事实
+
+- 仓库根：`D:\hermes-codespaces\orbitab`（Windows，bash=MSYS git-bash，路径写 `C:/...` 或相对路径，别用 `/c/...` 传给原生工具）。
+- 单文件应用：`star-reader.html`（~19.5k 行）是唯一源码；`node build-extension.js` 抽取为 `extension/js/*.js + newtab.html`（CSP 外链版）。
+- 模块管线：`modules/*.js` 是模块源码，`node build-inline.js` 把它们注入回 `star-reader.html`（幂等 strip+reinject）；**build 后必须再跑 build-extension**。两个脚本都已验证可用（2026-08-24，basePath 已修复为 `__dirname`）。
+- Node 可用（v22+）；无 sqlite3 CLI（用 python 内置 sqlite3 模块）；无测试框架——验收用 `node --check` + 构建 + 手工冒烟。
+- 基线提交：`1f303a3`（首页分区布局已合入 main）。开工前 `git log --oneline -3` 核对。
+
+## 3. 目录所有权表（R1 波次；规则=只写自己名下文件，别人文件一律只读）
+
+| 属主卡 | 可写文件 | 说明 |
+|---|---|---|
+| R1-A 视觉 | `modules/extensions.css`（只在文件末尾追加） | 新样式全部走注入块（build-inline 会把它注进 star-reader.html 的 `<style>` 末尾，同优先级下天然覆盖基础样式）；**不要直接改 star-reader.html** |
+| R1-B 缩略图 | `modules/thumbnail-service.js`（新建）、`docs/调研-缩略图服务.md`（新建） | 纯 spike + 服务骨架；接线由后续轮做 |
+| R1-C 健壮性 | `star-reader.html`（仅限主逻辑 `<script>` 块，即含 `renderFolder/renderGrid/openFolder` 的那块） | 不碰 `<style>`、不碰其他 script 块、不碰 modules/ |
+| R1-INTEG | `build-inline.js`（如需把新模块加进注入清单）、全部合并操作、`star-reader.html`+`extension/*`（仅构建产物再生） | 接线 bug 可修，修后在被修卡 comment 注明 |
+
+共享文件冲突预判：`star-reader.html` 只有 C 一个写入者；`extensions.css` 只有 A 一个写入者；B 全是新文件 → **合并应零冲突**。若出现冲突说明有人越权，回滚越权方。
+
+## 4. API 契约（冻结到字段级）
+
+### 4.1 ThumbnailService（R1-B 交付，后续轮消费）
+
+```js
+window.ThumbnailService = {
+  /** @returns Promise<{thumb: string|null, source: 'cache'|'favicon'|'screenshot'|null}> thumb 为 dataURL 或 objectURL */
+  get(url),
+  /** 批量预热，内部去重+限流 */
+  prefetch(urls),
+  /** 清空缓存（LRU 超 500 条自动淘汰，TTL 7 天） */
+  clear()
+};
+```
+
+- localStorage 键前缀 `sr_thumb_`；值 JSON `{t:时间戳, d:dataURL}`。
+- 模块必须能在**纯 file:// 无后端环境**降级工作（拿不到截图就回落 favicon，再回落 null——调用方渲染首字母色块）。
+- 若调研结论是「本地无法拿到真实截图、必须 NAS/Docker 服务端渲染」（docker/server.js 已有服务雏形可评估），则交付：调研文档 + 按 above 契约实现的 favicon 层骨架 + 文档写明服务端方案草案。**不许**在本轮引入网络请求阻塞渲染路径。
+
+### 4.2 渲染契约（现有，勿破坏）
+
+- 首页分区结构：`.fsec` > `.fsec-head.fcard[data-fid]`（拖放/右键/⋯菜单靠 `.fcard[data-fid]` 契约）+ `.fsec-grid#grid` 内 `.bm` 卡片。
+- 未归类分区置顶（`.fsec-root`），空文件夹显示 `.fsec-empty`，只有子文件夹的目录折叠进尾部「子文件夹」区。
+- 书签卡片类名 `.bm`、星标 `[data-fav]`、打开委托 `[data-openf]` —— A 的样式改造只能增类/改观感，**不得移除这些钩子**。
+
+## 5. 验收总则（里程碑式测试）
+
+- 执行卡自证：改动语法检查（HTML 里的 script 块抽出后 `node --check`）+ 自己文件的职责范围内自查 + 完成时 kanban_complete 附 1-3 句轨迹 comment（从哪发现→为什么→有什么用）。
+- **执行卡不跑构建**（build 是 INTEG 单一写入者职责，避免产物冲突）。
+- INTEG 收口 = 里程碑门禁：① `node build-inline.js && node build-extension.js` 双绿 ② `git grep -n '<<<<<<<\|>>>>>>>'` 清零 ③ GUARD OK ④ 冒烟：file:// 打开 star-reader.html 无 console error（可用 node 简单断言关键函数存在）⑤ 通过后在 main 打 tag `r1-integrated` 并 comment 里程碑清单。
+- 视觉验收由编排者在收口后用浏览器截图评审（不阻塞工人）。
+
+## 6. 迭代节奏与轮次记录
+
+- 节奏：一波 = 执行卡并行 → INTEG 收口合并 → 下一轮编排者接棒。目标每小时级一轮，连夜跑，不设轮数上限。
+- 每轮收口后：INTEG 在本文件文末追加「轨道更新日志」行（轮次/合并了什么/遗留），下一轮编排者必读。
+- 少审批原则：决策门挂账到第 8 节，不阻塞工人；只有破坏性操作才需要等用户。
+
+## 7. 已登记候选（后续轮选题池，按优先级）
+
+1. 【接线】ThumbnailService 接入书签卡渲染（缩略图在上、文字在下，小新同学式）——视 R1-B 调研结论选本地层或服务端方案。
+2. 【密度】紧凑/舒适两档密度切换（记住偏好），分区头可折叠。
+3. 【扩展侧】extension/newtab.html 在真实浏览器加载冒烟（manifest/icons 一致性核对）。
+4. 【视觉】分区头色点用文件夹色、hover 微动效、暗色主题核查（theme-engine 兼容）。
+5. 【Most Star】最近常用区对齐新视觉语言。
+6. 【文档】README 截图与功能描述更新。
+
+## 8. 决策门（挂账，需用户确认，勿自行推进）
+
+- （暂无。若后续轮想动「删除=本地墓碑」同步策略或引入 npm 依赖，先挂到这里等用户。）
+
+## 9. 已排除候选（防重复分发，带证据）
+
+- 「首页大空盒子文件夹卡改分区布局」：已完成，main `1f303a3`（star-reader.html:329 起 `.fsec-*` 样式 + :5330 `renderFolder`）。勿重开。
+- 「build-inline.js 硬编码旧路径 D:\Codespace\orbitab」：已修复（`__dirname`），同上提交。勿重开。
+- 「缩略图/截图能力现状」：`grep -in 'thumbnail\|screenshot\|capture'` 仅命中 favicon 逻辑（star-reader.html bmCard 渲染处），无真实截图服务 → 这正是 R1-B 要调研填的空白。
+
+---
+## 轨道更新日志（只许追加）
+- 2026-08-24 编排者建轨：R1 波次开卡 A(视觉)/B(缩略图spike)/C(健壮性) + INTEG + NEXT-R2，基线 1f303a3。
