@@ -30,6 +30,16 @@
 
 共享文件冲突预判：`star-reader.html` 只有 C 一个写入者；`extensions.css` 只有 A 一个写入者；B 全是新文件 → **合并应零冲突**。若出现冲突说明有人越权，回滚越权方。
 
+### R2 波次所有权表（2026-08-24 R2 编排者定稿）
+
+| 属主卡 | 可写文件 | 说明 |
+|---|---|---|
+| R2-A 接线+形态 | `modules/thumbnail-service.js`、`star-reader.html`（仅主逻辑 script 块）、`modules/extensions.css`（仅末尾追加） | 接线与卡片形态一体交付，3 文件顶格 |
+| R2-B 扩展侧 | `extension/manifest.json` | permissions 增 `"favicon"`；冒烟记录写卡 comment，不建新文件 |
+| R2-INTEG | `build-inline.js`（如需）、全部合并操作、`star-reader.html`+`extension/*`（仅构建产物再生） | 同 R1 惯例 |
+
+R2 共享文件预判：`star-reader.html` 仅 R2-A 写；`extensions.css` 仅 R2-A 追加；`manifest.json` 仅 R2-B 写 → 合并应零冲突。
+
 ## 4. API 契约（冻结到字段级）
 
 ### 4.1 ThumbnailService（R1-B 交付，后续轮消费）
@@ -48,6 +58,23 @@ window.ThumbnailService = {
 - localStorage 键前缀 `sr_thumb_`；值 JSON `{t:时间戳, d:dataURL}`。
 - 模块必须能在**纯 file:// 无后端环境**降级工作（拿不到截图就回落 favicon，再回落 null——调用方渲染首字母色块）。
 - 若调研结论是「本地无法拿到真实截图、必须 NAS/Docker 服务端渲染」（docker/server.js 已有服务雏形可评估），则交付：调研文档 + 按 above 契约实现的 favicon 层骨架 + 文档写明服务端方案草案。**不许**在本轮引入网络请求阻塞渲染路径。
+
+### 4.1b 截图插槽契约（2026-08-24 R2 编排者定稿；R2-A 消费）
+
+调研结论（docs/调研-缩略图服务.md）：真实截图唯一可行路径 = NAS puppeteer 服务端渲染，**其部署属 §8 决策门待用户拍板**。客户端侧按「配置了才生效」实现休眠插槽：
+
+```js
+// modules/thumbnail-service.js 内 fetchScreenshot(url)：
+var base = ((settings.healthCheck||{}).nasUrl) || ((settings.sync||{}).nas||{}).url || '';
+if (!base) return Promise.resolve(null);            // 未配置 → 插槽静默跳过
+fetch(base.replace(/\/+$/,'') + '/api/screenshot?url=' + encodeURIComponent(url),
+      { headers: apiKey ? {Authorization:'Bearer '+apiKey} : {} })   // apiKey=settings.sync.nas.apiKey
+  .then(r => r.ok ? r.blob() : null).then(blob => blob ? blobToDataURL(blob) : null);
+```
+
+- 截图层**只在 prefetch 队列里启用**，绝不进 `get()` 同步路径——首屏渲染零阻塞。
+- 未配置 NAS / 离线 / 失败 → 静默降级 favicon 层，行为与 R1 基线完全一致（零行为变化红线）。
+- 服务端部署、批量端点、jpeg 降质优化均**不在本轮范围**（§8 决策门挂账）。
 
 ### 4.2 渲染契约（现有，勿破坏）
 
@@ -80,6 +107,7 @@ window.ThumbnailService = {
 ## 8. 决策门（挂账，需用户确认，勿自行推进）
 
 - （暂无。若后续轮想动「删除=本地墓碑」同步策略或引入 npm 依赖，先挂到这里等用户。）
+- 【挂账 2026-08-24 R2】**NAS 截图服务端部署**：调研结论=真实页面截图唯一可行路径是 NAS Docker puppeteer 服务（`docker/server.js` 管线已存在，`GET /api/screenshot?url=`）。客户端已按休眠插槽实现（配置了才生效），但**服务端不部署则永远只有 favicon 兜底图**。待用户拍板：是否在 NAS 上部署该容器、是否加批量端点/降质优化。拍板前所有卡不得改动 docker/server.js 的部署形态。
 
 ## 9. 已排除候选（防重复分发，带证据）
 
@@ -91,3 +119,4 @@ window.ThumbnailService = {
 ## 轨道更新日志（只许追加）
 - 2026-08-24 编排者建轨：R1 波次开卡 A(视觉)/B(缩略图spike)/C(健壮性) + INTEG + NEXT-R2，基线 1f303a3。
 - 2026-08-24 R1-INTEG 收口：按 C(821cfb3 健壮性三连)→A(9496cf1 视觉深化112行)→B(e5a735c ThumbnailService骨架+调研文档) 三分支零冲突并入 main；thumbnail-service.js 已入 build-inline 注入清单（18 模块块）；门禁全过——双构建绿+GUARD OK、代码文件冲突标记清零、file:// 冒烟 8/8（ThumbnailService 定义/.fsec 契约钩子/renderFolder/addBookmark/deleteBookmarks 全在），tag `r1-integrated`。star-reader.html 886449→927851 B、extensions.css +112 行、extension/newtab.html 再生 240KB。遗留：缩略图接线未做（R2 头号候选）；B 的 NAS 服务端方案属 §8 决策门待用户拍板；视觉验收截图归编排者。
+- 2026-08-24 R2 编排者接棒：核对 main=5a17ebb 含 r1-integrated tag；板上无并行编排者（t_f64f4ced 名义续链卡已 no-op 让位）。R2 主线判定=「ThumbnailService 接入书签卡渲染」，依据 R1-B 调研结论拆两半：favicon 兜底接线+卡片形态本轮做；NAS 服务端部署挂 §8 决策门，客户端截图插槽按「配置了才生效」休眠实现（§4.1b 契约）。所有权表换 R2 届：R2-A 接线+形态（thumbnail-service.js/star-reader.html 主逻辑/extensions.css EOF）、R2-B 扩展侧（manifest.json +favicon 权限）。开卡 R2-A(fl-style)/R2-B(fl-workbench)/R2-INTEG(fl-integ)/NEXT-R3(t_5408ddb8 门禁续链)。
