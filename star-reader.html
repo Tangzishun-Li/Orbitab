@@ -4953,10 +4953,16 @@ function deleteFolder(fid, mode){ // mode: 'all' | 'keep-bm'
 function undoDelete(){
   if(!undoBuf) return;
   if(undoBuf.type==='bm'){
-    for(const b of undoBuf.items){ DB.bookmarks[b.id]=Object.assign({},b,{tags:b.tags.slice()}); if(!DB.folders[b.folderId]) b.folderId=null; arr(DB.bookmarkOrder, bkey(b.folderId)).push(b.id); }
+    /* R1-C 防幽灵卡：软删（浏览器书签墓碑）恢复时 id 从未离开 order 列表，
+       直接 push 会产生重复项 → 首页出现重复/幽灵卡片。先查重再入列 */
+    for(const b of undoBuf.items){ DB.bookmarks[b.id]=Object.assign({},b,{tags:b.tags.slice()}); if(!DB.folders[b.folderId]) b.folderId=null;
+      const k=bkey(b.folderId), list=arr(DB.bookmarkOrder,k);
+      if(!list.includes(b.id)) list.push(b.id); }
   } else if(undoBuf.type==='fd'){
-    for(const f of undoBuf.folders){ if(!DB.folders[f.id]){ DB.folders[f.id]=f; if(!DB.folders[f.parentId]) f.parentId=null; arr(DB.folderOrder, bkey(f.parentId)).push(f.id); DB.bookmarkOrder[f.id]=DB.bookmarkOrder[f.id]||[]; } }
-    if(undoBuf.mode==='all'){ for(const b of undoBuf.items){ DB.bookmarks[b.id]=Object.assign({},b,{tags:b.tags.slice()}); if(!DB.folders[b.folderId]) b.folderId=null; arr(DB.bookmarkOrder, bkey(b.folderId)).push(b.id); } }
+    for(const f of undoBuf.folders){ if(!DB.folders[f.id]){ DB.folders[f.id]=f; if(!DB.folders[f.parentId]) f.parentId=null; const fk=bkey(f.parentId), flist=arr(DB.folderOrder,fk); if(!flist.includes(f.id)) flist.push(f.id); DB.bookmarkOrder[f.id]=DB.bookmarkOrder[f.id]||[]; } }
+    if(undoBuf.mode==='all'){ for(const b of undoBuf.items){ DB.bookmarks[b.id]=Object.assign({},b,{tags:b.tags.slice()}); if(!DB.folders[b.folderId]) b.folderId=null;
+      const k=bkey(b.folderId), list=arr(DB.bookmarkOrder,k);
+      if(!list.includes(b.id)) list.push(b.id); } }
   }
   undoBuf=null; touch(); renderAll(); toast('已撤销删除','ok');
 }
@@ -5338,7 +5344,12 @@ function renderFolder(c){
   $('#viewCount').textContent=`${list.length} 书签 · ${subs.length} 文件夹`;
   /* 首页（根目录）：按文件夹分区直出书签缩略卡，取代大盒子文件夹卡片 */
   if(!fid && subs.length){
-    c.innerHTML=headHTML('全部书签','根目录')+homeSectionsHTML(subs);
+    /* R1-C 大库防护：template 解析 + DocumentFragment 一次性挂载，
+       数百张卡片也只有一次 DOM 迁移/一次重排；避免逐卡 appendChild 反复触发布局 */
+    const tpl=document.createElement('template');
+    tpl.innerHTML=headHTML('全部书签','根目录')+homeSectionsHTML(subs);
+    c.textContent='';
+    c.appendChild(tpl.content);
     afterRender();
     return;
   }
@@ -5363,8 +5374,15 @@ function homeSectionsHTML(subs){
     return `<div class="fsec"><div${headAttr}>${headInner}</div>${inner}</div>`;
   };
   let html='';
-  /* 根目录直属书签（未归入任何文件夹）排最前 */
-  const rootBms=bmsOf(null).map(id=>DB.bookmarks[id]).filter(b=>b&&!b.archived);
+  /* 根目录直属书签（未归入任何文件夹）排最前。
+     R1-C 回归防护（R1 前丢根书签的教训）：不只依赖 order 列表——
+     以 DB.bookmarks 数据为准兜底，folderId 为空或父文件夹已不存在的书签一律计入「未归类」，杜绝计数与展示漏卡 */
+  const seenRoot=new Set();
+  const rootBms=[];
+  for(const id of bmsOf(null)){ const b=DB.bookmarks[id]; if(b&&!b.archived&&!seenRoot.has(id)&&(!b.folderId||!DB.folders[b.folderId])){ rootBms.push(b); seenRoot.add(id); } }
+  for(const id in DB.bookmarks){ const b=DB.bookmarks[id]; if(seenRoot.has(id)||!b||b.archived) continue;
+    const fbid=b.folderId??null;
+    if(fbid===null||(fbid&&!DB.folders[fbid])){ rootBms.push(b); seenRoot.add(id); } }
   if(rootBms.length) html+=secHTML(null, '未归类', `${rootBms.length} 项`, `<div id="grid" class="${gridCls}">${rootBms.map((b,i)=>cell(b,i)).join('')}</div>`);
   let loose=[];
   for(const fid of subs){
@@ -5602,6 +5620,15 @@ function emptyHTML(text){
   return `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01z"/><circle cx="19" cy="4" r=".8" fill="currentColor"/><circle cx="4" cy="5" r=".8" fill="currentColor"/></svg><h3>空空如也</h3><p>${esc(text)}</p></div>`;
 }
 function afterRender(){
+  /* R1-C 状态一致性：重渲染后把选中集裁剪到页面上实际存在的卡片，
+     防止快速增删后残留指向已归档/已删除书签的幽灵选中（计数与高亮同步） */
+  if(sel.size){
+    const live=new Set();
+    $$('#content .bm[data-id]').forEach(el=>live.add(el.dataset.id));
+    let stale=false;
+    for(const id of [...sel]) if(!live.has(id)){ sel.delete(id); stale=true; }
+    if(stale){ lastList=lastList.filter(b=>sel.has(b.id)||document.querySelector('.bm[data-id="'+b.id+'"]')); }
+  }
   updateSelbar();
   $$('#grid img[data-fallback]').forEach(()=>{}); // noop; error handler is global
 }
@@ -6137,6 +6164,74 @@ document.addEventListener('keydown', e=>{
   if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='x' && sel.size){ clip={mode:'cut', ids:[...sel]}; persistClip(); renderAll(); toast(`已剪切 ${sel.size} 项`,'info'); return; }
   if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='v' && clip && view.type==='folder' && !searchQ){ pasteInto(view.id); return; }
   if((e.key==='Delete'||e.key==='Backspace') && sel.size){ e.preventDefault(); deleteBookmarks([...sel]); return; }
+});
+
+/* ---- R1-C 键盘导航：光标遍历首页分区头(.fsec-head)与分区网格内卡片(.bm)，适配 R1 分区结构 ----
+   modules/keyboard-nav.js 只做快捷键分发（window.__sr_* 全局均未接线），遍历逻辑按所有权表落在本块实现 */
+let kbCursor=null;
+const KB_FOCUS_CLS='kb-focus';
+function _kbIsTyping(e){
+  return /^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')||!!(e.target&&e.target.isContentEditable);
+}
+function _kbOverlayOpen(){
+  if(document.querySelector('.mask.show')) return true;
+  const cm=$('#cmdMask'); if(cm&&cm.classList.contains('show')) return true;
+  const dm=$('#drawerMask'); if(dm&&dm.classList.contains('show')) return true;
+  if(drawerId!=null) return true;
+  const main=document.getElementById('main');
+  if(main&&main.classList.contains('feature-active')) return true;   // 图谱/RSS 等全屏功能视图
+  const gv=document.getElementById('graphView');
+  return !!(gv&&!gv.classList.contains('hidden'));
+}
+function _kbOrder(){
+  /* 焦点顺序 = DOM 顺序，天然覆盖「未归类/子文件夹区头 + 各分区网格内卡片」；
+     这两个选择器就是 keyboard-nav 的焦点遍历清单（含 .fsec-head 与 .fsec-grid 内卡片） */
+  return $$('#content .fsec-head, #content #grid .bm');
+}
+function _kbClearFocus(){ $$('.'+KB_FOCUS_CLS).forEach(el=>el.classList.remove(KB_FOCUS_CLS)); }
+function _kbSetFocus(el){
+  _kbClearFocus();
+  el.classList.add(KB_FOCUS_CLS);
+  kbCursor=el;
+  el.scrollIntoView({block:'nearest'});
+}
+function kbFocusFirst(){
+  const items=_kbOrder();
+  if(!items.length) return false;
+  _kbSetFocus(items[0]);
+  return true;
+}
+function kbMove(delta){
+  const items=_kbOrder();
+  if(!items.length) return false;
+  let i=items.indexOf(kbCursor);
+  i=(i<0)?0:Math.min(items.length-1, Math.max(0, i+delta));
+  _kbSetFocus(items[i]);
+  return true;
+}
+function kbActivateFocused(){
+  if(!kbCursor||!document.contains(kbCursor)){ kbCursor=null; return false; }   // 重渲染后旧节点失效 → 忽略本次回车
+  if(kbCursor.matches('.fsec-head[data-fid]')){
+    searchQ=''; $('#search').value='';
+    view={type:'folder', id:kbCursor.dataset.fid}; sel.clear(); renderAll();
+    kbCursor=null;
+    return true;
+  }
+  const card=kbCursor.closest('.bm');
+  if(card){ handleCardClick({shiftKey:false, metaKey:false, ctrlKey:false}, card); return true; }
+  return false;
+}
+document.addEventListener('keydown', e=>{
+  if(_kbIsTyping(e)||e.metaKey||e.ctrlKey||e.altKey) return;
+  if(e.key!=='j'&&e.key!=='k'&&e.key!=='Enter') return;
+  if(_kbOverlayOpen()) return;
+  if(e.key==='j'||e.key==='k'){
+    e.preventDefault();
+    if(e.key==='j'){ if(kbCursor) kbMove(1); else kbFocusFirst(); }
+    else { if(kbCursor&&document.contains(kbCursor)) kbMove(-1); else kbFocusFirst(); }
+    return;
+  }
+  if(e.key==='Enter'&&kbCursor){ e.preventDefault(); kbActivateFocused(); }
 });
 
 /* ================= toolbar / topbar wiring ================= */
