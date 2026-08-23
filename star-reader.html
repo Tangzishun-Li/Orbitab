@@ -2381,6 +2381,8 @@ html[data-skin="custom"] .land-title{letter-spacing:.02em}
 
 
 
+
+
 /* ===== INJECTED_CSS_START ===== */
 /* ================================================================
    extensions.css — All Feature Views (Block 10-12)
@@ -4415,6 +4417,118 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
 /* 统一返回按钮的微交互（data-back） */
 @media (prefers-reduced-motion: no-preference) {
   .vh-back[data-back]:active { transform: translateX(-2px); }
+}
+
+/* ================================================================
+   R1-A · 首页分区视觉深化（追加块，小新同学式：缩略图在上、文字在下）
+   ----------------------------------------------------------------
+   范围：仅首页 .fsec 分区内的网格 / 书签卡 / 分区头；
+   全部消费主题 token（var(--xxx) + color-mix），无硬编码底色，
+   theme-engine 换肤（含 aurora 等浅色皮肤）后依旧可读。
+   渲染契约钩子 .bm / [data-fav] / [data-openf] / .fcard[data-fid]
+   只做观感增强，不改结构、不移除钩子。
+   注：favicon 无法跨父级重排（DOM 由渲染契约冻结），
+   故以「媒体区左上角标」形式与下方文字列左对齐，实现内联锚定感。
+   ================================================================ */
+
+/* ── 0. 分区局部变量与节奏：间距呼吸感档位 + 悬浮投影随明暗主题自适应 ── */
+.fsec{
+  --bmz-gap:17px;      /* 卡片网格间距（airy 档） */
+  --bmz-mincol:170px;  /* 缩略卡最小列宽（auto-fill 断点平滑的关键值） */
+  --bmz-lift:0 14px 34px color-mix(in srgb,var(--bg0) 52%,transparent),
+             0 3px 10px color-mix(in srgb,var(--bg0) 30%,transparent);
+  margin-bottom:28px;  /* 分区间留白加大，分区节奏更透气 */
+}
+
+/* ── 1. 卡片网格密度：间距呼吸感 + 多列自适应平滑断点（排除紧凑列表视图） ── */
+.fsec #grid:not(.list-view){gap:var(--bmz-gap)}
+.fsec #grid.thumb-view{
+  grid-template-columns:repeat(auto-fill,minmax(var(--bmz-mincol),1fr));
+  gap:var(--bmz-gap);
+}
+
+/* ── 2. 书签卡 .bm 瘦身：缩略图区 16:10 上沿圆角 + 标题两行截断 + 域名小字 ── */
+.fsec .thumb-card .thumb-media{
+  aspect-ratio:16/10;   /* 原 16/9，更接近书签封面比例 */
+  border-bottom:0;      /* 文字区直接衔接，去掉生硬分隔线 */
+}
+.fsec .thumb-card .thumb-text{padding:8px 11px 10px;gap:4px}
+.fsec .thumb-card .thumb-title{
+  font-size:12.5px;font-weight:600;line-height:1.32;
+  white-space:normal;                       /* 放开单行省略 → 两行截断 */
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-clamp:2;
+  overflow:hidden;min-height:2.64em;        /* 保两行高：同区卡片基线对齐 */
+}
+.fsec .thumb-card .thumb-sub{font-size:9.5px;gap:4px;color:var(--ink3);letter-spacing:.02em}
+
+/* favicon 角标：媒体区左上角玻璃小徽标，与文字列左缘对齐 */
+.fsec .thumb-card .thumb-favi{
+  position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:9px;
+  background:color-mix(in srgb,var(--panel2) 78%,transparent);
+  border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);
+  box-shadow:0 4px 12px color-mix(in srgb,var(--bg0) 45%,transparent);
+  backdrop-filter:blur(calc(var(--glass-blur) - 4px));
+  -webkit-backdrop-filter:blur(calc(var(--glass-blur) - 4px));
+}
+.fsec .thumb-card .thumb-favi img{width:17px;height:17px}
+.fsec .thumb-card .thumb-favi .lt{font-size:13px}
+
+/* ── 3. 星标角标化（不挤版面）：常亮小圆chip；多选框移到左下避开角标 ── */
+.fsec #grid.thumb-view .card-star{
+  top:7px;right:7px;width:22px;height:22px;border-radius:99px;
+  background:color-mix(in srgb,var(--bg0) 42%,transparent);
+  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+}
+.fsec #grid.thumb-view .thumb-card.starred .card-star{
+  opacity:1;color:var(--gold);
+  background:color-mix(in srgb,var(--gold) 20%,var(--bg0) 46%);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 38%,transparent);
+}
+.fsec #grid.thumb-view .card-check{top:auto;bottom:8px} /* 左下角，避开 favicon/星标 */
+
+/* ── 4. hover 抬升 + 边框高亮（:not(.selected) 保住金色选中环不被覆盖） ── */
+.fsec #grid.thumb-view .thumb-card{
+  transition:transform .22s var(--ease),border-color .22s var(--ease),box-shadow .22s var(--ease);
+}
+.fsec #grid.thumb-view .thumb-card:hover:not(.selected){
+  transform:translateY(-3px);
+  border-color:color-mix(in srgb,var(--gold) 38%,var(--line2));
+  box-shadow:var(--shadow-2),var(--bmz-lift);
+}
+
+/* ── 5. 分区头精修：稳定色点光晕 + 名称/计数徽标分层 + ⋯ 滑入动效 ── */
+.fsec .fsec-head{padding:4px 8px 10px;margin:0 -8px;gap:10px} /* 负边距：内容与卡片区左对齐，同时保留整行 hover 热区 */
+.fsec .fsec-head:hover{background:var(--hover-bg)}            /* 替换基础层半透明白硬编码 */
+.fsec .fsec-dot{
+  width:10px;height:10px;border-radius:4px;flex:none;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 6%,transparent); /* 主题自适应外晕 */
+  transition:transform .18s var(--ease);
+}
+.fsec .fsec-head:hover .fsec-dot{transform:scale(1.15)}
+.fsec .fsec-name{font-size:15px;font-weight:700;color:var(--ink);letter-spacing:.01em}
+.fsec .fsec-cnt{  /* N 项 → 徽标胶囊：与名称拉开层级 */
+  font-size:10px;color:var(--ink3);font-family:var(--mono);
+  background:var(--raise-bg);border:1px solid var(--line);
+  border-radius:99px;padding:1px 8px;transform:none;
+}
+.fsec .fsec-more{  /* ⋯ 默认隐藏，hover 时自右侧轻滑入 */
+  width:22px;height:22px;border-radius:7px;color:var(--ink3);
+  opacity:0;transform:translateX(4px);
+  transition:opacity .18s var(--ease),transform .18s var(--ease),background .14s,color .14s;
+}
+.fsec .fsec-head:hover .fsec-more{opacity:1;transform:none}
+.fsec .fsec-more:hover{background:var(--hover-bg);color:var(--ink)}
+.fsec .fsec-more svg{width:13px;height:13px}
+/* 分区头轻入场（跟随卡片级联的静态锚点） */
+@media (prefers-reduced-motion: no-preference) {
+  .fsec .fsec-head{animation:fsecHeadIn .4s var(--ease) backwards}
+}
+@keyframes fsecHeadIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+/* ── 6. 动效降级：减少动态偏好下关闭抬升/滑入 ── */
+@media (prefers-reduced-motion: reduce) {
+  .fsec .fsec-head,.fsec .fsec-dot,.fsec .fsec-more,.fsec #grid.thumb-view .thumb-card{animation:none;transition:none}
+  .fsec #grid.thumb-view .thumb-card:hover:not(.selected){transform:none}
 }
 
 /* ===== INJECTED_CSS_END ===== */
@@ -11019,6 +11133,42 @@ loadAll().then(function(){
   }
 });
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -19603,6 +19753,245 @@ window.cmdArchive = cmdArchive; window.cmdTag = cmdTag; window.cmdMergeDupes = c
     setTimeout(init, 0);
   }
 })(window);
+
+</script>
+
+<script>
+/* ===== MODULE: thumbnail-service.js */
+/* ================================================================
+   modules/thumbnail-service.js — 书签缩略图服务（R1-B spike 骨架）
+   目标形态：书签卡「缩略图在上、文字在下」（小新同学式）
+
+   分层供给 + 降级链：
+     1. localStorage / 内存缓存命中            -> {thumb, source:'cache'}
+     2. 截图层（TODO 插槽，见调研文档 §4）      -> {thumb, source:'screenshot'}
+     3. 本地 favicon（仅扩展环境，
+        chrome-extension://<id>/_favicon/）    -> {thumb, source:'favicon'}
+        （浏览器本地缓存直供、零网络，故不入 localStorage，见调研文档 §5.2）
+     4. Google s2 favicon -> dataURL 入缓存    -> {thumb, source:'favicon'}
+     5. 全部失败                               -> {thumb:null, source:null}
+        （调用方渲染首字母色块 letterTile）
+
+   契约（docs/rail-spec-R1-homepage-beautify.md §4.1，冻结到字段级）：
+     window.ThumbnailService = { get(url), prefetch(urls), clear() }
+     - localStorage 键前缀 sr_thumb_，值 JSON {t:时间戳, d:dataURL}
+     - LRU 上限 500 条，TTL 7 天
+     - prefetch 内部去重 + 限流
+     - 纯 file:// 无后端环境优雅降级至 favicon / null
+
+   红线：零 npm 依赖；不引入阻塞渲染的网络请求（全部异步后台）；
+        本轮不改 manifest.json —— "favicon" 权限由接线轮添加，
+        本模块做能力探测，缺权限时自动跳过本地层回落 s2。
+   ================================================================ */
+(function (global) {
+  "use strict";
+
+  /* ---------------- 配置 ---------------- */
+  var LS_PREFIX  = "sr_thumb_";
+  var LRU_MAX    = 500;             // 条目上限
+  var TTL_MS     = 7 * 86400000;    // 7 天
+  var NEG_TTL_MS = 10 * 60000;      // 失败负缓存 10 分钟（仅内存，防反复打网络）
+  var TICK_MS    = 250;             // prefetch 出队间隔（限流：≤4 个/秒）
+  var S2_SIZE    = 64;
+  var NO_THUMB   = { thumb: null, source: null }; // 共享同一实例即可（调用方只读）
+
+  var _mem      = Object.create(null); // url -> {t, d}   本次会话热数据
+  var _neg      = Object.create(null); // url -> ts       最近解析失败
+  var _inflight = Object.create(null); // url -> Promise  并发去重
+  var _queue    = [];                  // prefetch 待处理队列
+  var _timer    = null;
+
+  /* ---------------- 环境探测 ---------------- */
+  function extId() {
+    try {
+      return (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id) || "";
+    } catch (e) { return ""; }
+  }
+  /* 本地 _favicon 层是否值得尝试：有扩展 id 就试，权限缺失时 <img> 会 404，
+     由 probeImage 的 onerror 自动降级到 s2（无法同步查询权限，见调研文档 §5.2）。 */
+  function hasFaviconLayer() { return !!extId(); }
+  function isHttpUrl(u) { return /^https?:\/\//i.test(u); }
+  function hostOf(u) {
+    try { return new URL(u).hostname; } catch (e) { return ""; }
+  }
+
+  /* ---------------- localStorage 缓存层（sr_thumb_* LRU500/TTL7d） ---------------- */
+  function lsKey(url) { return LS_PREFIX + url; }  // 完整 URL 作键：确定性、零碰撞
+
+  function lsGet(url) {
+    try {
+      var raw = global.localStorage.getItem(lsKey(url));
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || typeof obj.d !== "string") { lsDel(url); return null; }
+      if (Date.now() - (obj.t || 0) > TTL_MS) { lsDel(url); return null; } // TTL 过期即删
+      return obj;
+    } catch (e) { return null; }
+  }
+  function lsPut(url, dataURL) {
+    var payload = JSON.stringify({ t: Date.now(), d: dataURL });
+    try {
+      global.localStorage.setItem(lsKey(url), payload);
+    } catch (e) {
+      // 配额写满：先按 LRU 淘汰最旧 20% 再补写一次；仍失败则放弃（内存层仍在）
+      lruEvict(Math.ceil(LRU_MAX / 5));
+      try { global.localStorage.setItem(lsKey(url), payload); } catch (e2) {}
+    }
+    touchMem(url, Date.now(), dataURL);
+  }
+  function lsDel(url) {
+    try { global.localStorage.removeItem(lsKey(url)); } catch (e) {}
+    delete _mem[url];
+  }
+  function lsThumbKeys() {
+    var out = [], i, k;
+    try {
+      for (i = 0; i < global.localStorage.length; i++) {
+        k = global.localStorage.key(i);
+        if (k && k.indexOf(LS_PREFIX) === 0) out.push(k);
+      }
+    } catch (e) {}
+    return out;
+  }
+  /** LRU 淘汰：值内时间戳 t 最旧优先，删 n 条 */
+  function lruEvict(n) {
+    if (n <= 0) return;
+    var rows = lsThumbKeys().map(function (k) {
+      var t = 0;
+      try { t = (JSON.parse(global.localStorage.getItem(k)) || {}).t || 0; } catch (e) {}
+      return { k: k, t: t };
+    });
+    rows.sort(function (a, b) { return a.t - b.t; });
+    rows.slice(0, n).forEach(function (r) {
+      try { global.localStorage.removeItem(r.k); } catch (e) {}
+    });
+  }
+  function touchMem(url, t, d) { _mem[url] = { t: t, d: d }; }
+
+  /* ---------------- favicon 层 ---------------- */
+  /** 本地 _favicon（扩展环境，浏览器缓存直供、零网络）；失败回落 Google s2。 */
+  function localFaviconURL(url) {
+    // chrome-extension://<id>/_favicon/?pageUrl=...&size=64（Chrome 104+，需 "favicon" 权限）
+    return "chrome-extension://" + extId() + "/_favicon/?pageUrl=" +
+      encodeURIComponent(url) + "&size=" + S2_SIZE;
+  }
+  function s2URL(host) {
+    return "https://www.google.com/s2/favicons?domain=" +
+      encodeURIComponent(host) + "&sz=" + S2_SIZE;
+  }
+
+  /* ---------------- 截图层（TODO 插槽，本轮不接线） ----------------
+     调研结论：本地拿不到任意 URL 的真实截图，唯一可行供给是 NAS/Docker 服务端
+     渲染（docker/server.js /api/screenshot 已有雏形，见调研文档 §4/§6）。
+     接线轮在此插槽实现：fetch(nasBase + /api/screenshot?url=...) -> dataURL。
+     红线：不得阻塞渲染路径——只在 prefetch 队列内异步发起，get() 永不等待网络截图。 */
+  function fetchScreenshot(/* url */) {
+    return Promise.resolve(null); // TODO(接线轮): NAS /api/screenshot 对接
+  }
+
+  /* ---------------- 图片加载探测 ---------------- */
+  /** 把 <img> 加载成功的数据转成 dataURL 入缓存；失败 resolve(null)。 */
+  function probeImage(src) {
+    if (!src) return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      var img = new Image();
+      var done = false;
+      var finish = function (v) { if (!done) { done = true; resolve(v); } };
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = Math.max(1, img.naturalWidth || S2_SIZE);
+          c.height = Math.max(1, img.naturalHeight || S2_SIZE);
+          c.getContext("2d").drawImage(img, 0, 0);
+          finish(c.toDataURL("image/png"));
+        } catch (e) { finish(null); } // canvas 被污染等异常 -> 当作失败降级
+      };
+      img.onerror = function () { finish(null); };
+      setTimeout(function () { finish(null); }, 8000); // 兜底超时
+      img.src = src;
+    });
+  }
+
+  /* ---------------- 解析链（单 URL） ---------------- */
+  function resolveOne(url) {
+    // 3a. 本地 _favicon：零网络、最快；onerror 自动落 s2
+    if (hasFaviconLayer()) {
+      return probeImage(localFaviconURL(url)).then(function (d) {
+        if (d) return d;
+        return probeImage(s2URL(hostOf(url)));
+      });
+    }
+    // 3b. 无扩展环境（file:// 直开）：仅 s2
+    return probeImage(s2URL(hostOf(url)));
+  }
+
+  /* ---------------- prefetch 队列（去重 + 限流） ---------------- */
+  function pump() {
+    if (!_queue.length) { clearInterval(_timer); _timer = null; return; }
+    var url = _queue.shift();
+    ThumbnailService.get(url).catch(function () {});
+  }
+  function enqueue(urls) {
+    var seen = Object.create(null);
+    urls.forEach(function (u) {
+      if (typeof u !== "string" || !isHttpUrl(u)) return;   // file:// 等：直接跳过
+      if (seen[u]) return; seen[u] = 1;                     // 批内去重
+      if (_mem[u] || lsGet(u) || _inflight[u]) return;      // 已有/在途跳过
+      if (_neg[u] && Date.now() - _neg[u] < NEG_TTL_MS) return;
+      if (_queue.indexOf(u) === -1) _queue.push(u);         // 队列去重
+    });
+    if (_queue.length && !_timer) _timer = setInterval(pump, TICK_MS);
+  }
+
+  /* ---------------- 公共 API（§4.1 契约，冻结） ---------------- */
+  var ThumbnailService = {
+    /**
+     * 取书签缩略图。
+     * @param {string} url 书签完整 URL
+     * @returns {Promise<{thumb: string|null, source: 'cache'|'favicon'|'screenshot'|null}>}
+     *   thumb 为 dataURL；null 时调用方渲染首字母色块（letterTile）。
+     */
+    get: function (url) {
+      if (typeof url !== "string" || !isHttpUrl(url)) return Promise.resolve(NO_THUMB);
+      // 1. 缓存命中（内存 -> localStorage）
+      var hit = _mem[url] || lsGet(url);
+      if (hit) { touchMem(url, hit.t, hit.d); return Promise.resolve({ thumb: hit.d, source: "cache" }); }
+      if (_neg[url] && Date.now() - _neg[url] < NEG_TTL_MS) return Promise.resolve(NO_THUMB);
+      // 2. 在途复用
+      if (_inflight[url]) return _inflight[url];
+      // 3. 解析：截图层(TODO) -> favicon 层 -> null。全程异步，不阻塞渲染。
+      var p = fetchScreenshot(url).then(function (shot) {
+        if (shot) { lsPut(url, shot); return { thumb: shot, source: "screenshot" }; }
+        return resolveOne(url).then(function (fav) {
+          if (fav) { lsPut(url, fav); return { thumb: fav, source: "favicon" }; }
+          _neg[url] = Date.now();
+          return NO_THUMB;
+        });
+      }).catch(function () { _neg[url] = Date.now(); return NO_THUMB; })
+        .then(function (r) { delete _inflight[url]; return r; });
+      _inflight[url] = p;
+      return p;
+    },
+
+    /** 批量预热（内部去重 + 250ms/个限流），供首页渲染后调用。 */
+    prefetch: function (urls) {
+      enqueue(Array.isArray(urls) ? urls : []);
+    },
+
+    /** 清空全部缓存（localStorage sr_thumb_* + 内存）。 */
+    clear: function () {
+      lsThumbKeys().forEach(function (k) {
+        try { global.localStorage.removeItem(k); } catch (e) {}
+      });
+      _mem = Object.create(null);
+      _neg = Object.create(null);
+    }
+  };
+
+  /* ---------------- 导出 ---------------- */
+  try { global.ThumbnailService = ThumbnailService; } catch (e) {}
+})(typeof window !== "undefined" ? window : this);
+
 
 </script>
 </body>

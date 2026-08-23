@@ -23,3 +23,6 @@ _*.cjs
 
 # QA scratch
 .qatmp/
+
+# kanban worktrees (never commit)
+.worktrees/

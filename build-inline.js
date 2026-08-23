@@ -92,7 +92,8 @@ const modules = [
   "crypto-sync.js", "migration-wizard.js", "knowledge-export.js",
   "dashboard-view.js", "reading-stats.js", "search-enhanced.js",
   "tag-manager.js", "reading-list.js", "app-integration.js",
-  "nav-controller.js"
+  "nav-controller.js",
+  "thumbnail-service.js"
 ];
 
 let allModJs = "";

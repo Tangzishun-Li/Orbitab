@@ -90,3 +90,4 @@ window.ThumbnailService = {
 ---
 ## 轨道更新日志（只许追加）
 - 2026-08-24 编排者建轨：R1 波次开卡 A(视觉)/B(缩略图spike)/C(健壮性) + INTEG + NEXT-R2，基线 1f303a3。
+- 2026-08-24 R1-INTEG 收口：按 C(821cfb3 健壮性三连)→A(9496cf1 视觉深化112行)→B(e5a735c ThumbnailService骨架+调研文档) 三分支零冲突并入 main；thumbnail-service.js 已入 build-inline 注入清单（18 模块块）；门禁全过——双构建绿+GUARD OK、代码文件冲突标记清零、file:// 冒烟 8/8（ThumbnailService 定义/.fsec 契约钩子/renderFolder/addBookmark/deleteBookmarks 全在），tag `r1-integrated`。star-reader.html 886449→927851 B、extensions.css +112 行、extension/newtab.html 再生 240KB。遗留：缩略图接线未做（R2 头号候选）；B 的 NAS 服务端方案属 §8 决策门待用户拍板；视觉验收截图归编排者。
