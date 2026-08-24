@@ -9,7 +9,8 @@
   "permissions": [
     "storage",
     "unlimitedStorage",
-    "bookmarks"
+    "bookmarks",
+    "favicon"
   ],
   "optional_permissions": [
     "history"
