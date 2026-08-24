@@ -2288,3 +2288,37 @@ html[data-skin="hc"] .fsec .fsec-chev{color:var(--ink2)}
 html[data-skin="hc"] .fsec .fsec-more{color:var(--ink2)}
 html[data-skin="hc"] .fsec .fsec-head[data-seckey]:focus-visible{outline-width:2.5px;outline-offset:-2.5px}
 html[data-skin="hc"] .fsec .thumb-card .thumb-favi{border-color:rgba(255,255,255,.45)}
+
+/* ================================================================
+   R5-A · smart 族视图平铺区对齐 .fsec 分区容器（追加块）
+   ----------------------------------------------------------------
+   范围：renderSmart recent/全部书签、renderSearch、renderArchive 新产出的
+   .fsec 分区（复用 R1-A/R3-A 既有样式，本块只做三件小额补齐）：
+   ① fsec-act：分区头内动作芯片（归档区「全部恢复」data-rall 收进头部），
+      视觉对 ⋯ 按钮（fsec-more）同族；事件委托里 data-rall 先于折叠分支消费，不误触折叠。
+   ② 归档区中性灰分区点在暗色底上提亮一档（与 ink3 对齐），保可读性。
+   ③ hc 高对比度皮肤：fsec-act 提到 ink2、焦点环加粗——沿用 R4-B hc 收尾惯例。
+   全部消费主题 token，无硬编码底色；契约钩子 .bm/[data-fav]/data-openf 不受影响。
+   ================================================================ */
+
+/* ── 1. 分区头动作芯片（归档区「全部恢复」等） ── */
+.fsec .fsec-act{
+  margin-left:auto;display:inline-flex;align-items:center;gap:4px;
+  padding:3px 8px;border-radius:6px;cursor:pointer;
+  font-size:11px;font-family:var(--mono);color:var(--ink3);flex:none;
+  transition:all .14s;
+}
+.fsec .fsec-act svg{width:12px;height:12px}
+.fsec .fsec-act:hover{
+  color:var(--gold2);background:var(--gold-dim);
+  outline:1px solid color-mix(in srgb,var(--gold) 35%,transparent);
+}
+@media (prefers-reduced-motion: reduce){ .fsec .fsec-act{transition:none} }
+
+/* ── 2. 归档区中性灰分区点暗底提亮（默认点色 var(--ink4) 偏暗，压到暗背景里） ── */
+.fsec .fsec-dot.dot-neutral{
+  background:linear-gradient(135deg,var(--ink3),var(--ink2));
+}
+
+/* ── 3. hc 高对比度收尾（仅 hc 生效；分区头焦点环已由 R4-B 块加粗，此处只提亮动作芯片） ── */
+html[data-skin="hc"] .fsec .fsec-act{color:var(--ink2)}
