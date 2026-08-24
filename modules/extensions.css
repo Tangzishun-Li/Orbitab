@@ -2144,3 +2144,45 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
   .fsec .fsec-head,.fsec .fsec-dot,.fsec .fsec-more,.fsec #grid.thumb-view .thumb-card{animation:none;transition:none}
   .fsec #grid.thumb-view .thumb-card:hover:not(.selected){transform:none}
 }
+
+/* ================================================================
+   R2-A · 缩略图接线+卡片形态（追加块，小新同学式收口）
+   ----------------------------------------------------------------
+   首页分区网格默认改走 thumbCardHTML（缩略图在上、文字在下），
+   网格不再是 #grid.thumb-view，故把容器形态/角标芯片/hover 抬升
+   以 .fsec #grid .thumb-card 作用域补齐（R1-A 同款观感，token 复用）。
+   真图由 ThumbnailService 异步回填 .thumb-shot；骨架 letterTile 即首屏。
+   ================================================================ */
+
+/* ── A. 分区内网格：与 R1-A 相同的 airy 列宽断点（列表视图除外） ── */
+.fsec #grid:not(.list-view){
+  grid-template-columns:repeat(auto-fill,minmax(var(--bmz-mincol),1fr));
+}
+
+/* ── B. 卡片容器形态：媒体区顶格贴边（圆角随容器裁切）+ hover 抬升 ── */
+.fsec #grid .thumb-card{padding:0;overflow:hidden}
+.fsec #grid .thumb-card{transition:transform .22s var(--ease),border-color .22s var(--ease),box-shadow .22s var(--ease)}
+.fsec #grid .thumb-card:hover:not(.selected){
+  transform:translateY(-3px);
+  border-color:color-mix(in srgb,var(--gold) 38%,var(--line2));
+  box-shadow:var(--shadow-2),var(--bmz-lift);
+}
+
+/* ── C. 角标芯片：星标右上玻璃圆chip、多选框左下（与 R1-A §3 同款） ── */
+.fsec #grid .thumb-card .card-star{
+  top:7px;right:7px;width:22px;height:22px;border-radius:99px;
+  background:color-mix(in srgb,var(--bg0) 42%,transparent);
+  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+}
+.fsec #grid .thumb-card.starred .card-star{
+  opacity:1;color:var(--gold);
+  background:color-mix(in srgb,var(--gold) 20%,var(--bg0) 46%);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 38%,transparent);
+}
+.fsec #grid .thumb-card .card-check{top:auto;bottom:8px}
+
+/* ── D. 动效降级同步覆盖新作用域 ── */
+@media (prefers-reduced-motion: reduce) {
+  .fsec #grid .thumb-card{animation:none;transition:none}
+  .fsec #grid .thumb-card:hover:not(.selected){transform:none}
+}
