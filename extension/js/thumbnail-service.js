@@ -6,7 +6,8 @@
 
    分层供给 + 降级链：
      1. localStorage / 内存缓存命中            -> {thumb, source:'cache'}
-     2. 截图层（TODO 插槽，见调研文档 §4）      -> {thumb, source:'screenshot'}
+     2. 截图层（§4.1b 休眠插槽，R2-A 已实现：
+        仅 prefetch 队列启用，配置了 NAS 才生效）-> {thumb, source:'screenshot'}
      3. 本地 favicon（仅扩展环境，
         chrome-extension://<id>/_favicon/）    -> {thumb, source:'favicon'}
         （浏览器本地缓存直供、零网络，故不入 localStorage，见调研文档 §5.2）
@@ -122,13 +123,48 @@
       encodeURIComponent(host) + "&sz=" + S2_SIZE;
   }
 
-  /* ---------------- 截图层（TODO 插槽，本轮不接线） ----------------
+  /* ---------------- 截图层（§4.1b 休眠插槽，R2-A 接线） ----------------
      调研结论：本地拿不到任意 URL 的真实截图，唯一可行供给是 NAS/Docker 服务端
      渲染（docker/server.js /api/screenshot 已有雏形，见调研文档 §4/§6）。
-     接线轮在此插槽实现：fetch(nasBase + /api/screenshot?url=...) -> dataURL。
-     红线：不得阻塞渲染路径——只在 prefetch 队列内异步发起，get() 永不等待网络截图。 */
-  function fetchScreenshot(/* url */) {
-    return Promise.resolve(null); // TODO(接线轮): NAS /api/screenshot 对接
+     契约（rail-spec §4.1b）：配置了才生效——settings.healthCheck.nasUrl 优先，
+     其次 settings.sync.nas.url；未配置返回 null 静默跳过，行为与 R1 基线一致。
+     红线：不得阻塞渲染路径——只在 prefetch 队列内异步发起，get() 同步路径永不等待。 */
+  function nasBase() {
+    try {
+      var s = global.settings;
+      if (!s || typeof s !== "object") return ""; // settings 是 let 局部量：未挂到 window 时拿不到
+      var hc = s.healthCheck || {};
+      if (hc.nasUrl) return String(hc.nasUrl).replace(/\/+$/, "");
+      var sync = s.sync || {};
+      if (sync.mode === "nas" && sync.nas && sync.nas.url) {
+        return String(sync.nas.url).replace(/\/+$/, "");
+      }
+      return "";
+    } catch (e) { return ""; }
+  }
+  function blobToDataURL(blob) {
+    return new Promise(function (resolve) {
+      try {
+        var fr = new FileReader();
+        fr.onload = function () { resolve(String(fr.result || "") || null); };
+        fr.onerror = function () { resolve(null); };
+        fr.readAsDataURL(blob);
+      } catch (e) { resolve(null); }
+    });
+  }
+  /** 仅 prefetch 队列调用；get() 主链不经过这里（见 get 内注释）。 */
+  function fetchScreenshot(url) {
+    var base = nasBase();
+    if (!base) return Promise.resolve(null);          // 未配置 → 插槽静默跳过
+    var apiKey = "";
+    try { apiKey = ((global.settings.sync || {}).nas || {}).apiKey || ""; } catch (e) {}
+    return fetch(base + "/api/screenshot?url=" + encodeURIComponent(url), {
+      headers: apiKey ? { Authorization: "Bearer " + apiKey } : {}
+    }).then(function (r) {
+      return r.ok ? r.blob() : null;
+    }).then(function (blob) {
+      return blob ? blobToDataURL(blob) : null;
+    }).catch(function () { return null; });           // 离线/失败 → 落 favicon 层
   }
 
   /* ---------------- 图片加载探测 ---------------- */
@@ -167,11 +203,49 @@
     return probeImage(s2URL(hostOf(url)));
   }
 
-  /* ---------------- prefetch 队列（去重 + 限流） ---------------- */
-  function pump() {
+  /* ---------------- 解析链（单 URL；allowShot 仅 prefetch 路径为 true） ---------------- */
+  function _resolve(url, allowShot) {
+    if (typeof url !== "string" || !isHttpUrl(url)) return Promise.resolve(NO_THUMB);
+    // 1. 缓存命中（内存 -> localStorage）
+    var hit = _mem[url] || lsGet(url);
+    if (hit) { touchMem(url, hit.t, hit.d); return Promise.resolve({ thumb: hit.d, source: "cache" }); }
+    if (_neg[url] && Date.now() - _neg[url] < NEG_TTL_MS) return Promise.resolve(NO_THUMB);
+    // 2. 在途复用
+    if (_inflight[url]) return _inflight[url];
+    // 3. 解析。截图层只在 prefetch 队列启用（§4.1b）：allowShot=false 时直接走 favicon，
+    //    get() 同步路径零网络截图等待；prefetch 出队时才允许 NAS 截图先行。
+    function resolveFresh() {
+      if (!allowShot) {
+        return resolveOne(url).then(function (fav) {
+          return fav ? { thumb: fav, source: "favicon" } : null;
+        });
+      }
+      return fetchScreenshot(url).then(function (shot) {
+        if (shot) return { thumb: shot, source: "screenshot" };
+        return resolveOne(url).then(function (fav) {
+          return fav ? { thumb: fav, source: "favicon" } : null;
+        });
+      });
+    }
+    var p = Promise.resolve().then(resolveFresh).then(function (r) {
+      if (r && r.thumb) { lsPut(url, r.thumb); return r; }
+      // 截图/favicon 都没拿到：若截图层已配置，留活口不写负缓存（下轮预热再试）；
+      // 否则维持 R1 基线的负缓存语义。
+      if (nasBase()) return NO_THUMB;
+      _neg[url] = Date.now();
+      return NO_THUMB;
+    }).catch(function () { _neg[url] = Date.now(); return NO_THUMB; })
+      .then(function (r) { delete _inflight[url]; return r; });
+    _inflight[url] = p;
+    return p;
+  }
+
+  /* ---------------- prefetch 队列（去重 + 限流；截图层唯一入口，§4.1b） ---------------- */
+  /** prefetch 专用：走 _resolve(url,true)，允许截图层参与（仅此处）。 */
+  function pumpWarm() {
     if (!_queue.length) { clearInterval(_timer); _timer = null; return; }
     var url = _queue.shift();
-    ThumbnailService.get(url).catch(function () {});
+    _resolve(url, true).catch(function () {});
   }
   function enqueue(urls) {
     var seen = Object.create(null);
@@ -182,7 +256,7 @@
       if (_neg[u] && Date.now() - _neg[u] < NEG_TTL_MS) return;
       if (_queue.indexOf(u) === -1) _queue.push(u);         // 队列去重
     });
-    if (_queue.length && !_timer) _timer = setInterval(pump, TICK_MS);
+    if (_queue.length && !_timer) _timer = setInterval(pumpWarm, TICK_MS);
   }
 
   /* ---------------- 公共 API（§4.1 契约，冻结） ---------------- */
@@ -192,27 +266,10 @@
      * @param {string} url 书签完整 URL
      * @returns {Promise<{thumb: string|null, source: 'cache'|'favicon'|'screenshot'|null}>}
      *   thumb 为 dataURL；null 时调用方渲染首字母色块（letterTile）。
+     *   同步路径：缓存 -> favicon -> null，绝不等待网络截图（§4.1b 红线）。
      */
     get: function (url) {
-      if (typeof url !== "string" || !isHttpUrl(url)) return Promise.resolve(NO_THUMB);
-      // 1. 缓存命中（内存 -> localStorage）
-      var hit = _mem[url] || lsGet(url);
-      if (hit) { touchMem(url, hit.t, hit.d); return Promise.resolve({ thumb: hit.d, source: "cache" }); }
-      if (_neg[url] && Date.now() - _neg[url] < NEG_TTL_MS) return Promise.resolve(NO_THUMB);
-      // 2. 在途复用
-      if (_inflight[url]) return _inflight[url];
-      // 3. 解析：截图层(TODO) -> favicon 层 -> null。全程异步，不阻塞渲染。
-      var p = fetchScreenshot(url).then(function (shot) {
-        if (shot) { lsPut(url, shot); return { thumb: shot, source: "screenshot" }; }
-        return resolveOne(url).then(function (fav) {
-          if (fav) { lsPut(url, fav); return { thumb: fav, source: "favicon" }; }
-          _neg[url] = Date.now();
-          return NO_THUMB;
-        });
-      }).catch(function () { _neg[url] = Date.now(); return NO_THUMB; })
-        .then(function (r) { delete _inflight[url]; return r; });
-      _inflight[url] = p;
-      return p;
+      return _resolve(url, false);
     },
 
     /** 批量预热（内部去重 + 250ms/个限流），供首页渲染后调用。 */

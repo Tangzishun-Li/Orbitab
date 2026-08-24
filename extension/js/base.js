@@ -700,8 +700,10 @@ function renderFolder(c){
 /* 首页分区：每个文件夹一条纤细分区头 + 该文件夹直属书签的缩略卡平铺 */
 function homeSectionsHTML(subs){
   const vm=settings.ui.viewMode;
-  const cell=(b,i)=>vm==='thumb'?thumbCardHTML(b,i,0):vm==='list'?rowHTML(b,i):cardHTML(b,i,0);
-  const gridCls=vm==='thumb'?'grid thumb-view':vm==='list'?'grid list-view':'grid';
+  /* R2-A 卡片形态：首页分区默认「缩略图在上、文字在下」（小新同学式）；
+     列表模式仍尊重用户显式选择。缩略图由 ThumbnailService 异步回填，不阻塞首屏。 */
+  const cell=(b,i)=>vm==='list'?rowHTML(b,i):thumbCardHTML(b,i,0);
+  const gridCls=vm==='list'?'grid list-view':'grid';
   const secHTML=(dotHue, name, cnt, inner, fid)=>{
     const dot=dotHue==null
       ?'<span class="fsec-dot" style="background:linear-gradient(135deg,#7ea8ff,#63cfd8)"></span>'
@@ -736,7 +738,7 @@ function homeSectionsHTML(subs){
     html+=secHTML(hue, f.name, `${n} 项`, inner, fid);
   }
   if(loose.length){
-    html+=secHTML(null, '子文件夹', `${loose.length} 个`, `<div id="grid" class="${gridCls}">${loose.map(k=>vm==='thumb'?thumbFolderCard(k):folderCard(k)).join('')}</div>`);
+    html+=secHTML(null, '子文件夹', `${loose.length} 个`, `<div id="grid" class="${gridCls}">${loose.map(k=>vm==='list'?folderCard(k):thumbFolderCard(k)).join('')}</div>`);
   }
   return html;
 }
@@ -881,18 +883,46 @@ function thumbShot(b){
   const h=b.url?getHealth(b.url):null;
   return (h&&h.screenshot)?h.screenshot:'';
 }
+/* R2-A 缩略图接线：骨架同步渲染（favicon 角标兜底，零阻塞），
+   ThumbnailService 异步取到真图后回填 .thumb-shot；null 时保持 letterTile 原样。 */
+const _thumbWired=new Set();
+function wireThumbBackfill(){
+  if(!window.ThumbnailService||typeof window.ThumbnailService.get!=='function') return;
+  $$('#content .thumb-card.bm[data-id]').forEach(el=>{
+    const id=el.dataset.id;
+    if(_thumbWired.has(id)) return;
+    const b=DB.bookmarks[id];
+    const url=b&&b.url;
+    if(!url) { _thumbWired.add(id); return; }
+    _thumbWired.add(id);
+    try{ window.ThumbnailService.get(url).then(r=>{
+      if(!r||!r.thumb) return;                       // null → letterTile 兜底已在线，不动
+      const live=document.querySelector('.thumb-card.bm[data-id="'+id+'"] .thumb-media');
+      if(!live) return;                              // 卡片已被重渲染替换，等下一轮
+      if(live.querySelector('img.thumb-shot')) return;
+      const img=new Image();
+      img.className='thumb-shot';
+      img.alt='';
+      img.loading='lazy';
+      img.dataset.shotfallback='1';                  // 加载失败由全局 error 监听移除
+      img.src=r.thumb;
+      live.appendChild(img);
+    }).catch(()=>{}); }catch(err){}
+  });
+}
 function thumbCardHTML(b,i,rank){
   const selected=sel.has(b.id);
   const isCut=clip&&clip.mode==='cut'&&clip.ids.includes(b.id);
   const inArch=view.type==='smart'&&view.id==='archive'&&!searchQ;
   const hue=hashHue(b.host||'');
   const shot=thumbShot(b);
+  /* R2-A：data-fav 钩子保留在 .thumb-favi（favicon/letterTile 骨架，同步渲染），
+     真缩略图由 wireThumbBackfill 异步回填为 .thumb-shot，绝不阻塞首屏 */
   return `<div class="card thumb-card bm ${selected?'selected':''} ${b.starred?'starred':''}" data-id="${b.id}" data-idx="${i}" draggable="true" style="animation-delay:${Math.min(i*10,260)}ms;${isCut?'opacity:.4;':''}">
     <span class="card-check" data-ck="${b.id}">${ic('check')}</span>
     ${inArch?`<button class="card-star arch-rs" data-restore="${b.id}" title="恢复到原位置">${ic('restore')}</button>`:`<button class="card-star" data-star="${b.id}" title="${b.starred?'取消星标':'标为常用'}">${ic('star')}</button>`}
     <div class="thumb-media" style="background:linear-gradient(160deg,hsl(${hue} 24% 26%),hsl(${(hue+40)%360} 20% 15%))">
-      ${b.icon?`<img class="thumb-bg" src="${b.icon}" alt="" loading="lazy" data-bgfallback="1">`:''}
-      <div class="thumb-favi">${favHTML(b)}</div>
+      <div class="thumb-favi" data-fav>${favHTML(b)}</div>
       ${rank&&!b.starred&&rank<=3?`<span class="card-rank" style="color:${rank===1?'var(--gold)':rank===2?'var(--rank2)':'var(--rank3)'}">${String(rank).padStart(2,'0')}</span>`:''}
       ${shot?`<img class="thumb-shot" src="${shot}" alt="" loading="lazy" data-shotfallback="1">`:''}
     </div>
@@ -969,6 +999,8 @@ function afterRender(){
   }
   updateSelbar();
   $$('#grid img[data-fallback]').forEach(()=>{}); // noop; error handler is global
+  /* R2-A 缩略图接线：骨架已同步上屏，这里异步回填真图/预热缓存，不阻塞渲染 */
+  wireThumbBackfill();
 }
 /* ---- local DOM updates (no full re-render) ---- */
 function updateCardStarDOM(id, starred){
