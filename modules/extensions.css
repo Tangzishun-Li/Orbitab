@@ -2194,3 +2194,22 @@ img.thumb-shot.is-fav{
   object-fit:contain;padding:12%;
   background:transparent;opacity:.92;
 }
+
+/* ── F. R3-A 密度切换 + 分区折叠 ──
+   compact 档：收紧分区间距/网格列宽/卡内边距/媒体比例，一屏更多内容；
+   仅动间距与尺寸 token，不改结构与契约钩子。 ── */
+body[data-density="compact"] .fsec{--bmz-gap:10px;--bmz-mincol:134px;margin-bottom:16px}
+body[data-density="compact"] .fsec #grid.thumb-view .thumb-card .thumb-media{aspect-ratio:16/7}
+body[data-density="compact"] .fsec .thumb-card .thumb-text{padding:5px 8px 7px;gap:2px}
+body[data-density="compact"] .fsec .thumb-card .thumb-title{
+  font-size:11px;-webkit-line-clamp:1;line-clamp:1;min-height:0;
+  white-space:nowrap;text-overflow:ellipsis;display:block;
+}
+.fsec-caret{
+  width:20px;height:22px;display:grid;place-items:center;flex:none;
+  color:var(--ink4);cursor:pointer;border-radius:6px;
+  transition:transform .18s var(--ease),background .18s var(--ease);
+}
+.fsec-caret:hover{color:var(--ink2);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.fsec-caret svg{width:12px;height:12px}
+.fsec-caret.open{transform:rotate(90deg)}

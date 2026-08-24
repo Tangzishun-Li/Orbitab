@@ -2387,6 +2387,12 @@ html[data-skin="custom"] .land-title{letter-spacing:.02em}
 
 
 
+
+
+
+
+
+
 /* ===== INJECTED_CSS_START ===== */
 /* ================================================================
    extensions.css — All Feature Views (Block 10-12)
@@ -4585,6 +4591,25 @@ img.thumb-shot.is-fav{
   background:transparent;opacity:.92;
 }
 
+/* ── F. R3-A 密度切换 + 分区折叠 ──
+   compact 档：收紧分区间距/网格列宽/卡内边距/媒体比例，一屏更多内容；
+   仅动间距与尺寸 token，不改结构与契约钩子。 ── */
+body[data-density="compact"] .fsec{--bmz-gap:10px;--bmz-mincol:134px;margin-bottom:16px}
+body[data-density="compact"] .fsec #grid.thumb-view .thumb-card .thumb-media{aspect-ratio:16/7}
+body[data-density="compact"] .fsec .thumb-card .thumb-text{padding:5px 8px 7px;gap:2px}
+body[data-density="compact"] .fsec .thumb-card .thumb-title{
+  font-size:11px;-webkit-line-clamp:1;line-clamp:1;min-height:0;
+  white-space:nowrap;text-overflow:ellipsis;display:block;
+}
+.fsec-caret{
+  width:20px;height:22px;display:grid;place-items:center;flex:none;
+  color:var(--ink4);cursor:pointer;border-radius:6px;
+  transition:transform .18s var(--ease),background .18s var(--ease);
+}
+.fsec-caret:hover{color:var(--ink2);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.fsec-caret svg{width:12px;height:12px}
+.fsec-caret.open{transform:rotate(90deg)}
+
 /* ===== INJECTED_CSS_END ===== */
 </style></head>
 <body>
@@ -4741,6 +4766,10 @@ img.thumb-shot.is-fav{
             <button data-vm="list" title="列表视图"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01" stroke-width="3" stroke-linecap="round"/></svg></button>
             <button data-vm="thumb" title="缩略视图（缩略图+文字，一屏更多内容）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3.5" width="18" height="10" rx="2"/><circle cx="7.5" cy="8.5" r="1.2"/><path d="M4.5 18h15M4.5 21h9.5"/></svg></button>
           </div>
+          <div class="seg" id="densitySeg">
+            <button data-den="cozy" title="舒适密度（宽松留白）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1"/><path d="M6.5 15h11"/></svg></button>
+            <button data-den="compact" title="紧凑密度（一屏更多内容）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button>
+          </div>
           <button class="btn sm" id="btnSelectMode" title="多选模式（点击卡片变为选中）">多选</button>
           <button class="btn sm" id="btnNewFolder" title="在当前文件夹下新建">+ 新建文件夹</button>
         </div>
@@ -4785,6 +4814,7 @@ img.thumb-shot.is-fav{
     </div>
     <div class="field"><label>名称</label><input class="inp" id="dwTitle" placeholder="书签名称"></div>
     <div class="field"><label>链接</label><input class="inp mono" id="dwUrl" placeholder="https://…" spellcheck="false"></div>
+    <div class="field"><label>图标 / 缩略图</label><input class="inp mono" id="dwIcon" placeholder="图片 URL 或 data:image/…，留空则自动取网站 favicon"></div>
     <div class="field"><label>备注</label><textarea class="inp" id="dwNotes" placeholder="记录这个书签的用途、要点、密码提示…"></textarea></div>
     <div class="field"><label>标签</label><input class="inp" id="dwTags" placeholder="用逗号分隔，例如：工具, 学习"></div>
     <div class="field"><label>所在文件夹</label><button class="inp" id="dwFolderBtn" style="text-align:left;color:var(--ink2)"></button></div>
@@ -4842,6 +4872,7 @@ loadAll().then(function(){
   loadHealthCache();
   renderAll();
   syncViewSeg();
+  syncDensitySeg();
   updateSyncPill();
   if(totalBookmarks()===0 && totalFolders()===0){
     srBootDone(function(done){
@@ -4855,6 +4886,120 @@ loadAll().then(function(){
   }
 });
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

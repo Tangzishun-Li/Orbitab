@@ -277,8 +277,26 @@
       enqueue(Array.isArray(urls) ? urls : []);
     },
 
-    /** 清空全部缓存（localStorage sr_thumb_* + 内存）。 */
-    clear: function () {
+    /** 清空全部缓存（localStorage sr_thumb_* + 内存）。
+         hotfix(缩略图事故)：支持 clear(urlOrHost) 定点清理——
+         编辑图标/URL 变更后只失效该站点的正负缓存，避免全量清库。 */
+    clear: function (target) {
+      if (typeof target === "string" && target) {
+        var keys = null;
+        try {
+          var host = hostOf(target);
+          keys = lsThumbKeys().filter(function (k) {
+            var u = k.slice(LS_PREFIX.length);
+            return u === target || hostOf(u) === host;
+          });
+        } catch (e) { keys = []; }
+        keys.forEach(function (k) {
+          try { global.localStorage.removeItem(k); } catch (e) {}
+          delete _mem[k.slice(LS_PREFIX.length)];
+        });
+        if (hostOf(target)) { delete _neg[target]; }
+        return;
+      }
       lsThumbKeys().forEach(function (k) {
         try { global.localStorage.removeItem(k); } catch (e) {}
       });
