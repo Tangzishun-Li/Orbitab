@@ -130,7 +130,9 @@ function loadAll(){
     try{ var s=localStorage.getItem(LS.set); if(s) settings=deepMerge(settings, JSON.parse(s)); }catch(e){}
 window.settings = settings; /* 供 ThemeEngine 读取/持久化（含自定义主题） */
     try{ var cl=localStorage.getItem(LS.clip); if(cl) clip=JSON.parse(cl); }catch(e){}
-    try{ var u=localStorage.getItem(LS.ui); if(u){ var o=JSON.parse(u); if(o.viewMode) settings.ui.viewMode=o.viewMode; if(o.collapsed) settings.ui.collapsed=o.collapsed; if(o.density) settings.ui.density=o.density; } }catch(e){}
+    try{ var u=localStorage.getItem(LS.ui); if(u){ var o=JSON.parse(u); if(o.viewMode) settings.ui.viewMode=o.viewMode; if(o.collapsed) settings.ui.collapsed=o.collapsed; if(o.density==='cozy'||o.density==='compact') settings.ui.density=o.density; } }catch(e){}
+    if(settings.ui.collapsed && typeof settings.ui.collapsed!=='object'){ try{ settings.ui.collapsed=JSON.parse(settings.ui.collapsed); }catch(e){ settings.ui.collapsed={}; } }
+    if(!settings.ui.density) settings.ui.density='cozy';
     if(repairData()) persist();
     updateDbByteEstimate();
   });
@@ -195,7 +197,35 @@ function repairData(){
 function deepMerge(a,b){ const o=Array.isArray(a)?a.slice():Object.assign({},a); for(const k in b){ if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])) o[k]=deepMerge(a[k]||{},b[k]); else o[k]=b[k]; } return o; }
 function persistSettings(){ localStorage.setItem(LS.set, JSON.stringify(settings)); }
 function persistClip(){ if(clip) localStorage.setItem(LS.clip, JSON.stringify(clip)); else localStorage.removeItem(LS.clip); }
-function persistUI(){ localStorage.setItem(LS.ui, JSON.stringify({viewMode:settings.ui.viewMode, collapsed:settings.ui.collapsed, density:(settings.ui.density||'cozy')})); }
+function persistUI(){ localStorage.setItem(LS.ui, JSON.stringify({viewMode:settings.ui.viewMode, collapsed:settings.ui.collapsed, density:settings.ui.density})); }
+/* R3-A 密度档：cozy=舒适（R1-A 现状）/ compact=紧凑；CSS 变量由 body.density-compact 切换（extensions.css 末尾块） */
+function applyDensity(){
+  document.body.classList.toggle('density-compact', settings.ui.density==='compact');
+  const seg=document.getElementById('densitySeg');
+  if(seg) $$('#densitySeg button').forEach(b=>b.classList.toggle('on', b.dataset.density===settings.ui.density));
+}
+function setDensity(d){
+  if(d!=='cozy' && d!=='compact') return;
+  if(settings.ui.density===d) return;
+  settings.ui.density=d; persistUI(); applyDensity();
+}
+/* R3-A 分区折叠：键加 sec: 前缀与侧栏树的文件夹 id 键隔离（uid() 时间戳格式，不会撞键）。
+   折叠是纯 DOM 显隐（不重渲染，保住缩略图回填与滚动位置）；重渲染路径由 homeSectionsHTML 落 class 复原。 */
+function isSecCollapsed(key){ key='sec:'+key; return !!(settings.ui.collapsed && settings.ui.collapsed[key]); }
+function toggleSecCollapse(head){
+  const key=head.dataset.seckey; if(!key) return;
+  settings.ui.collapsed['sec:'+key]=!isSecCollapsed(key); persistUI(); applySecCollapseState(head);
+}
+function applySecCollapseState(head){
+  const col=isSecCollapsed(head.dataset.seckey);
+  head.classList.toggle('sec-collapsed', col);
+  const nxt=head.nextElementSibling;
+  /* 无网格分区（空文件夹/仅子目录折叠进邻区的目录）：头后紧跟下一区头，无内容可藏 */
+  if(nxt && nxt.classList.contains('fsec-head')){ head.setAttribute('aria-expanded','true'); return; }
+  head.setAttribute('aria-expanded', col?'false':'true');
+  if(nxt) nxt.classList.toggle('sec-hidden', col);   /* 网格或空态提示：直接显隐 */
+}
+function applyAllSecCollapse(){ $$('#content .fsec-head[data-seckey]').forEach(applySecCollapseState); }
 
 /* ---- tree helpers ---- */
 function pathOf(fid){ const parts=[]; let cur=fid; let g=0; while(cur && DB.folders[cur] && g++<40){ parts.unshift(DB.folders[cur].name); cur=DB.folders[cur].parentId; } return parts.join(' / ') || '全部书签'; }
@@ -721,14 +751,14 @@ function homeSectionsHTML(subs){
     const dot=dotHue==null
       ?'<span class="fsec-dot" style="background:linear-gradient(135deg,#7ea8ff,#63cfd8)"></span>'
       :`<span class="fsec-dot" style="background:linear-gradient(135deg,hsl(${dotHue} 58% 62%),hsl(${(dotHue+40)%360} 52% 48%))"></span>`;
-    /* R3-A 分区折叠：复用 ui.collapsed 表，键加 sec: 前缀与侧栏树隔离；
-       折叠时不渲染网格本体（大库省 DOM），点 caret 再展开。 */
-    const folded=!!(fid&&settings.ui.collapsed['sec:'+fid]);
-    const caret=fid?`<span class="fsec-caret${folded?'':' open'}" data-secfold="${fid}" title="${folded?'展开分区':'折叠分区'}">${ic('chev')}</span>`:'';
-    const headInner=caret+dot+`<span class="fsec-name">${esc(name)}</span><span class="fsec-cnt">${cnt}</span>`
+    /* R3-A：分区头可折叠 —— 头部加 chevron + data-seckey（fid 分区用文件夹 id，未归类/子文件夹区用 root:* 防撞键）；
+       .fcard[data-fid] 契约钩子原样保留，折叠状态由 applyAllSecCollapse() 落 class */
+    const key=fid||('root:'+name);
+    const headInner=dot
+      +`<span class="fsec-chev" aria-hidden="true">${ic('chev')}</span>`
+      +`<span class="fsec-name">${esc(name)}</span><span class="fsec-cnt">${cnt}</span>`
       +(fid?`<span class="fsec-more" data-fmore="${fid}" title="更多操作">${ic('dots')}</span>`:'');
-    const headAttr=fid?` class="fsec-head fcard" data-fid="${fid}" draggable="true"`:` class="fsec-head"`;
-    return `<div class="fsec"><div${headAttr}>${headInner}</div>${folded?'':inner}</div>`;
+    return `<div class="fsec"><div class="fsec-head${fid?' fcard':''}" data-seckey="${key}" role="button" aria-expanded="${isSecCollapsed(key)?'false':'true'}"${fid?` data-fid="${fid}" draggable="true"`:''}>${headInner}</div>${inner}</div>`;
   };
   let html='';
   /* 根目录直属书签（未归入任何文件夹）排最前。
@@ -740,7 +770,7 @@ function homeSectionsHTML(subs){
   for(const id in DB.bookmarks){ const b=DB.bookmarks[id]; if(seenRoot.has(id)||!b||b.archived) continue;
     const fbid=b.folderId??null;
     if(fbid===null||(fbid&&!DB.folders[fbid])){ rootBms.push(b); seenRoot.add(id); } }
-  if(rootBms.length) html+=secHTML(null, '未归类', `${rootBms.length} 项`, `<div id="grid" class="${gridCls}">${rootBms.map((b,i)=>cell(b,i)).join('')}</div>`);
+  if(rootBms.length) html+=secHTML(null, '未归类', `${rootBms.length} 项`, `<div id="grid" class="fsec-grid ${gridCls}">${rootBms.map((b,i)=>cell(b,i)).join('')}</div>`);
   let loose=[];
   for(const fid of subs){
     const f=DB.folders[fid]; if(!f) continue;
@@ -750,12 +780,12 @@ function homeSectionsHTML(subs){
     if(!direct.length && kids.length){ loose.push(...kids); continue; }
     const hue=hashHue(f.name||'');
     const inner=direct.length
-      ?`<div id="grid" class="${gridCls}">${direct.map((b,i)=>cell(b,i)).join('')}</div>`
+      ?`<div id="grid" class="fsec-grid ${gridCls}">${direct.map((b,i)=>cell(b,i)).join('')}</div>`
       :`<div class="fsec-empty">${kids.length?'子文件夹：'+kids.map(k=>`<span class="crumb" data-openf="${k}">${esc(DB.folders[k].name)}</span>`).join(''):'空文件夹'}</div>`;
     html+=secHTML(hue, f.name, `${n} 项`, inner, fid);
   }
   if(loose.length){
-    html+=secHTML(null, '子文件夹', `${loose.length} 个`, `<div id="grid" class="${gridCls}">${loose.map(k=>vm==='list'?folderCard(k):thumbFolderCard(k)).join('')}</div>`);
+    html+=secHTML(null, '子文件夹', `${loose.length} 个`, `<div id="grid" class="fsec-grid ${gridCls}">${loose.map(k=>vm==='list'?folderCard(k):thumbFolderCard(k)).join('')}</div>`);
   }
   return html;
 }
@@ -1021,6 +1051,8 @@ function afterRender(){
     if(stale){ lastList=lastList.filter(b=>sel.has(b.id)||document.querySelector('.bm[data-id="'+b.id+'"]')); }
   }
   updateSelbar();
+  /* R3-A 分区折叠：重渲染后按 settings.ui.collapsed 复原各分区显隐 */
+  applyAllSecCollapse();
   $$('#grid img[data-fallback]').forEach(()=>{}); // noop; error handler is global
   /* R2-A 缩略图接线：骨架已同步上屏，这里异步回填真图/预热缓存，不阻塞渲染 */
   wireThumbBackfill();
@@ -1358,9 +1390,12 @@ document.addEventListener('click', e=>{
   // open folder (tree / breadcrumb / folder card single click)
   const of=t.closest('[data-openf]');
   if(of){ searchQ=''; $('#search').value=''; view={type:'folder', id:of.dataset.openf}; sel.clear(); renderAll(); return; }
-  /* R3-A 分区头 caret 折叠（先于进入文件夹分支，点 caret 不导航） */
-  const sf=t.closest('[data-secfold]');
-  if(sf){ const k='sec:'+sf.dataset.secfold; settings.ui.collapsed[k]=!settings.ui.collapsed[k]; persistUI(); renderMain(); return; }
+  // density toggle (R3-A toolbar seg)
+  const dbtn=t.closest('#densitySeg [data-density]');
+  if(dbtn){ setDensity(dbtn.dataset.density); return; }
+  // R3-A 首页分区头点击=折叠/展开该分区网格（含未归类/子文件夹区）；⋯按钮仍走原菜单
+  const shead=t.closest('.fsec-head[data-seckey]');
+  if(shead && !t.closest('[data-fmore]')){ toggleSecCollapse(shead); return; }
   const fc=t.closest('.fcard');
   if(fc && !t.closest('[data-star]') && !t.closest('.card-check') && !t.closest('[data-fmore]')){ if(typeof closeFeaturePanels==='function') closeFeaturePanels(); view={type:'folder', id:fc.dataset.fid}; sel.clear(); renderAll(); return; }
   // caret
@@ -1648,15 +1683,17 @@ $('#viewModeSeg').addEventListener('click', e=>{
   settings.ui.viewMode=b.dataset.vm; persistUI(); syncViewSeg(); renderMain();
 });
 function syncViewSeg(){ $$('#viewModeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.vm===settings.ui.viewMode)); }
-/* R3-A 密度两档：cozy 舒适 / compact 紧凑；持久化 ui.density，body[data-density] 驱动 CSS */
-$('#densitySeg').addEventListener('click', e=>{
-  const b=e.target.closest('[data-den]'); if(!b) return;
-  settings.ui.density=b.dataset.den; persistUI(); syncDensitySeg(); renderMain();
-});
-function syncDensitySeg(){
-  const den=settings.ui.density||'cozy';
-  $$('#densitySeg button').forEach(b=>b.classList.toggle('on', b.dataset.den===den));
-  document.body.dataset.density=den;
+/* R3-A 密度切换控件：工具栏注入「舒适/紧凑」两档 seg（HTML 模板不在本卡可写范围，故 JS 注入一次）。
+   点击走全局委托 #densitySeg [data-density]；applyDensity 同步 .on 态与 body.density-compact。 */
+function ensureDensitySeg(){
+  if(document.getElementById('densitySeg')) return;
+  const host=document.getElementById('viewModeSeg');
+  if(!host || !host.parentNode) return;
+  const seg=document.createElement('div');
+  seg.className='seg'; seg.id='densitySeg'; seg.title='卡片密度';
+  seg.innerHTML='<button data-density="cozy" title="舒适（宽松间距）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg></button>'
+    +'<button data-density="compact" title="紧凑（一屏更多内容）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="2.5" width="7" height="7" rx="1.2"/><rect x="14" y="2.5" width="7" height="7" rx="1.2"/><rect x="3" y="11" width="7" height="7" rx="1.2"/><rect x="14" y="11" width="7" height="7" rx="1.2"/><rect x="3" y="19.5" width="7" height="2" rx="1"/><rect x="14" y="19.5" width="7" height="2" rx="1"/></svg></button>';
+  host.parentNode.insertBefore(seg, host.nextSibling);
 }
 $('#btnSelectMode').onclick=()=>{ selectMode=!selectMode; $('#btnSelectMode').classList.toggle('primary', selectMode); document.body.classList.toggle('selecting', selectMode); if(!selectMode) clearSel(); };
 $('#btnNewFolder').onclick=()=>newFolderDialog(view.type==='folder'?view.id:null);
@@ -6399,7 +6436,6 @@ body.zen-mode #content { padding: 30px 60px; }
   loadHealthCache();
   renderAll();
   syncViewSeg();
-  syncDensitySeg();
   updateSyncPill();
   if(totalBookmarks()===0 && totalFolders()===0){
     srBootDone(function(done){
@@ -6411,4 +6447,7 @@ body.zen-mode #content { padding: 30px 60px; }
     enterApp();
     if(settings.sync.mode!=='off' && settings.sync.autoCheck) setTimeout(autoCheckRemote, 1200);
   }
+  /* R3-A 密度切换：注入工具栏控件并按持久化档位生效（cozy=默认，与 R2 基线零观感差） */
+  ensureDensitySeg();
+  applyDensity();
 });
