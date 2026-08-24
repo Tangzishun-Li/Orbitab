@@ -61,6 +61,16 @@ R3 共享文件预判：两执行卡文件集零重叠 → 合并应零冲突。
 
 R4 共享文件预判：`extensions.css` 是 A/B 双追加点——**约定 A 先 B 后按合并序自然排队，冲突仅限 EOF 追加行，双方保留即可**；`star-reader.html` A 写主逻辑、B 写 style 块，区块不相交 → 合并应近零冲突。
 
+### R5 波次所有权表（2026-08-25 R5 编排者定稿）
+
+| 属主卡 | 可写文件 | 说明 |
+|---|---|---|
+| R5-B README 截图 | `README.md`（唯一写入者）、`screenshots/block8-01-main.png`（仅替换该文件） | headless Edge 截新主界面图替换旧图；不碰代码文件 |
+| R5-A smart 视图对齐 | `star-reader.html`（仅主逻辑 script 块）、`modules/extensions.css`（仅末尾追加） | recent/全部书签/搜索结果/归档区对齐 .fsec 分区容器+密度 gridCls+折叠；契约钩子（.bm/[data-fav]/data-openf/.fcard[data-fid]）不得移除 |
+| R5-INTEG | `build-inline.js`（如需）、全部合并操作、`star-reader.html`+`extension/*`（仅构建产物再生） | 同惯例 |
+
+R5 共享文件预判：两执行卡文件集零重叠（B 只动 README+截图 png）→ 合并应零冲突。
+
 ## 4. API 契约（冻结到字段级）
 
 ### 4.1 ThumbnailService（R1-B 交付，后续轮消费）
@@ -124,6 +134,7 @@ fetch(base.replace(/\/+$/,'') + '/api/screenshot?url=' + encodeURIComponent(url)
 4. ~~【视觉】分区头色点用文件夹色、hover 微动效~~ —— R1-A 已消费：色点按 dotHue 渐变（star-reader.html:5529）、hover scale/背景/入场动画+reduced-motion 全套（extensions.css:2114-2144）。剩余「暗色主题核查」小额项并入后续轮。—— **R4-B 已消费**（7 款 data-skin 跨皮肤核查+修复，见 §3 R4 表）。
 5. ~~【Most Star】最近常用区对齐新视觉语言。（grep：仅 :4774/:5416 文案与导航项，「榜单」本体未对齐 R1 视觉语言）~~ —— **R4-A 主线已消费**（renderSmart star 分支仍走通用 headHTML+cardsHTML 平铺，无 .fsec 分区容器、无密度联动）。
 6. ~~【文档】README 截图与功能描述更新。~~ —— **R4-C 已消费**（核心能力清单零处提及缩略图/密度/折叠，补 R1-R3 新能力）。
+7. 【视觉】smart 视图平铺区对齐 .fsec 新视觉语言。—— **R5 主线**（grep 取证：R4-A 仅对齐 star 分支 star-reader.html:6003-6019 且注释明言「recent/all 保持通用平铺形态不变」；recent :6021 / 全部书签 :6023 走 headHTML+cardsHTML 平铺无 .fsec 容器与密度联动；搜索结果 renderSearch :6029-6035 同样平铺；归档区 renderArchive :6105 附近 headHTML+cardsHTML 无容器）。
 
 ## 8. 决策门（挂账，需用户确认，勿自行推进）
 
@@ -151,3 +162,4 @@ fetch(base.replace(/\/+$/,'') + '/api/screenshot?url=' + encodeURIComponent(url)
 - 2026-08-25 R4 编排者接棒：核对 main=3e3370d 含 r3-integrated tag；板上仅本卡 running 无并行编排者（run24 崩溃后 run25 重启接手）。候选池三项 grep 取证全为真空白——主线=【Most Star 对齐】renderSmart star 分支仍走通用 headHTML(:5700)+cardsHTML 平铺(:5818)无 .fsec 容器与密度联动；副线=【暗色主题核查】7 款 data-skin 皮肤(:846-1339)从未核查 R1-R3 新样式观感；【README 更新】核心能力清单零处提及缩略图/密度/折叠。所有权表换 R4 届：R4-A Most Star 对齐（star-reader.html 主逻辑/extensions.css EOF）、R4-B 皮肤核查（star-reader.html style 变量块/extensions.css EOF）、R4-C README 更新（README.md 独占）。开卡 R4-A(fl-style)/R4-B(fl-arch)/R4-C(fl-workbench)/R4-INTEG(fl-integ)/NEXT-R5 门禁续链。
 - 2026-08-25 R4-B 交付（暗色主题跨皮肤核查修复）：取证=THEMES 注册表(theme-engine.js 内联注入)每款皮肤 token 全齐（脚本 diff 114 消费 token×12 皮肤），R1-R3 追加块全走 var()——真缺口是①静态 [data-skin] 兜底块仅旧核心变量，引擎未跑时卡片/抽屉/浮层回落 :root 星轨深蓝（浅皮看不清），②基础层三处硬编码深蓝（.thumb-media::after 蒙版/.card-check 底/#grid.thumb-view .card-rank 玻璃）引擎换肤不覆盖、浅皮呈深蓝污渍，③letterTile 内联 fallback 72% 在浅皮白字不可读，④hc 的 chevron/⋯(#808080≈3:1) 低于无障碍线。修复=star-reader.html style 块按注册表同值补 7 款皮肤 R1 层兜底块（+258 行，生成器产出零转录）；extensions.css EOF 追加块把三处硬编码 token 化（color-mix 派生自 --bg0/--panel，暗皮近似原值浅皮自动变净）+浅皮 .lt 兜底亮度翻 36%+hc 可读性四强化。验收=19 script 块抽出 node --check 全绿、style 块括号平衡、headless Edge(151) file:// 真浏览器：墨夜/高对比度两暗皮「引擎态 vs 兜底态(内联清空)」24 token 逐项相等、bm=14/fsec=3/densitySeg 在、0 console error、极光浅皮 veil/check 计算值随主题变色、hc chev/⋯ 提至 #e0e0e0、三皮截图目检无深蓝残留（证据 %TEMP%/r4b_evid/）。注：执行卡按 §5 不跑构建，star-reader.html 内注入块由 INTEG 收口时再生。遗留：jike/neon/ocean 三款未上线皮肤同享注册表值无需处理；custom 皮肤动态生成不受影响。
 - 2026-08-25 R4-INTEG 收口：按 A(7463974 Most Star .fsec 对齐)→B(b9bac49 7 款皮肤兜底变量块+token 化)→C(226b1a4 README 对齐) 序并入 main；extensions.css EOF 双追加冲突按约定双方保留（A 金色补规则+B 跨皮肤收尾块）。门禁全过——①双构建绿+GUARD OK（0 assignments），并修复 build-inline.js strip 不回收注入包装换行的历史遗留幂等缺陷（每轮构建净增 ~21 空行、main 基线同样中招非 R4 引入；修复后完整构建复跑两轮产物字节级一致）；②代码文件冲突标记清零；③extension/js 22 文件 node --check 绿+manifest JSON 合法；④headless Edge(151) file:// 真浏览器冒烟 31/31——star 新形态（.fsec-head[smart:star]+密度 gridCls+金色 token 联动）、密度两档+持久化、折叠显隐+aria+刷新保留、跨皮肤引擎切换（aurora/ink-night/hc）+浅皮 --tile-l:36% 翻转+hc chevron #e0e0e0+thumb-media 蒙版 token 化、皮肤/密度/折叠刷新持久化全链路、0 console error，墨夜紧凑+极光舒适截图目检无破损；产物再生 star-reader.html 962KB/newtab 258KB。main fast-forward 至收口线+tag r4-integrated。遗留：NAS 截图服务端部署仍挂 §8 决策门；README 主截图 block8-01 为 R1 前旧界面（R4-C 占位说明，新截图归后续编排者）；候选池待 R5 编排者盘点。
+- 2026-08-25 R5 编排者接棒：核对 main=467d98d 含 r4-integrated tag（origin 已同步推送）；板上仅本卡 running 无并行编排者。候选池 §7 六项全被 R1-R4 消费清空，按卡规代码 grep 取证挖新空白并登记第 7 项——主线=【smart 视图平铺区对齐】R4-A 注释自留欠账「recent/all 保持通用平铺形态不变」(:6002)：recent/全部书签 headHTML+cardsHTML 平铺无 .fsec 容器/密度联动/折叠，搜索结果与归档区同样平铺；副线=【README 主截图替换】R4-INTEG 遗留移交：block8-01-main.png 为 R1 前旧界面，headless Edge 重截。已排除候选：书签内搜索/命令面板（cmdInput :5185+⌘K 已有）、导入导出（Netscape+JSON 双格式 parseNetscape :5659/exportNetscape :5719 已有）、仪表盘列表化风险（dashboard-grid 卡片网格已有）、次级视图跨皮肤核查（文学层 lit-empty 等全 token 化 :4588-4606 无硬编码）。所有权表换 R5 届：R5-A smart 视图对齐（star-reader.html 主逻辑/extensions.css EOF）、R5-B README 截图（README.md/screenshots/block8-01-main.png 独占）。开卡 R5-A(fl-style)/R5-B(fl-workbench)/R5-INTEG(fl-integ)/NEXT-R6 门禁续链。
