@@ -1395,6 +1395,264 @@ html[data-skin="ink-night"] #sidebar::after{
 html[data-skin="custom"] .land-title{letter-spacing:.02em}
 
 /* ================================================================
+   R4-B · 跨皮肤 R1 层变量兜底（静态 [data-skin] 块补齐，值与 THEMES 注册表一致）
+   取证：引擎态(theme-engine.js 内联注入)token 全齐；此处只兜「引擎未跑/半失效」态——
+   原静态块仅覆盖旧核心变量，卡片/抽屉/浮层会回落 :root 星轨深蓝默认（浅皮看不清）。不碰布局结构。
+   ================================================================ */
+
+/* 暮光(dusk) —— 引擎失效时的 R1 层兜底（值与 THEMES 注册表一致） */
+html[data-skin="dusk"]{
+  --well-bg:rgba(12,8,16,.55);
+  --raise-bg:rgba(255,255,255,.05);
+  --card-bg:linear-gradient(170deg,rgba(31,22,40,.78),rgba(21,14,28,.88));
+  --sidebar-bg:rgba(12,8,16,.5);
+  --mask-bg:rgba(8,4,12,.6);
+  --toast-bg:linear-gradient(170deg,#251627,#170e1c);
+  --toast-ink:#f2eaf0;
+  --float-bg:linear-gradient(170deg,#231423,#150c18);
+  --btn-bg:rgba(255,255,255,.04);
+  --btn-hover:rgba(255,255,255,.08);
+  --btn-primary-ink:#1a0e08;
+  --btn-primary-shadow:0 2px 14px rgba(232,132,92,.24);
+  --btn-primary-shadow-h:0 4px 22px rgba(232,132,92,.38);
+  --inp-bg:rgba(12,8,16,.6);
+  --sel-bg:rgba(232,132,92,.28);
+  --scrollbar:rgba(190,155,175,.18);
+  --scrollbar-hov:rgba(190,155,175,.32);
+  --check-ink:#1a0e08;
+  --rip-c:rgba(232,132,92,.20);
+  --chip-hot-b:rgba(232,132,92,.38);
+  --chip-hot-bg:rgba(232,132,92,.10);
+  --chip-warm-b:rgba(126,200,168,.32);
+  --chip-warm-bg:rgba(126,200,168,.07);
+  --chip-cool-b:rgba(168,152,200,.32);
+  --chip-cool-bg:rgba(168,152,200,.07);
+  --chip-cold-b:rgba(190,155,175,.22);
+  --chip-cold-bg:rgba(255,255,255,.03);
+  --vfill-hot:linear-gradient(90deg,#c06840,var(--gold));
+  --card-sheen:rgba(255,255,255,.05);
+  --rank2:#d8c2cc;
+  --rank3:#d99a76;
+  --tile-l:74%;
+}
+
+/* 星笺(star-paper) —— 引擎失效时的 R1 层兜底（值与 THEMES 注册表一致） */
+html[data-skin="star-paper"]{
+  --well-bg:rgba(90,70,50,.05);
+  --raise-bg:rgba(90,70,50,.04);
+  --card-bg:linear-gradient(172deg,#f6f1e9,#eee7dc);
+  --sidebar-bg:rgba(235,229,220,.6);
+  --mask-bg:rgba(60,45,30,.35);
+  --toast-bg:linear-gradient(170deg,#f5f0e8,#ebe5dc);
+  --toast-ink:#2c2520;
+  --float-bg:linear-gradient(170deg,#f7f2ea,#ece5da);
+  --btn-bg:rgba(90,70,50,.04);
+  --btn-hover:rgba(90,70,50,.08);
+  --btn-primary-ink:#fff;
+  --btn-primary-shadow:0 2px 10px rgba(176,120,48,.18);
+  --btn-primary-shadow-h:0 4px 18px rgba(176,120,48,.28);
+  --inp-bg:rgba(90,70,50,.05);
+  --sel-bg:rgba(176,120,48,.22);
+  --scrollbar:rgba(90,70,50,.18);
+  --scrollbar-hov:rgba(90,70,50,.32);
+  --check-ink:#fff;
+  --rip-c:rgba(176,120,48,.16);
+  --chip-hot-b:rgba(176,120,48,.40);
+  --chip-hot-bg:rgba(176,120,48,.10);
+  --chip-warm-b:rgba(74,144,104,.36);
+  --chip-warm-bg:rgba(74,144,104,.08);
+  --chip-cool-b:rgba(74,104,152,.36);
+  --chip-cool-bg:rgba(74,104,152,.08);
+  --chip-cold-b:rgba(90,70,50,.20);
+  --chip-cold-bg:rgba(90,70,50,.03);
+  --vfill-hot:linear-gradient(90deg,#9a6820,var(--gold));
+  --card-sheen:rgba(255,255,255,.35);
+  --rank2:#7c8698;
+  --rank3:#96682c;
+  --tile-l:36%;
+}
+
+/* 极光(aurora) —— 引擎失效时的 R1 层兜底（值与 THEMES 注册表一致） */
+html[data-skin="aurora"]{
+  --well-bg:rgba(20,30,50,.04);
+  --raise-bg:rgba(20,30,50,.03);
+  --card-bg:linear-gradient(172deg,#ffffff,#f5f7fa);
+  --sidebar-bg:rgba(240,242,245,.6);
+  --mask-bg:rgba(20,30,50,.25);
+  --toast-bg:linear-gradient(170deg,#ffffff,#f4f6f9);
+  --toast-ink:#1a2332;
+  --float-bg:linear-gradient(170deg,#ffffff,#f2f4f8);
+  --btn-bg:rgba(20,30,50,.03);
+  --btn-hover:rgba(20,30,50,.06);
+  --btn-primary-ink:#fff;
+  --btn-primary-shadow:0 2px 14px rgba(79,140,255,.20);
+  --btn-primary-shadow-h:0 4px 22px rgba(79,140,255,.30);
+  --inp-bg:rgba(240,242,245,.8);
+  --sel-bg:rgba(79,140,255,.20);
+  --scrollbar:rgba(20,30,50,.15);
+  --scrollbar-hov:rgba(20,30,50,.28);
+  --check-ink:#fff;
+  --rip-c:rgba(79,140,255,.16);
+  --chip-hot-b:rgba(232,67,95,.35);
+  --chip-hot-bg:rgba(232,67,95,.08);
+  --chip-warm-b:rgba(79,140,255,.35);
+  --chip-warm-bg:rgba(79,140,255,.07);
+  --chip-cool-b:rgba(79,140,255,.30);
+  --chip-cool-bg:rgba(79,140,255,.05);
+  --chip-cold-b:rgba(20,30,50,.15);
+  --chip-cold-bg:rgba(20,30,50,.02);
+  --vfill-hot:linear-gradient(90deg,#e8435f,var(--gold));
+  --card-sheen:rgba(79,140,255,.05);
+  --rank2:#64748b;
+  --rank3:#b45309;
+  --tile-l:40%;
+}
+
+/* 羊皮纸(parchment) —— 引擎失效时的 R1 层兜底（值与 THEMES 注册表一致） */
+html[data-skin="parchment"]{
+  --well-bg:rgba(80,60,40,.05);
+  --raise-bg:rgba(80,60,40,.035);
+  --card-bg:linear-gradient(172deg,#fcfaf6,#f4efe6);
+  --sidebar-bg:rgba(245,240,232,.6);
+  --mask-bg:rgba(80,60,40,.25);
+  --toast-bg:linear-gradient(170deg,#faf8f4,#f2ece3);
+  --toast-ink:#3d2e1e;
+  --float-bg:linear-gradient(170deg,#fbf9f5,#f1ebe1);
+  --btn-bg:rgba(80,60,40,.04);
+  --btn-hover:rgba(80,60,40,.08);
+  --btn-primary-ink:#fff;
+  --btn-primary-shadow:0 2px 14px rgba(139,94,60,.20);
+  --btn-primary-shadow-h:0 4px 22px rgba(139,94,60,.30);
+  --inp-bg:rgba(80,60,40,.05);
+  --sel-bg:rgba(200,155,110,.25);
+  --scrollbar:rgba(139,94,60,.15);
+  --scrollbar-hov:rgba(139,94,60,.28);
+  --check-ink:#fff;
+  --rip-c:rgba(139,94,60,.15);
+  --chip-hot-b:rgba(200,100,80,.38);
+  --chip-hot-bg:rgba(200,100,80,.08);
+  --chip-warm-b:rgba(139,94,60,.36);
+  --chip-warm-bg:rgba(139,94,60,.08);
+  --chip-cool-b:rgba(106,140,170,.36);
+  --chip-cool-bg:rgba(106,140,170,.08);
+  --chip-cold-b:rgba(139,94,60,.20);
+  --chip-cold-bg:rgba(80,60,40,.03);
+  --vfill-hot:linear-gradient(90deg,#c86450,var(--gold));
+  --card-sheen:rgba(255,255,255,.35);
+  --rank2:#75808f;
+  --rank3:#8b5e3c;
+  --tile-l:36%;
+}
+
+/* 高对比度(hc) —— 引擎失效时的 R1 层兜底（值与 THEMES 注册表一致） */
+html[data-skin="hc"]{
+  --well-bg:rgba(255,255,255,.06);
+  --raise-bg:rgba(255,255,255,.06);
+  --card-bg:#0d0d0d;
+  --sidebar-bg:rgba(0,0,0,.7);
+  --mask-bg:rgba(0,0,0,.78);
+  --toast-bg:#111111;
+  --toast-ink:#ffffff;
+  --float-bg:#141414;
+  --btn-bg:rgba(255,255,255,.06);
+  --btn-hover:rgba(255,255,255,.12);
+  --btn-primary-ink:#000000;
+  --btn-primary-shadow:0 0 0 2px rgba(255,221,0,.4);
+  --btn-primary-shadow-h:0 0 0 3px rgba(255,221,0,.6);
+  --inp-bg:#111111;
+  --sel-bg:rgba(255,221,0,.35);
+  --scrollbar:rgba(255,255,255,.30);
+  --scrollbar-hov:rgba(255,255,255,.5);
+  --check-ink:#000000;
+  --rip-c:rgba(255,221,0,.25);
+  --chip-hot-b:rgba(255,68,102,.6);
+  --chip-hot-bg:rgba(255,68,102,.12);
+  --chip-warm-b:rgba(255,221,0,.6);
+  --chip-warm-bg:rgba(255,221,0,.12);
+  --chip-cool-b:rgba(102,204,255,.6);
+  --chip-cool-bg:rgba(102,204,255,.10);
+  --chip-cold-b:rgba(255,255,255,.40);
+  --chip-cold-bg:rgba(255,255,255,.05);
+  --vfill-hot:linear-gradient(90deg,#ffee66,var(--gold));
+  --card-sheen:rgba(255,255,255,.08);
+  --rank2:#ffffff;
+  --rank3:#ffee66;
+  --tile-l:85%;
+}
+
+/* 水墨(ink-mist) —— 引擎失效时的 R1 层兜底（值与 THEMES 注册表一致） */
+html[data-skin="ink-mist"]{
+  --well-bg:rgba(35,32,26,.05);
+  --raise-bg:rgba(35,32,26,.04);
+  --card-bg:radial-gradient(130% 120% at 14% 0%,rgba(63,85,102,.08),transparent 58%),radial-gradient(120% 130% at 108% 112%,rgba(44,43,39,.10),transparent 60%),linear-gradient(172deg,rgba(250,248,242,.86),rgba(238,233,222,.9));
+  --sidebar-bg:radial-gradient(90% 70% at 100% 12%,rgba(44,43,39,.12),transparent 62%),radial-gradient(120% 100% at -12% 112%,rgba(63,85,102,.12),transparent 58%),linear-gradient(90deg,rgba(241,238,230,.68),rgba(230,225,214,.62));
+  --mask-bg:rgba(43,40,34,.35);
+  --toast-bg:linear-gradient(170deg,rgba(249,247,241,.96),rgba(238,233,222,.96));
+  --toast-ink:#211f1b;
+  --float-bg:radial-gradient(120% 100% at 0% 0%,rgba(63,85,102,.08),transparent 55%),linear-gradient(170deg,rgba(250,248,243,.94),rgba(240,235,225,.95));
+  --btn-bg:rgba(35,32,26,.04);
+  --btn-hover:rgba(35,32,26,.08);
+  --btn-primary-ink:#f4f1e9;
+  --btn-primary-shadow:0 2px 10px rgba(44,58,72,.22);
+  --btn-primary-shadow-h:0 4px 18px rgba(44,58,72,.32);
+  --inp-bg:rgba(35,32,26,.05);
+  --sel-bg:rgba(63,85,102,.20);
+  --scrollbar:rgba(35,32,26,.16);
+  --scrollbar-hov:rgba(35,32,26,.3);
+  --check-ink:#f4f1e9;
+  --rip-c:rgba(63,85,102,.14);
+  --chip-hot-b:rgba(168,87,77,.40);
+  --chip-hot-bg:rgba(168,87,77,.09);
+  --chip-warm-b:rgba(86,125,94,.36);
+  --chip-warm-bg:rgba(86,125,94,.08);
+  --chip-cool-b:rgba(74,106,138,.36);
+  --chip-cool-bg:rgba(74,106,138,.08);
+  --chip-cold-b:rgba(35,32,26,.20);
+  --chip-cold-bg:rgba(35,32,26,.03);
+  --vfill-hot:linear-gradient(90deg,#2c3a48,var(--gold));
+  --card-sheen:rgba(255,255,255,.4);
+  --rank2:#8a8478;
+  --rank3:#a8574d;
+  --tile-l:34%;
+}
+
+/* 墨夜(ink-night) —— 引擎失效时的 R1 层兜底（值与 THEMES 注册表一致） */
+html[data-skin="ink-night"]{
+  --well-bg:rgba(8,10,12,.56);
+  --raise-bg:rgba(232,230,223,.05);
+  --card-bg:radial-gradient(120% 90% at 88% -6%,rgba(214,214,206,.06),transparent 55%),radial-gradient(130% 110% at -8% 112%,rgba(0,0,0,.44),transparent 62%),linear-gradient(170deg,rgba(22,26,32,.86),rgba(12,15,20,.92));
+  --sidebar-bg:radial-gradient(80% 60% at 100% 8%,rgba(214,214,206,.05),transparent 60%),radial-gradient(120% 100% at -10% 115%,rgba(0,0,0,.42),transparent 60%),linear-gradient(90deg,rgba(16,19,24,.68),rgba(9,11,15,.62));
+  --mask-bg:rgba(5,6,8,.6);
+  --toast-bg:linear-gradient(170deg,rgba(30,34,42,.97),rgba(17,20,26,.97));
+  --toast-ink:#e8e6df;
+  --float-bg:radial-gradient(120% 100% at 0% 0%,rgba(214,214,206,.05),transparent 55%),linear-gradient(170deg,rgba(26,30,38,.94),rgba(16,19,25,.96));
+  --btn-bg:rgba(232,230,223,.04);
+  --btn-hover:rgba(232,230,223,.08);
+  --btn-primary-ink:#191c20;
+  --btn-primary-shadow:0 2px 14px rgba(201,194,174,.2);
+  --btn-primary-shadow-h:0 4px 22px rgba(201,194,174,.32);
+  --inp-bg:rgba(8,10,12,.6);
+  --sel-bg:rgba(201,194,174,.24);
+  --scrollbar:rgba(214,214,206,.16);
+  --scrollbar-hov:rgba(214,214,206,.32);
+  --check-ink:#191c20;
+  --rip-c:rgba(201,194,174,.16);
+  --chip-hot-b:rgba(176,128,120,.42);
+  --chip-hot-bg:rgba(176,128,120,.10);
+  --chip-warm-b:rgba(144,168,144,.36);
+  --chip-warm-bg:rgba(144,168,144,.08);
+  --chip-cool-b:rgba(142,160,184,.38);
+  --chip-cool-bg:rgba(142,160,184,.08);
+  --chip-cold-b:rgba(214,214,206,.22);
+  --chip-cold-bg:rgba(214,214,206,.04);
+  --vfill-hot:linear-gradient(90deg,#8a8474,var(--gold));
+  --card-sheen:rgba(255,255,255,.06);
+  --rank2:#9aa0aa;
+  --rank3:#b08078;
+  --tile-l:74%;
+}
+
+/* ================================================================
    SKIN PREVIEWS · 水墨 / 自定义
    ================================================================ */
 .prev-ink-mist{background:linear-gradient(160deg,#f3f0e9 0%,#e7e2d6 100%)}
@@ -2402,6 +2660,9 @@ html[data-skin="custom"] .land-title{letter-spacing:.02em}
 
 
 
+
+
+
 
 /* ===== INJECTED_CSS_START ===== */
 /* ================================================================
@@ -4656,6 +4917,45 @@ body.density-compact .fsec .fsec-head{padding:2px 8px 5px;margin:0 -8px}
   .fsec .fsec-chev{transition:none}
 }
 
+/* ================================================================
+   ================================================================ */
+.fsec .fsec-name .star-gold{color:var(--gold)}
+
+/* ================================================================
+   R4-B · 跨皮肤核查收尾（追加块）：基础层硬编码深色 token 化 + 无障碍强化
+   ----------------------------------------------------------------
+   取证：引擎态（theme-engine.js 内联注入）每款皮肤 token 全齐，
+   R1-R3 追加块本身全走 var()——唯三漏网是基础层硬编码：
+   ①.thumb-media::after 星轨深蓝蒙版 ②.card-check 深蓝底 ③.card-rank 深蓝玻璃，
+   引擎换肤不覆盖这三处字面量，浅色皮肤上呈突兀深蓝污渍；
+   另 letterTile 的内联 var(--tile-l,72%) 兜底值偏亮（浅皮上白字母不可读）。
+   全部改观感不动布局，契约钩子原样。
+   ================================================================ */
+
+/* ── 1. 媒体区蒙版：深蓝硬编码 → 主题 bg0 派生（暗皮近似原值，浅皮自动变淡变净） ── */
+.thumb-media::after{background:linear-gradient(180deg,color-mix(in srgb,var(--bg0) 6%,transparent) 38%,color-mix(in srgb,var(--bg0) 42%,transparent))}
+
+/* ── 2. 多选框静止底：深蓝硬编码 → panel 派生（金色选中态不变） ── */
+.card-check{background:color-mix(in srgb,var(--panel) 82%,transparent)}
+
+/* ── 3. 排名角标玻璃底：深蓝硬编码 → bg0 玻璃 ── */
+#grid.thumb-view .card-rank{background:color-mix(in srgb,var(--bg0) 60%,transparent)}
+
+/* ── 4. letterTile 兜底亮度：JS 内联 var(--tile-l,72%) 的 fallback 随明暗翻转
+   （元素级声明压过 html 内联继承，引擎态同值无冲突；浅皮 36%=深字可读） ── */
+html[data-skin="star-paper"] .lt,
+html[data-skin="aurora"] .lt,
+html[data-skin="parchment"] .lt,
+html[data-skin="ink-mist"] .lt{--tile-l:36%}
+
+/* ── 5. 高对比度可读性强化（仅 hc 生效，其余皮肤零影响）：
+   折叠箭头/⋯ 由 ink4(#808080≈3:1) 提到 ink2(#e0e0e0≈15:1)；焦点环加粗；
+   favicon 角标边框提亮保轮廓。 ── */
+html[data-skin="hc"] .fsec .fsec-chev{color:var(--ink2)}
+html[data-skin="hc"] .fsec .fsec-more{color:var(--ink2)}
+html[data-skin="hc"] .fsec .fsec-head[data-seckey]:focus-visible{outline-width:2.5px;outline-offset:-2.5px}
+html[data-skin="hc"] .fsec .thumb-card .thumb-favi{border-color:rgba(255,255,255,.45)}
+
 /* ===== INJECTED_CSS_END ===== */
 </style></head>
 <body>
@@ -6690,6 +6990,63 @@ loadAll().then(function(){
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 <!-- INJECTED_VIEWS_START -->
 <!-- ============================

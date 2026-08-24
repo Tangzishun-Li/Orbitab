@@ -21,6 +21,12 @@ function findRealStyleHead(html) {
 }
 
 // ===== STRIP OLD INJECTIONS =====
+// 包装约定：每段注入 = "\n" + 起始标记 + 内容 + 结束标记 + "\n"。
+// strip 必须把前后各一个包装换行一并回收，否则每次构建净增空行（幂等破坏）。
+// 注：git autocrlf 归一化会把包装 LF 变 CRLF——此场景下第二轮起收敛为字节稳定。
+const eatLeadNL = (h, i) => (h[i - 1] === "\n" ? i - 1 : i);
+const eatTrailNL = (h, i) => (h[i] === "\n" ? i + 1 : i);
+
 // 1. Strip injected CSS by markers
 const cssStartMarker = "/* ===== INJECTED_CSS_START ===== */";
 const cssEndMarker = "/* ===== INJECTED_CSS_END ===== */";
@@ -30,7 +36,9 @@ while (true) {
   if (startIdx === -1) break;
   const endIdx = html.indexOf(cssEndMarker, startIdx);
   if (endIdx === -1) break;
-  html = html.slice(0, startIdx) + html.slice(endIdx + cssEndMarker.length);
+  const s = eatLeadNL(html, startIdx);
+  const e = eatTrailNL(html, endIdx + cssEndMarker.length);
+  html = html.slice(0, s) + html.slice(e);
   cssStripped++;
 }
 if (cssStripped) console.log("Stripped " + cssStripped + " old injected CSS blocks");
@@ -44,7 +52,9 @@ while (true) {
   const scriptStart = html.lastIndexOf("<script>", modIdx);
   const scriptEnd = html.indexOf("</script>", modIdx);
   if (scriptStart === -1 || scriptEnd === -1) break;
-  html = html.slice(0, scriptStart) + html.slice(scriptEnd + 9);
+  const s = eatLeadNL(html, scriptStart);
+  const e = eatTrailNL(html, scriptEnd + 9);
+  html = html.slice(0, s) + html.slice(e);
   scriptStripped++;
 }
 if (scriptStripped) console.log("Stripped " + scriptStripped + " old module <script> blocks");
@@ -58,7 +68,9 @@ while (true) {
   if (viewStartIdx === -1) break;
   const viewEndIdx = html.indexOf(viewEndMarker, viewStartIdx);
   if (viewEndIdx === -1) break;
-  html = html.slice(0, viewStartIdx) + html.slice(viewEndIdx + viewEndMarker.length);
+  const s = eatLeadNL(html, viewStartIdx);
+  const e = eatTrailNL(html, viewEndIdx + viewEndMarker.length);
+  html = html.slice(0, s) + html.slice(e);
   viewStripped++;
 }
 if (viewStripped) console.log("Stripped " + viewStripped + " old injected HTML view blocks");
