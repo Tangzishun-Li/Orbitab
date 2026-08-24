@@ -716,6 +716,30 @@ function _renderMainImpl(){
 function headHTML(title, sub, extra){
   return `<div class="view-head"><h1>${title}</h1><p>${sub}</p>${extra||''}</div>`;
 }
+/* R5-A：smart 族视图分区容器工厂——与首页 homeSectionsHTML 的 secHTML、renderSmart star 分支同构：
+   .fsec > .fsec-head[data-seckey 可折叠] + 内容区（fsec-grid 承接 R1-A/R3-A 密度变量）。
+   折叠键走 settings.ui.collapsed 的 sec:* 前缀表，重渲染由 afterRender→applyAllSecCollapse 复原。
+   name/cnt 为调用方生成的可信标记（含 esc 后的文案），inner 为网格或 emptyHTML。 */
+function smartSecHTML(key, dot, name, cnt, inner, headExtra){
+  const headInner=dot
+    +`<span class="fsec-chev" aria-hidden="true">${ic('chev')}</span>`
+    +`<span class="fsec-name">${name}</span><span class="fsec-cnt">${cnt}</span>`
+    +(headExtra||'');
+  return `<div class="fsec"><div class="fsec-head" data-seckey="${key}" role="button" aria-expanded="${isSecCollapsed(key)?'false':'true'}">${headInner}</div>${inner}</div>`;
+}
+/* R5-A：smart 族视图密度联动网格参数——与 star 分支同一套 viewMode→cell/gridCls 映射（rank 恒 0）。
+   不复用 cardsHTML：其 list 分支会产出 list-head+grid 双兄弟节点，破坏折叠的单后继显隐契约。 */
+function smartGridParts(){
+  const vm=settings.ui.viewMode;
+  return {
+    cell:(b,i)=>vm==='list'?rowHTML(b,i):(vm==='thumb'?thumbCardHTML(b,i,0):cardHTML(b,i,0)),
+    gridCls:vm==='list'?'grid list-view':(vm==='thumb'?'grid thumb-view':'grid')
+  };
+}
+/* R5-A：中性色分区点——与首页「未归类/子文件夹」区同款蓝青渐变（非星标的普通分区统一用它） */
+function smartNeutralDot(){
+  return '<span class="fsec-dot" style="background:linear-gradient(135deg,#7ea8ff,#63cfd8)"></span>';
+}
 function renderFolder(c){
   const fid=view.id;
   const subs=childrenOf(fid);
@@ -815,21 +839,29 @@ function renderSmart(c){
     afterRender();
     return;
   }
-  let head;
-  if(view.id==='recent'){
-    head=headHTML('最近添加', '最新加入的 120 个书签');
-  } else {
-    head=headHTML('全部书签', '跨文件夹的所有书签');
-  }
-  c.innerHTML=head+(list.length?cardsHTML(list):emptyHTML(view.id==='star'?'给任意书签点亮 ★，它就会出现在这里':'暂无书签'));
+  /* R5-A：recent/全部书签对齐 .fsec 分区容器（同 star 分支）——
+     密度 gridCls 联动 + 分区头可折叠（smart:recent / smart:all）；
+     空态仍走 emptyHTML，契约钩子 .bm/[data-fav]/data-openf 原样保留。 */
+  const gp=smartGridParts();
+  const secKey=view.id==='recent'?'smart:recent':'smart:all';
+  const secName=view.id==='recent'?'最近添加':'全部书签';
+  const secCnt=view.id==='recent'?`最新加入的 120 个书签 · ${list.length} 项`:`跨文件夹的所有书签 · ${list.length} 项`;
+  c.innerHTML=smartSecHTML(secKey, smartNeutralDot(), esc(secName), esc(secCnt),
+    list.length?`<div id="grid" class="fsec-grid ${gp.gridCls}">${list.map((b,i)=>gp.cell(b,i)).join('')}</div>`
+                :emptyHTML('暂无书签'));
   afterRender();
 }
 function renderSearch(c){
   const list=visibleBookmarks(); lastList=list;
   $('#crumbs').innerHTML=`<span class="crumb here">搜索"${esc(searchQ)}"</span>`;
   $('#viewCount').textContent=`${list.length} 条结果`;
-  c.innerHTML=headHTML(`搜索结果`, `共 ${list.length} 条匹配"${esc(searchQ)}"`)
-    +(list.length?cardsHTML(list):emptyHTML('没有匹配的书签'));
+  /* R5-A：搜索结果对齐 .fsec 分区容器——密度 gridCls 联动+可折叠（smart:search:）；
+     关键字带入 seckey 前先 esc，避免 data-seckey 属性溢出。 */
+  const gp=smartGridParts();
+  c.innerHTML=smartSecHTML('smart:search:'+esc(searchQ), smartNeutralDot(), '搜索结果',
+    `共 ${list.length} 条匹配"${esc(searchQ)}"`,
+    list.length?`<div id="grid" class="fsec-grid ${gp.gridCls}">${list.map((b,i)=>gp.cell(b,i)).join('')}</div>`
+                :emptyHTML('没有匹配的书签'));
   afterRender();
 }
 function renderDupes(c){
@@ -898,13 +930,16 @@ function renderArchive(c){
   const list=visibleBookmarks(); lastList=list;
   $('#crumbs').innerHTML=crumbsHTML();
   $('#viewCount').textContent=`${list.length} 条已归档`;
-  let html=headHTML('归档区', '归档是可逆的整理：这里的书签不参与任何视图，随时可以恢复');
-  if(list.length){
-    html+=`<div style="margin-bottom:14px"><button class="btn sm" data-rall>${ic('restore')}全部恢复</button></div>`+cardsHTML(list);
-  } else {
-    html+=emptyHTML('归档区是空的');
-  }
-  c.innerHTML=html;
+  /* R5-A：归档区对齐 .fsec 分区容器——密度 gridCls 联动+可折叠（smart:archive）；
+     「全部恢复」动作收进分区头（data-rall 在事件委托中先于 .fsec-head 折叠分支消费，不会误触折叠）。 */
+  const gp=smartGridParts();
+  const rall=list.length?
+    `<span class="fsec-act" data-rall title="恢复全部已归档书签">${ic('restore')}全部恢复</span>`:'';
+  c.innerHTML=smartSecHTML('smart:archive', '<span class="fsec-dot dot-neutral"></span>',
+    '归档区', `归档是可逆的整理 · ${list.length} 项`,
+    list.length?`<div id="grid" class="fsec-grid ${gp.gridCls}">${list.map((b,i)=>gp.cell(b,i)).join('')}</div>`
+                :emptyHTML('归档区是空的'),
+    rall);
   afterRender();
 }
 function crumbsHTML(){
