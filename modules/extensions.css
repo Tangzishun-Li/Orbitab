@@ -2249,3 +2249,38 @@ body.density-compact .fsec .fsec-head{padding:2px 8px 5px;margin:0 -8px}
 @media (prefers-reduced-motion: reduce){
   .fsec .fsec-chev{transition:none}
 }
+
+/* ================================================================
+   R4-B · 跨皮肤核查收尾（追加块）：基础层硬编码深色 token 化 + 无障碍强化
+   ----------------------------------------------------------------
+   取证：引擎态（theme-engine.js 内联注入）每款皮肤 token 全齐，
+   R1-R3 追加块本身全走 var()——唯三漏网是基础层硬编码：
+   ①.thumb-media::after 星轨深蓝蒙版 ②.card-check 深蓝底 ③.card-rank 深蓝玻璃，
+   引擎换肤不覆盖这三处字面量，浅色皮肤上呈突兀深蓝污渍；
+   另 letterTile 的内联 var(--tile-l,72%) 兜底值偏亮（浅皮上白字母不可读）。
+   全部改观感不动布局，契约钩子原样。
+   ================================================================ */
+
+/* ── 1. 媒体区蒙版：深蓝硬编码 → 主题 bg0 派生（暗皮近似原值，浅皮自动变淡变净） ── */
+.thumb-media::after{background:linear-gradient(180deg,color-mix(in srgb,var(--bg0) 6%,transparent) 38%,color-mix(in srgb,var(--bg0) 42%,transparent))}
+
+/* ── 2. 多选框静止底：深蓝硬编码 → panel 派生（金色选中态不变） ── */
+.card-check{background:color-mix(in srgb,var(--panel) 82%,transparent)}
+
+/* ── 3. 排名角标玻璃底：深蓝硬编码 → bg0 玻璃 ── */
+#grid.thumb-view .card-rank{background:color-mix(in srgb,var(--bg0) 60%,transparent)}
+
+/* ── 4. letterTile 兜底亮度：JS 内联 var(--tile-l,72%) 的 fallback 随明暗翻转
+   （元素级声明压过 html 内联继承，引擎态同值无冲突；浅皮 36%=深字可读） ── */
+html[data-skin="star-paper"] .lt,
+html[data-skin="aurora"] .lt,
+html[data-skin="parchment"] .lt,
+html[data-skin="ink-mist"] .lt{--tile-l:36%}
+
+/* ── 5. 高对比度可读性强化（仅 hc 生效，其余皮肤零影响）：
+   折叠箭头/⋯ 由 ink4(#808080≈3:1) 提到 ink2(#e0e0e0≈15:1)；焦点环加粗；
+   favicon 角标边框提亮保轮廓。 ── */
+html[data-skin="hc"] .fsec .fsec-chev{color:var(--ink2)}
+html[data-skin="hc"] .fsec .fsec-more{color:var(--ink2)}
+html[data-skin="hc"] .fsec .fsec-head[data-seckey]:focus-visible{outline-width:2.5px;outline-offset:-2.5px}
+html[data-skin="hc"] .fsec .thumb-card .thumb-favi{border-color:rgba(255,255,255,.45)}
