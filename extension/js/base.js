@@ -1450,7 +1450,7 @@ document.addEventListener('click', e=>{
   if(dbtn){ setDensity(dbtn.dataset.density); return; }
   // R3-A 首页分区头点击=折叠/展开该分区网格（含未归类/子文件夹区）；⋯按钮仍走原菜单
   const shead=t.closest('.fsec-head[data-seckey]');
-  if(shead && !t.closest('[data-fmore]')){ toggleSecCollapse(shead); return; }
+  if(shead && !t.closest('[data-fmore]') && !t.closest('[data-rall]')){ toggleSecCollapse(shead); return; }
   const fc=t.closest('.fcard');
   if(fc && !t.closest('[data-star]') && !t.closest('.card-check') && !t.closest('[data-fmore]')){ if(typeof closeFeaturePanels==='function') closeFeaturePanels(); view={type:'folder', id:fc.dataset.fid}; sel.clear(); renderAll(); return; }
   // caret
