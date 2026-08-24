@@ -2393,6 +2393,8 @@ html[data-skin="custom"] .land-title{letter-spacing:.02em}
 
 
 
+
+
 /* ===== INJECTED_CSS_START ===== */
 /* ================================================================
    extensions.css — All Feature Views (Block 10-12)
@@ -4591,24 +4593,60 @@ img.thumb-shot.is-fav{
   background:transparent;opacity:.92;
 }
 
-/* ── F. R3-A 密度切换 + 分区折叠 ──
-   compact 档：收紧分区间距/网格列宽/卡内边距/媒体比例，一屏更多内容；
-   仅动间距与尺寸 token，不改结构与契约钩子。 ── */
-body[data-density="compact"] .fsec{--bmz-gap:10px;--bmz-mincol:134px;margin-bottom:16px}
-body[data-density="compact"] .fsec #grid.thumb-view .thumb-card .thumb-media{aspect-ratio:16/7}
-body[data-density="compact"] .fsec .thumb-card .thumb-text{padding:5px 8px 7px;gap:2px}
-body[data-density="compact"] .fsec .thumb-card .thumb-title{
-  font-size:11px;-webkit-line-clamp:1;line-clamp:1;min-height:0;
-  white-space:nowrap;text-overflow:ellipsis;display:block;
+/* ================================================================
+   R3-A · 密度切换 + 分区折叠（追加块）
+   ----------------------------------------------------------------
+   ① 密度两档：body.density-compact 由 applyDensity() 挂/摘，
+      仅覆写 .fsec 局部变量（--bmz-gap/--bmz-mincol）+ 卡片内边距微调，
+      舒适档不写任何规则 = 与 R1-A/R2-A 基线零观感差。
+   ② 分区折叠：.fsec-head[data-seckey] 点击折叠该分区网格
+      （toggleSecCollapse → .sec-collapsed/.sec-hidden 纯 DOM 显隐，
+       不重渲染，保住缩略图回填与滚动位置；重渲染由 afterRender 复原）。
+      .fcard[data-fid] 契约钩子保留：⋯按钮(data-fmore)仍走原菜单。
+   全部消费主题 token，无硬编码底色；带 reduced-motion 降级。
+   ================================================================ */
+
+/* ── 0. 折叠状态变量（供密度档引用，默认值=舒适档基线） ── */
+.fsec{
+  --fd-chev:9px;         /* 折叠 chevron 尺寸 */
 }
-.fsec-caret{
-  width:20px;height:22px;display:grid;place-items:center;flex:none;
-  color:var(--ink4);cursor:pointer;border-radius:6px;
-  transition:transform .18s var(--ease),background .18s var(--ease);
+
+/* ── 1. 紧凑档：网格间距 + 最小列宽收窄（列表视图除外，尊重 viewMode 行为不变红线） ── */
+body.density-compact .fsec{ --bmz-gap:10px; --bmz-mincol:148px; margin-bottom:16px }
+body.density-compact .fsec #grid:not(.list-view){gap:var(--bmz-gap)}
+body.density-compact .fsec #grid.thumb-view{
+  grid-template-columns:repeat(auto-fill,minmax(var(--bmz-mincol),1fr));
 }
-.fsec-caret:hover{color:var(--ink2);background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.fsec-caret svg{width:12px;height:12px}
-.fsec-caret.open{transform:rotate(90deg)}
+/* 紧凑档卡片内边距：thumb 文本区收一档（容器保持零内边距，媒体区仍顶格贴边）；
+   经典网格卡收一档 */
+body.density-compact .fsec #grid .thumb-card .thumb-text{padding:6px 8px 7px;gap:2px}
+body.density-compact .fsec #grid:not(.list-view):not(.thumb-view) > .bm{padding:7px 9px}
+/* 紧凑档分区头同步收紧，保持头部与卡片的节奏一致 */
+body.density-compact .fsec .fsec-head{padding:2px 8px 5px;margin:0 -8px}
+
+/* ── 2. 分区头 chevron：常显小箭头，展开=指向下、折叠=指向右（复用 caret 语义） ── */
+.fsec .fsec-chev{
+  width:var(--fd-chev);height:var(--fd-chev);flex:none;
+  display:inline-grid;place-items:center;
+  color:var(--ink4);
+  transition:transform .22s var(--ease),color .14s;
+}
+.fsec .fsec-chev svg{width:11px;height:11px;stroke-width:2.2}
+.fsec .fsec-head:hover .fsec-chev{color:var(--ink2)}
+.fsec .fsec-head.sec-collapsed .fsec-chev{transform:rotate(-90deg)}
+
+/* ── 3. 折叠显隐：网格/空态提示隐藏 + 头部弱化提示 ── */
+.fsec .fsec-grid.sec-hidden,.fsec .fsec-empty.sec-hidden{display:none}
+.fsec .fsec-head.sec-collapsed .fsec-name{opacity:.72}
+.fsec .fsec-head.sec-collapsed .fsec-more{display:none} /* 折叠时藏 ⋯，避免误触 */
+
+/* ── 4. 键盘可达性：role=button 的分区头获得焦点环（与 kb-focus 视觉语言一致） ── */
+.fsec .fsec-head[data-seckey]:focus-visible{outline:1.5px solid var(--gold);outline-offset:-1.5px;background:var(--hover-bg)}
+
+/* ── 5. 动效降级：减少动态偏好下 chevron 不做旋转过渡 ── */
+@media (prefers-reduced-motion: reduce){
+  .fsec .fsec-chev{transition:none}
+}
 
 /* ===== INJECTED_CSS_END ===== */
 </style></head>
@@ -11303,6 +11341,9 @@ loadAll().then(function(){
     enterApp();
     if(settings.sync.mode!=='off' && settings.sync.autoCheck) setTimeout(autoCheckRemote, 1200);
   }
+  /* R3-A 密度切换：注入工具栏控件并按持久化档位生效（cozy=默认，与 R2 基线零观感差） */
+  ensureDensitySeg();
+  applyDensity();
 });
 </script></body></html>`;
   dl(`star-reader-report-${dateStr}.html`, h, 'text/html');
@@ -11331,6 +11372,44 @@ loadAll().then(function(){
   applyDensity();
 });
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
