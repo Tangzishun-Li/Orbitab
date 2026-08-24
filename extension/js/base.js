@@ -793,10 +793,30 @@ function renderSmart(c){
   const list=visibleBookmarks(); lastList=list;
   $('#crumbs').innerHTML=crumbsHTML();
   $('#viewCount').textContent=`${list.length} 书签`;
-  let head;
+  /* R4-A：star 视图对齐首页新视觉语言——.fsec 分区容器 + 密度 gridCls 联动
+     （与 homeSectionsHTML 同构：分区头可折叠 data-seckey、.fsec-grid 承接 R1-A/R3-A
+     的 airy 密度与紧凑档变量）。榜单排名徽标保留（manual 档前 3 名）。
+     契约钩子 .bm/[data-fav]/data-openf 原样保留（卡片仍由 thumbCardHTML/cardHTML/rowHTML 直出）。
+     recent/all 保持通用平铺形态不变。 */
   if(view.id==='star'){
-    head=headHTML(`<span class="star-gold">★</span> Most Star`, '你加星的书签 · 按访问次数排名');
-  } else if(view.id==='recent'){
+    const vm=settings.ui.viewMode;
+    const cell=(b,i,r)=>vm==='list'?rowHTML(b,i):(vm==='thumb'?thumbCardHTML(b,i,r):cardHTML(b,i,r));
+    const gridCls=vm==='list'?'grid list-view':(vm==='thumb'?'grid thumb-view':'grid');
+    const rank=sortMode==='manual';
+    const cards=list.map((b,i)=>cell(b,i,rank?i+1:0)).join('');
+    const key='smart:star';
+    const headInner='<span class="fsec-dot" style="background:linear-gradient(135deg,var(--gold),var(--gold2))"></span>'
+      +`<span class="fsec-chev" aria-hidden="true">${ic('chev')}</span>`
+      +`<span class="fsec-name"><span class="star-gold">★</span> Most Star</span><span class="fsec-cnt">你加星的书签 · 按访问次数排名 · ${list.length} 项</span>`;
+    const sec=`<div class="fsec"><div class="fsec-head" data-seckey="${key}" role="button" aria-expanded="${isSecCollapsed(key)?'false':'true'}">${headInner}</div>`
+      +(list.length?`<div id="grid" class="fsec-grid ${gridCls}">${cards}</div>`:emptyHTML('给任意书签点亮 ★，它就会出现在这里'))
+      +'</div>';
+    c.innerHTML=sec;
+    afterRender();
+    return;
+  }
+  let head;
+  if(view.id==='recent'){
     head=headHTML('最近添加', '最新加入的 120 个书签');
   } else {
     head=headHTML('全部书签', '跨文件夹的所有书签');
