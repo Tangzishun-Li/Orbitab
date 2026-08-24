@@ -71,6 +71,15 @@ R4 共享文件预判：`extensions.css` 是 A/B 双追加点——**约定 A �
 
 R5 共享文件预判：两执行卡文件集零重叠（B 只动 README+截图 png）→ 合并应零冲突。
 
+### R6 波次所有权表（2026-08-25 R6 编排者定稿）
+
+| 属主卡 | 可写文件 | 说明 |
+|---|---|---|
+| R6-A 快捷键接线 | `star-reader.html`（仅主逻辑 script 块）、`modules/extensions.css`（仅末尾追加）、`modules/keyboard-nav.js`（如需小修） | KeyboardNav.init 接线+__sr_* 桥接实现+设置项开关一体交付；契约钩子（.bm/[data-fav]/data-openf/.fcard[data-fid]/[data-rall]）不得移除；既有 ⌘K/j,k/Enter/Esc 处理器不得移除须共存 |
+| R6-INTEG | `build-inline.js`（如需）、全部合并操作、`star-reader.html`+`extension/*`（仅构建产物再生） | 同惯例 |
+
+R6 共享文件预判：仅一张执行卡独占写入 → 合并应零冲突。
+
 ## 4. API 契约（冻结到字段级）
 
 ### 4.1 ThumbnailService（R1-B 交付，后续轮消费）
@@ -134,7 +143,8 @@ fetch(base.replace(/\/+$/,'') + '/api/screenshot?url=' + encodeURIComponent(url)
 4. ~~【视觉】分区头色点用文件夹色、hover 微动效~~ —— R1-A 已消费：色点按 dotHue 渐变（star-reader.html:5529）、hover scale/背景/入场动画+reduced-motion 全套（extensions.css:2114-2144）。剩余「暗色主题核查」小额项并入后续轮。—— **R4-B 已消费**（7 款 data-skin 跨皮肤核查+修复，见 §3 R4 表）。
 5. ~~【Most Star】最近常用区对齐新视觉语言。（grep：仅 :4774/:5416 文案与导航项，「榜单」本体未对齐 R1 视觉语言）~~ —— **R4-A 主线已消费**（renderSmart star 分支仍走通用 headHTML+cardsHTML 平铺，无 .fsec 分区容器、无密度联动）。
 6. ~~【文档】README 截图与功能描述更新。~~ —— **R4-C 已消费**（核心能力清单零处提及缩略图/密度/折叠，补 R1-R3 新能力）。
-7. 【视觉】smart 视图平铺区对齐 .fsec 新视觉语言。—— **R5 主线**（grep 取证：R4-A 仅对齐 star 分支 star-reader.html:6003-6019 且注释明言「recent/all 保持通用平铺形态不变」；recent :6021 / 全部书签 :6023 走 headHTML+cardsHTML 平铺无 .fsec 容器与密度联动；搜索结果 renderSearch :6029-6035 同样平铺；归档区 renderArchive :6105 附近 headHTML+cardsHTML 无容器）。
+7. 【视觉】smart 视图平铺区对齐 .fsec 新视觉语言。—— **R5 主线已消费**（R5-A 交付 smart:recent/all/search:<key>/archive 四区 .fsec 分区容器+密度 gridCls+折叠，INTEG 冒烟 25/25 并修复 rall 截胡 bug）。
+8. 【交互】modules/keyboard-nav.js 快捷键系统接线启用。—— **R6 主线**（grep 取证：KeyboardNav 定义并 global 导出 keyboard-nav.js:211、随 build-inline 注入 star-reader.html:15427，但 init() 全库零调用（唯一 .init() 调用是 ThemeEngine :15093）；其 16 个 __sr_* 桥接钩子全库零定义（star-reader.html:6904 注释明言「window.__sr_* 全局均未接线」）；内联帮助承诺的「设置中可启用/关闭」开关不存在（settings.ui 仅 viewMode/collapsed/density :5371-5438）；⌘K 命令面板已有但无 > 前缀命令路由 getCmdActions :8922 仅纯文本过滤；zen-mode CSS 已备 :9350 无任何触发器）。
 
 ## 8. 决策门（挂账，需用户确认，勿自行推进）
 
@@ -164,3 +174,4 @@ fetch(base.replace(/\/+$/,'') + '/api/screenshot?url=' + encodeURIComponent(url)
 - 2026-08-25 R4-INTEG 收口：按 A(7463974 Most Star .fsec 对齐)→B(b9bac49 7 款皮肤兜底变量块+token 化)→C(226b1a4 README 对齐) 序并入 main；extensions.css EOF 双追加冲突按约定双方保留（A 金色补规则+B 跨皮肤收尾块）。门禁全过——①双构建绿+GUARD OK（0 assignments），并修复 build-inline.js strip 不回收注入包装换行的历史遗留幂等缺陷（每轮构建净增 ~21 空行、main 基线同样中招非 R4 引入；修复后完整构建复跑两轮产物字节级一致）；②代码文件冲突标记清零；③extension/js 22 文件 node --check 绿+manifest JSON 合法；④headless Edge(151) file:// 真浏览器冒烟 31/31——star 新形态（.fsec-head[smart:star]+密度 gridCls+金色 token 联动）、密度两档+持久化、折叠显隐+aria+刷新保留、跨皮肤引擎切换（aurora/ink-night/hc）+浅皮 --tile-l:36% 翻转+hc chevron #e0e0e0+thumb-media 蒙版 token 化、皮肤/密度/折叠刷新持久化全链路、0 console error，墨夜紧凑+极光舒适截图目检无破损；产物再生 star-reader.html 962KB/newtab 258KB。main fast-forward 至收口线+tag r4-integrated。遗留：NAS 截图服务端部署仍挂 §8 决策门；README 主截图 block8-01 为 R1 前旧界面（R4-C 占位说明，新截图归后续编排者）；候选池待 R5 编排者盘点。
 - 2026-08-25 R5 编排者接棒：核对 main=467d98d 含 r4-integrated tag（origin 已同步推送）；板上仅本卡 running 无并行编排者。候选池 §7 六项全被 R1-R4 消费清空，按卡规代码 grep 取证挖新空白并登记第 7 项——主线=【smart 视图平铺区对齐】R4-A 注释自留欠账「recent/all 保持通用平铺形态不变」(:6002)：recent/全部书签 headHTML+cardsHTML 平铺无 .fsec 容器/密度联动/折叠，搜索结果与归档区同样平铺；副线=【README 主截图替换】R4-INTEG 遗留移交：block8-01-main.png 为 R1 前旧界面，headless Edge 重截。已排除候选：书签内搜索/命令面板（cmdInput :5185+⌘K 已有）、导入导出（Netscape+JSON 双格式 parseNetscape :5659/exportNetscape :5719 已有）、仪表盘列表化风险（dashboard-grid 卡片网格已有）、次级视图跨皮肤核查（文学层 lit-empty 等全 token 化 :4588-4606 无硬编码）。所有权表换 R5 届：R5-A smart 视图对齐（star-reader.html 主逻辑/extensions.css EOF）、R5-B README 截图（README.md/screenshots/block8-01-main.png 独占）。开卡 R5-A(fl-style)/R5-B(fl-workbench)/R5-INTEG(fl-integ)/NEXT-R6 门禁续链。
 - 2026-08-25 R5-INTEG 收口：按 A(3f52da0 smart 四区 .fsec 分区容器)→B(9bc714f README 主截图替换) 零文件重叠并入 main；构建再生落位 R5-A 追加 CSS 块（双绿+GUARD OK 0 assignments、幂等复跑零增量、extension/js 22 文件 node --check 绿、manifest JSON 合法）；门禁④ headless Edge(151) file:// 真浏览器冒烟 25/25——smart:recent/all/search:<key>/archive 四区容器与 seckey 命名、搜索关键字 esc 注入防护（img 节点不落地）、归档区 rall「全部恢复」全链路+空态、密度两档持久化+thumb 模式 [data-fav] 契约、折叠显隐/aria/刷新保留、0 console error；**冒烟抓出真 bug 并当场修复**：点击委托折叠分支(star-reader.html:6690)先于 data-rall 分支消费且仅排除 [data-fmore]，rall 芯片在分区头内被截胡成折叠切换，修复=折叠排除条件补 !t.closest('[data-rall]')（92e1439），探针验证 restore 执行且 collapsed 存储零污染；坑：冒烟复跑必须换全新 user-data-dir，残留 profile 的 sec:smart:archive 折叠键会伪装成回归假失败。tag r5-integrated @ e9810dc，证据 %TEMP%/r5integ_evid/。遗留：视觉验收截图归编排者；候选池清空待 R6 编排者 grep 取证。
+- 2026-08-25 R6 编排者接棒：核对 main=87d3cd3 含 r5-integrated tag（origin 已同步）；板上仅本卡 running 无并行编排者。候选池 §7 七项全被 R1-R5 消费清空，按卡规代码 grep 取证登记第 8 项——主线=【快捷键接线】modules/keyboard-nav.js 完整实现（分发器+帮助面板+16 个 __sr_* 桥接钩子）随构建注入却整体休眠：init() 全库零调用、__sr_* 零定义（:6904 注释自留欠账）、帮助承诺的设置开关不存在；接线目标全部现成（搜索框 #search/命令面板 openCmdPalette/zen-mode CSS :9350/exportNetscape :5755 等）。副线=【⌘K 命令面板 > 前缀路由】帮助映射承诺的 >archive/>tag/>export 等九组前缀命令 getCmdActions(:8922) 未实现，与主线同域并入 R6-A 一体交付。已排除候选：SearchEnhanced 接线（重复检测已有 nav-dupes 视图 :8933 覆盖，全文检索字段超集风险大）、OcrEngine/ContentFetcher 直连（reader 内已有入口 summarizeBookmark/fetchBookmarkContent :20490）、视觉类（R1/R4 两轮已覆盖）。所有权表换 R6 届：R6-A 快捷键接线+前缀路由（star-reader.html 主逻辑/extensions.css EOF/keyboard-nav.js 如需小修）。开卡 R6-A(fl-style)/R6-INTEG(fl-integ)/NEXT-R7 门禁续链。
