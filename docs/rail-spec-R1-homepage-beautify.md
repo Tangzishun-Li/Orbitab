@@ -50,6 +50,17 @@ R2 共享文件预判：`star-reader.html` 仅 R2-A 写；`extensions.css` 仅 R
 
 R3 共享文件预判：两执行卡文件集零重叠 → 合并应零冲突。
 
+### R4 波次所有权表（2026-08-25 R4 编排者定稿）
+
+| 属主卡 | 可写文件 | 说明 |
+|---|---|---|
+| R4-A Most Star 对齐 | `star-reader.html`（仅主逻辑 script 块）、`modules/extensions.css`（仅末尾追加） | star 视图对齐 .fsec 分区容器+密度联动；契约钩子（.bm/[data-fav]/data-openf）不得移除 |
+| R4-B 暗色主题核查 | `star-reader.html`（仅 `<style>` 内既有 [data-skin] 变量块）、`modules/extensions.css`（仅末尾追加） | 7 款皮肤逐一核查 R1-R3 新样式观感，修变量不改布局结构 |
+| R4-C README 更新 | `README.md`（唯一写入者） | 补 R1-R3 新能力描述与截图占位；不碰代码文件 |
+| R4-INTEG | `build-inline.js`（如需）、全部合并操作、`star-reader.html`+`extension/*`（仅构建产物再生） | 同惯例 |
+
+R4 共享文件预判：`extensions.css` 是 A/B 双追加点——**约定 A 先 B 后按合并序自然排队，冲突仅限 EOF 追加行，双方保留即可**；`star-reader.html` A 写主逻辑、B 写 style 块，区块不相交 → 合并应近零冲突。
+
 ## 4. API 契约（冻结到字段级）
 
 ### 4.1 ThumbnailService（R1-B 交付，后续轮消费）
@@ -110,9 +121,9 @@ fetch(base.replace(/\/+$/,'') + '/api/screenshot?url=' + encodeURIComponent(url)
 1. ~~【接线】ThumbnailService 接入书签卡渲染~~ —— R2-A 已消费（6d4eb6b，favicon 层+卡片形态；截图插槽按 §4.1b 休眠）。
 2. 【密度】紧凑/舒适两档密度切换（记住偏好），分区头可折叠。—— **R3 主线**（grep 取证：viewMode 仅 grid/thumb 卡片形态切换 star-reader.html:6430；首页 .fsec-head 无折叠逻辑，collapsed 表仅侧栏树在用 :5430/6152）。
 3. 【扩展侧】extension/newtab.html 在真实浏览器加载冒烟（manifest/icons 一致性核对）。—— **R3 副线**（R2-B 仅 node 层 manifest 核对，真机 Chrome 加载未做）。
-4. ~~【视觉】分区头色点用文件夹色、hover 微动效~~ —— R1-A 已消费：色点按 dotHue 渐变（star-reader.html:5529）、hover scale/背景/入场动画+reduced-motion 全套（extensions.css:2114-2144）。剩余「暗色主题核查」小额项并入后续轮。
-5. 【Most Star】最近常用区对齐新视觉语言。（grep：仅 :4774/:5416 文案与导航项，「榜单」本体未对齐 R1 视觉语言）
-6. 【文档】README 截图与功能描述更新。
+4. ~~【视觉】分区头色点用文件夹色、hover 微动效~~ —— R1-A 已消费：色点按 dotHue 渐变（star-reader.html:5529）、hover scale/背景/入场动画+reduced-motion 全套（extensions.css:2114-2144）。剩余「暗色主题核查」小额项并入后续轮。—— **R4-B 已消费**（7 款 data-skin 跨皮肤核查+修复，见 §3 R4 表）。
+5. ~~【Most Star】最近常用区对齐新视觉语言。（grep：仅 :4774/:5416 文案与导航项，「榜单」本体未对齐 R1 视觉语言）~~ —— **R4-A 主线已消费**（renderSmart star 分支仍走通用 headHTML+cardsHTML 平铺，无 .fsec 分区容器、无密度联动）。
+6. ~~【文档】README 截图与功能描述更新。~~ —— **R4-C 已消费**（核心能力清单零处提及缩略图/密度/折叠，补 R1-R3 新能力）。
 
 ## 8. 决策门（挂账，需用户确认，勿自行推进）
 
@@ -137,3 +148,4 @@ fetch(base.replace(/\/+$/,'') + '/api/screenshot?url=' + encodeURIComponent(url)
 - 2026-08-24 R2 hotfix-2（缩略图数据丢失+无手动添加入口）：用户报测试过程缩略图数据被删光且无法自行添加。取证三根因：①takeSnapshot 永久剥离 icon 字段而 restoreSnapshot 的补偿只从「当前库」找——当前库 icon 已空时回滚即永久丢失（headless 复现成立）；②编辑抽屉根本没有图标字段，用户无任何手动设置入口；③icon 无类型防线。修复四处——takeSnapshot 不再剥 icon；restoreSnapshot 补偿升三级来源（当前库→快照自身→空）；repairData 归一化 typeof icon==='string'；抽屉新增 dwIcon 图标字段+保存时 ThumbnailService.clear(url) 定点失效该站点正负缓存（clear 支持 url/host 定点，无参全量清语义不变）。门禁：双构建绿+GUARD OK、headless 冒烟事故链回滚恢复/定点清理/抽屉存图标/扩展版启动全过、hotfix-1 的 thumb-bg/is-fav/_thumbWired 改动幸存核验。遗留：用户已被抹掉的 icon 数据无法凭空再生（旧快照本就无 icon）——扩展环境下次渲染起由本地 _favicon 层自动回填兜底，特殊站点用新 dwIcon 入口手动贴图。
 - 2026-08-24 R3-A 交付（本会话直做，趁 token 免费窗口）：密度两档 ui.density(cozy/compact) 持久化+工具栏 densitySeg 分段控件；首页分区头 caret 折叠复用 collapsed 表（sec: 前缀防侧栏树串键），折叠不渲染网格本体省 DOM；顺手加固 loadAll——idbGet 失败 catch 降级空库继续启动（headless file:// 实测 IDB Internal error 会断整个 init 链白屏）。同提交并入并行会话 hotfix-2（快照剥 icon/回滚补偿/dwIcon 字段/clear(url) 定点失效，见上一行 hotfix 记录与提交 8f27d6a 说明）。冒烟：密度切换+折叠状态刷新后保留、IDB 降级启动正常。R3-B 静态半场完成（docs/冒烟-扩展真浏览器.md），真机加载留持卡人。候选池【密度】消费勾销。
 - 2026-08-24 R3-INTEG 收口：按 A(718cddf 密度两档+全分区折叠+aria 状态机)→B(dc2ab73 扩展真浏览器冒烟全量档) 并入 main。调和：并行会话曾直推 main 简化版 R3-A+hotfix 链——合并摘其密度/折叠实现（caret 重渲染式+data-den 段控+静态标记），hotfix 成果全保留（thumb-bg/is-fav/_thumbWired 元素级去重/dwIcon/快照 icon 三级补偿/clear(url)/IDB 降级）；B add/add 冲突以持卡人 376 行全量档替换占位档。门禁：双构建绿+GUARD OK（幂等复跑零增量）、冲突标记清零、extension/js 22+1 node --check 绿、file:// 真浏览器冒烟 PASS（headless Edge 151+idbPut 种库：密度 compact 切换/持久化、折叠 aria+显隐+刷新保留、0 console error）。收口修两处：①R3-A 启动尾巴被历史遗留双 init 块死区吞掉（报表模板裸 </script> 截断 script0），移入存活 init（c5df48a）；②折叠显隐被 #grid ID 选择器压制，补 !important（630098c）；产物再生 4a70b17。main fast-forward+tag r3-integrated。遗留：候选池【Most Star 对齐】【暗色主题核查】【README 更新】待 R4。
+- 2026-08-25 R4 编排者接棒：核对 main=3e3370d 含 r3-integrated tag；板上仅本卡 running 无并行编排者（run24 崩溃后 run25 重启接手）。候选池三项 grep 取证全为真空白——主线=【Most Star 对齐】renderSmart star 分支仍走通用 headHTML(:5700)+cardsHTML 平铺(:5818)无 .fsec 容器与密度联动；副线=【暗色主题核查】7 款 data-skin 皮肤(:846-1339)从未核查 R1-R3 新样式观感；【README 更新】核心能力清单零处提及缩略图/密度/折叠。所有权表换 R4 届：R4-A Most Star 对齐（star-reader.html 主逻辑/extensions.css EOF）、R4-B 皮肤核查（star-reader.html style 变量块/extensions.css EOF）、R4-C README 更新（README.md 独占）。开卡 R4-A(fl-style)/R4-B(fl-arch)/R4-C(fl-workbench)/R4-INTEG(fl-integ)/NEXT-R5 门禁续链。
