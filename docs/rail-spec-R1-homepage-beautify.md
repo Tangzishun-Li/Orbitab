@@ -40,6 +40,16 @@
 
 R2 共享文件预判：`star-reader.html` 仅 R2-A 写；`extensions.css` 仅 R2-A 追加；`manifest.json` 仅 R2-B 写 → 合并应零冲突。
 
+### R3 波次所有权表（2026-08-24 R3 编排者定稿）
+
+| 属主卡 | 可写文件 | 说明 |
+|---|---|---|
+| R3-A 密度+折叠 | `star-reader.html`（仅主逻辑 script 块）、`modules/extensions.css`（仅末尾追加） | 密度切换与分区折叠同占这两个文件，故一体交付防双写冲突 |
+| R3-B 扩展冒烟 | `docs/冒烟-扩展真浏览器.md`（新建）、`extension/manifest.json`（如需小修） | 只冒烟+记录；star-reader.html 源码级 bug 只写进冒烟文档留下一轮，不得改源码 |
+| R3-INTEG | `build-inline.js`（如需）、全部合并操作、`star-reader.html`+`extension/*`（仅构建产物再生） | 同惯例 |
+
+R3 共享文件预判：两执行卡文件集零重叠 → 合并应零冲突。
+
 ## 4. API 契约（冻结到字段级）
 
 ### 4.1 ThumbnailService（R1-B 交付，后续轮消费）
@@ -97,11 +107,11 @@ fetch(base.replace(/\/+$/,'') + '/api/screenshot?url=' + encodeURIComponent(url)
 
 ## 7. 已登记候选（后续轮选题池，按优先级）
 
-1. 【接线】ThumbnailService 接入书签卡渲染（缩略图在上、文字在下，小新同学式）——视 R1-B 调研结论选本地层或服务端方案。
-2. 【密度】紧凑/舒适两档密度切换（记住偏好），分区头可折叠。
-3. 【扩展侧】extension/newtab.html 在真实浏览器加载冒烟（manifest/icons 一致性核对）。
-4. 【视觉】分区头色点用文件夹色、hover 微动效、暗色主题核查（theme-engine 兼容）。
-5. 【Most Star】最近常用区对齐新视觉语言。
+1. ~~【接线】ThumbnailService 接入书签卡渲染~~ —— R2-A 已消费（6d4eb6b，favicon 层+卡片形态；截图插槽按 §4.1b 休眠）。
+2. 【密度】紧凑/舒适两档密度切换（记住偏好），分区头可折叠。—— **R3 主线**（grep 取证：viewMode 仅 grid/thumb 卡片形态切换 star-reader.html:6430；首页 .fsec-head 无折叠逻辑，collapsed 表仅侧栏树在用 :5430/6152）。
+3. 【扩展侧】extension/newtab.html 在真实浏览器加载冒烟（manifest/icons 一致性核对）。—— **R3 副线**（R2-B 仅 node 层 manifest 核对，真机 Chrome 加载未做）。
+4. ~~【视觉】分区头色点用文件夹色、hover 微动效~~ —— R1-A 已消费：色点按 dotHue 渐变（star-reader.html:5529）、hover scale/背景/入场动画+reduced-motion 全套（extensions.css:2114-2144）。剩余「暗色主题核查」小额项并入后续轮。
+5. 【Most Star】最近常用区对齐新视觉语言。（grep：仅 :4774/:5416 文案与导航项，「榜单」本体未对齐 R1 视觉语言）
 6. 【文档】README 截图与功能描述更新。
 
 ## 8. 决策门（挂账，需用户确认，勿自行推进）
@@ -121,3 +131,4 @@ fetch(base.replace(/\/+$/,'') + '/api/screenshot?url=' + encodeURIComponent(url)
 - 2026-08-24 R1-INTEG 收口：按 C(821cfb3 健壮性三连)→A(9496cf1 视觉深化112行)→B(e5a735c ThumbnailService骨架+调研文档) 三分支零冲突并入 main；thumbnail-service.js 已入 build-inline 注入清单（18 模块块）；门禁全过——双构建绿+GUARD OK、代码文件冲突标记清零、file:// 冒烟 8/8（ThumbnailService 定义/.fsec 契约钩子/renderFolder/addBookmark/deleteBookmarks 全在），tag `r1-integrated`。star-reader.html 886449→927851 B、extensions.css +112 行、extension/newtab.html 再生 240KB。遗留：缩略图接线未做（R2 头号候选）；B 的 NAS 服务端方案属 §8 决策门待用户拍板；视觉验收截图归编排者。
 - 2026-08-24 R2 编排者接棒：核对 main=5a17ebb 含 r1-integrated tag；板上无并行编排者（t_f64f4ced 名义续链卡已 no-op 让位）。R2 主线判定=「ThumbnailService 接入书签卡渲染」，依据 R1-B 调研结论拆两半：favicon 兜底接线+卡片形态本轮做；NAS 服务端部署挂 §8 决策门，客户端截图插槽按「配置了才生效」休眠实现（§4.1b 契约）。所有权表换 R2 届：R2-A 接线+形态（thumbnail-service.js/star-reader.html 主逻辑/extensions.css EOF）、R2-B 扩展侧（manifest.json +favicon 权限）。开卡 R2-A(fl-style)/R2-B(fl-workbench)/R2-INTEG(fl-integ)/NEXT-R3(t_5408ddb8 门禁续链)。
 - 2026-08-24 R2-INTEG 收口：按 A(6d4eb6b 缩略图接线+卡片形态)→B(4b46583 manifest+favicon 权限) 零冲突并入 main；门禁全过——双构建绿+GUARD OK（0 assignments）、代码文件冲突标记清零、file:// 冒烟 16/16（休眠语义：未配置 NAS 时 get()/prefetch 零 fetch；配置后 get() 同步路径仍零截图请求且不等待；prefetch 队列去重+Bearer 鉴权+缓存回填；data-fav/thumbCardHTML/wireThumbBackfill 契约钩子全在；extension/js 22 文件 node --check 绿）、manifest JSON 合法仅 +favicon。tag `r2-integrated`。遗留：NAS 截图服务端部署仍挂 §8 决策门（不部署则只有 favicon 兜底）；视觉验收截图归编排者；候选池【密度切换】【扩展侧真浏览器冒烟】【分区头色点+hover】待 R3 编排者定夺。
+- 2026-08-24 R3 编排者接棒：核对 main=932ed03 含 r2-integrated tag、板上无并行编排者。候选池取证后定盘——主线=【密度】紧凑/舒适两档密度切换+分区头可折叠（真空白，见 §7 取证）；副线=【扩展侧】newtab 真浏览器冒烟；色点/hover 判已消费勾销（R1-A 交付）。所有权表换 R3 届：R3-A 密度+折叠一体交付（star-reader.html 主逻辑/extensions.css EOF）、R3-B 扩展冒烟（新冒烟文档/manifest 小修权）。开卡 R3-A(fl-style)/R3-B(fl-workbench)/R3-INTEG(fl-integ)/NEXT-R4 门禁续链。
