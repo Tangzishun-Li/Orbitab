@@ -2385,6 +2385,8 @@ html[data-skin="custom"] .land-title{letter-spacing:.02em}
 
 
 
+
+
 /* ===== INJECTED_CSS_START ===== */
 /* ================================================================
    extensions.css — All Feature Views (Block 10-12)
@@ -4575,6 +4577,14 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
   .fsec #grid .thumb-card:hover:not(.selected){transform:none}
 }
 
+/* ── E. hotfix(R2-A回归修复)：favicon 回填形态——居中 contain 大图标。
+   截图层（source=screenshot）仍走基础 .thumb-shot 全幅 cover；
+   favicon 是 64px 小图，全幅拉伸必糊，故加 .is-fav 覆盖为居中不放大。 ── */
+img.thumb-shot.is-fav{
+  object-fit:contain;padding:12%;
+  background:transparent;opacity:.92;
+}
+
 /* ===== INJECTED_CSS_END ===== */
 </style></head>
 <body>
@@ -5499,7 +5509,7 @@ function renderFolder(c){
   const list=visibleBookmarks();
   lastList=list;
   $('#crumbs').innerHTML=crumbsHTML();
-  $('#viewCount').textContent=`${list.length} 书签 · ${subs.length} 文件夹`;
+  $('#viewCount').textContent=`${fid?list.length:Object.values(DB.bookmarks).filter(b=>!b.archived).length} 书签 · ${subs.length} 文件夹`;
   /* 首页（根目录）：按文件夹分区直出书签缩略卡，取代大盒子文件夹卡片 */
   if(!fid && subs.length){
     /* R1-C 大库防护：template 解析 + DocumentFragment 一次性挂载，
@@ -5704,29 +5714,34 @@ function thumbShot(b){
   return (h&&h.screenshot)?h.screenshot:'';
 }
 /* R2-A 缩略图接线：骨架同步渲染（favicon 角标兜底，零阻塞），
-   ThumbnailService 异步取到真图后回填 .thumb-shot；null 时保持 letterTile 原样。 */
+   ThumbnailService 异步取到真图后回填 .thumb-shot；null 时保持 letterTile 原样。
+   hotfix：去重键改为卡片 DOM 元素本身——旧版按书签 id 永久缓存，
+   卡片重渲染换新元素后永不回填（缩略图消失的根因之一）。 */
 const _thumbWired=new Set();
 function wireThumbBackfill(){
   if(!window.ThumbnailService||typeof window.ThumbnailService.get!=='function') return;
+  for(const k of _thumbWired) if(!k.isConnected) _thumbWired.delete(k); // 清理已下屏元素，防集合无限增长
   $$('#content .thumb-card.bm[data-id]').forEach(el=>{
+    if(_thumbWired.has(el)) return;                // 同一 DOM 元素只接一次
     const id=el.dataset.id;
-    if(_thumbWired.has(id)) return;
     const b=DB.bookmarks[id];
     const url=b&&b.url;
-    if(!url) { _thumbWired.add(id); return; }
-    _thumbWired.add(id);
+    if(!url) { _thumbWired.add(el); return; }
+    _thumbWired.add(el);
     try{ window.ThumbnailService.get(url).then(r=>{
       if(!r||!r.thumb) return;                       // null → letterTile 兜底已在线，不动
-      const live=document.querySelector('.thumb-card.bm[data-id="'+id+'"] .thumb-media');
-      if(!live) return;                              // 卡片已被重渲染替换，等下一轮
-      if(live.querySelector('img.thumb-shot')) return;
+      /* 回填目标优先原元素；若已被重渲染替换则找当前同 id 卡片（新元素下一轮也会重接，双保险） */
+      const live=(el.isConnected?el:document.querySelector('.thumb-card.bm[data-id="'+id+'"]'));
+      const media=live&&live.querySelector('.thumb-media');
+      if(!media) return;
+      if(media.querySelector('img.thumb-shot')) return;
       const img=new Image();
-      img.className='thumb-shot';
+      img.className='thumb-shot'+(r.source==='screenshot'?'':' is-fav');
       img.alt='';
       img.loading='lazy';
       img.dataset.shotfallback='1';                  // 加载失败由全局 error 监听移除
       img.src=r.thumb;
-      live.appendChild(img);
+      media.appendChild(img);
     }).catch(()=>{}); }catch(err){}
   });
 }
@@ -5742,6 +5757,7 @@ function thumbCardHTML(b,i,rank){
     <span class="card-check" data-ck="${b.id}">${ic('check')}</span>
     ${inArch?`<button class="card-star arch-rs" data-restore="${b.id}" title="恢复到原位置">${ic('restore')}</button>`:`<button class="card-star" data-star="${b.id}" title="${b.starred?'取消星标':'标为常用'}">${ic('star')}</button>`}
     <div class="thumb-media" style="background:linear-gradient(160deg,hsl(${hue} 24% 26%),hsl(${(hue+40)%360} 20% 15%))">
+      ${b.icon?`<img class="thumb-bg" src="${b.icon}" alt="" loading="lazy" data-bgfallback="1">`:''}
       <div class="thumb-favi" data-fav>${favHTML(b)}</div>
       ${rank&&!b.starred&&rank<=3?`<span class="card-rank" style="color:${rank===1?'var(--gold)':rank===2?'var(--rank2)':'var(--rank3)'}">${String(rank).padStart(2,'0')}</span>`:''}
       ${shot?`<img class="thumb-shot" src="${shot}" alt="" loading="lazy" data-shotfallback="1">`:''}
@@ -11209,6 +11225,44 @@ loadAll().then(function(){
   }
 });
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

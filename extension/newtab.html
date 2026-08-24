@@ -2385,6 +2385,8 @@ html[data-skin="custom"] .land-title{letter-spacing:.02em}
 
 
 
+
+
 /* ===== INJECTED_CSS_START ===== */
 /* ================================================================
    extensions.css — All Feature Views (Block 10-12)
@@ -4575,6 +4577,14 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
   .fsec #grid .thumb-card:hover:not(.selected){transform:none}
 }
 
+/* ── E. hotfix(R2-A回归修复)：favicon 回填形态——居中 contain 大图标。
+   截图层（source=screenshot）仍走基础 .thumb-shot 全幅 cover；
+   favicon 是 64px 小图，全幅拉伸必糊，故加 .is-fav 覆盖为居中不放大。 ── */
+img.thumb-shot.is-fav{
+  object-fit:contain;padding:12%;
+  background:transparent;opacity:.92;
+}
+
 /* ===== INJECTED_CSS_END ===== */
 </style></head>
 <body>
@@ -4845,6 +4855,44 @@ loadAll().then(function(){
   }
 });
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
