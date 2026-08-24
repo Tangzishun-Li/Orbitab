@@ -2249,3 +2249,13 @@ body.density-compact .fsec .fsec-head{padding:2px 8px 5px;margin:0 -8px}
 @media (prefers-reduced-motion: reduce){
   .fsec .fsec-chev{transition:none}
 }
+
+/* ================================================================
+   R4-A · Most Star 视图对齐（追加块）
+   ----------------------------------------------------------------
+   renderSmart star 分支改用 .fsec 分区容器后，★ 徽标脱离了
+   .view-head h1 作用域（star-reader.html:272 的金色规则不再命中），
+   在 .fsec-name 作用域补一条等价金色规则。
+   ================================================================ */
+.fsec .fsec-name .star-gold{color:var(--gold)}
+
