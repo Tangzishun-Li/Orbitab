@@ -2322,3 +2322,26 @@ html[data-skin="hc"] .fsec .thumb-card .thumb-favi{border-color:rgba(255,255,255
 
 /* ── 3. hc 高对比度收尾（仅 hc 生效；分区头焦点环已由 R4-B 块加粗，此处只提亮动作芯片） ── */
 html[data-skin="hc"] .fsec .fsec-act{color:var(--ink2)}
+
+/* ================================================================
+   R6-A 追加块：KeyboardNav 快捷键接线视觉层
+   范围：① kb-focus 光标焦点环（R1-C 引入 KB_FOCUS_CLS 但全库从未有
+      对应 CSS 规则——本块补齐欠账，视觉语言与 fsec-head focus-visible 一致）；
+      ② body.kb-off 徽标态（设置开关关闭快捷键时顶栏提示）。
+   全部消费主题 token，无硬编码底色；契约钩子 .bm/[data-fav]/data-openf/
+   .fcard[data-fid]/[data-rall] 不受影响。
+   ================================================================ */
+
+/* ── 1. 键盘光标焦点环（j/k 遍历当前落点；卡片与分区头通用） ── */
+.kb-focus{
+  outline:2px solid var(--gold);
+  outline-offset:-2px;
+  box-shadow:0 0 0 4px color-mix(in srgb, var(--gold) 18%, transparent);
+}
+.bm.kb-focus{ z-index:1; }
+.fsec .fsec-head.kb-focus{ background:var(--hover-bg); }
+
+/* ── 2. 动效降级：减少动态偏好下焦点环不做过渡 ── */
+@media (prefers-reduced-motion: reduce){
+  .kb-focus{ transition:none }
+}

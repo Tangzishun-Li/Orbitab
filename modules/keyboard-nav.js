@@ -77,6 +77,11 @@
       const typing = tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable;
       if (typing) return;
 
+      // R6-A 小修①：Alt 组合键不参与单键分发（防 AltGr/浏览器快捷键误触）
+      if (e.altKey) return;
+      // R6-A 小修②：命令面板/抽屉/功能视图/帮助弹层打开时让位（主逻辑块提供 __sr_keysBlocked）
+      if (typeof global.__sr_keysBlocked === "function" && global.__sr_keysBlocked()) return;
+
       const ctrl = e.ctrlKey || e.metaKey;
       const shift = e.shiftKey;
       const key = e.key;
@@ -113,7 +118,7 @@
           e.preventDefault();
           if (global.__sr_focusSearch) global.__sr_focusSearch();
           break;
-        case key === "?" && !ctrl && !shift:
+        case key === "?" && !ctrl:
           e.preventDefault();
           this.showHelp();
           break;
@@ -133,7 +138,7 @@
           e.preventDefault();
           if (global.__sr_newFolder) global.__sr_newFolder();
           break;
-        case (key === "*" || key === "s"):
+        case (key === "*" || key === "s") && !ctrl:
           e.preventDefault();
           if (global.__sr_toggleStar) global.__sr_toggleStar();
           break;
@@ -141,11 +146,11 @@
           e.preventDefault();
           if (global.__sr_editTags) global.__sr_editTags();
           break;
-        case key === "r":
+        case key === "r" && !ctrl:
           e.preventDefault();
           if (global.__sr_fetchContent) global.__sr_fetchContent();
           break;
-        case (key === "S" && shift):
+        case key === "S" && shift && !ctrl:
           e.preventDefault();
           if (global.__sr_summarizeSelected) global.__sr_summarizeSelected();
           break;
@@ -155,7 +160,7 @@
             if (global.__sr_deleteSelected) global.__sr_deleteSelected();
           }
           break;
-        case key === "v":
+        case key === "v" && !ctrl:
           e.preventDefault();
           if (global.__sr_toggleSelect) global.__sr_toggleSelect();
           break;

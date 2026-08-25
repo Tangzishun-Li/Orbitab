@@ -5297,7 +5297,7 @@ const LS = { db:'sr.db.v1', set:'sr.settings.v1', snap:'sr.snapshots.v1', clip:'
 let DB = emptyDB();
 function emptyDB(){ return { folders:{}, folderOrder:{root:[]}, bookmarks:{}, bookmarkOrder:{root:[]}, meta:{createdAt:Date.now(), updatedAt:0} }; }
 let settings = { sync:{mode:'off', webdav:{url:'',user:'',pass:''}, s3:{endpoint:'',region:'us-east-1',ak:'',sk:'',bucket:'',key:'bookmarks/star-reader.json'}, nas:{url:'',apiKey:''}, autoCheck:true, lastPush:0, lastPull:0},
-  llm:{base:'', key:'', model:'', preset:'custom', extra:''}, healthCheck:{nasUrl:'', enabled:false}, ui:{viewMode:'grid', collapsed:{}, density:'cozy'},
+  llm:{base:'', key:'', model:'', preset:'custom', extra:''}, healthCheck:{nasUrl:'', enabled:false}, ui:{viewMode:'grid', collapsed:{}, density:'cozy', keysEnabled:true},
   skin:'star-orbit',
   sky:{ intensity:70, aurora:true, parallax:true, shootingStars:true, shimmer:true, orbitBrightness:60 },
   content:{ fetchMode:'auto', timeout:30, localProxyUrl:'', corsProxy:'', minLength:200, fetchImages:false },
@@ -5368,7 +5368,9 @@ function loadAll(){
     try{ var s=localStorage.getItem(LS.set); if(s) settings=deepMerge(settings, JSON.parse(s)); }catch(e){}
 window.settings = settings; /* 供 ThemeEngine 读取/持久化（含自定义主题） */
     try{ var cl=localStorage.getItem(LS.clip); if(cl) clip=JSON.parse(cl); }catch(e){}
-    try{ var u=localStorage.getItem(LS.ui); if(u){ var o=JSON.parse(u); if(o.viewMode) settings.ui.viewMode=o.viewMode; if(o.collapsed) settings.ui.collapsed=o.collapsed; if(o.density==='cozy'||o.density==='compact') settings.ui.density=o.density; } }catch(e){}
+    try{ var u=localStorage.getItem(LS.ui); if(u){ var o=JSON.parse(u); if(o.viewMode) settings.ui.viewMode=o.viewMode; if(o.collapsed) settings.ui.collapsed=o.collapsed; if(o.density==='cozy'||o.density==='compact') settings.ui.density=o.density;
+      if(typeof o.keysEnabled==='boolean') settings.ui.keysEnabled=o.keysEnabled; } }catch(e){}
+    if(settings.ui.keysEnabled===undefined) settings.ui.keysEnabled=true;
     if(settings.ui.collapsed && typeof settings.ui.collapsed!=='object'){ try{ settings.ui.collapsed=JSON.parse(settings.ui.collapsed); }catch(e){ settings.ui.collapsed={}; } }
     if(!settings.ui.density) settings.ui.density='cozy';
     if(repairData()) persist();
@@ -5435,7 +5437,13 @@ function repairData(){
 function deepMerge(a,b){ const o=Array.isArray(a)?a.slice():Object.assign({},a); for(const k in b){ if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])) o[k]=deepMerge(a[k]||{},b[k]); else o[k]=b[k]; } return o; }
 function persistSettings(){ localStorage.setItem(LS.set, JSON.stringify(settings)); }
 function persistClip(){ if(clip) localStorage.setItem(LS.clip, JSON.stringify(clip)); else localStorage.removeItem(LS.clip); }
-function persistUI(){ localStorage.setItem(LS.ui, JSON.stringify({viewMode:settings.ui.viewMode, collapsed:settings.ui.collapsed, density:settings.ui.density})); }
+function persistUI(){ localStorage.setItem(LS.ui, JSON.stringify({viewMode:settings.ui.viewMode, collapsed:settings.ui.collapsed, density:settings.ui.density, keysEnabled:settings.ui.keysEnabled!==false})); }
+/* R6-A 快捷键总开关：KeyboardNav.init/destroy + body.kb-off 徽标态；默认开启 */
+function applyKeysEnabled(){
+  const on=settings.ui.keysEnabled!==false;
+  try{ if(window.KeyboardNav){ on?KeyboardNav.init():KeyboardNav.destroy(); } }catch(e){}
+  document.body.classList.toggle('kb-off', !on);
+}
 /* R3-A 密度档：cozy=舒适（R1-A 现状）/ compact=紧凑；CSS 变量由 body.density-compact 切换（extensions.css 末尾块） */
 function applyDensity(){
   document.body.classList.toggle('density-compact', settings.ui.density==='compact');
@@ -6885,6 +6893,9 @@ document.addEventListener('keydown', e=>{
   const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
   if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); openCmdPalette(); return; }
   if(e.key==='Escape'){
+    const khm=document.getElementById('keyboard-help-modal');
+    if(khm){ khm.remove(); return; }
+    if(document.body.classList.contains('zen-mode')){ document.body.classList.remove('zen-mode'); toast('已退出全屏聚焦模式','info'); return; }
     if(window.Nav && Nav.resolveEsc()) return;
     if(typing){ e.target.blur(); return; }
     if(sel.size){ clearSel(); return; }
@@ -6967,6 +6978,95 @@ document.addEventListener('keydown', e=>{
   }
   if(e.key==='Enter'&&kbCursor){ e.preventDefault(); kbActivateFocused(); }
 });
+
+/* ---- R6-A KeyboardNav 接线：__sr_* 桥接全量定义（所有权表落主逻辑块） ----
+   keyboard-nav.js 只做分发；此处把分发目标接到既有函数。光标优先、无光标回落数据选中集 sel。 */
+window.__sr_keysBlocked=function(){
+  if(document.getElementById('sr-keyboard-help')) return true;
+  return _kbOverlayOpen();
+};
+window.__sr_goTop=function(){ const c=document.getElementById('content'); if(c) c.scrollTo({top:0}); };
+window.__sr_goBottom=function(){ const c=document.getElementById('content'); if(c) c.scrollTo({top:c.scrollHeight}); };
+window.__sr_focusSearch=function(){ const s=document.getElementById('search'); if(s){ s.focus(); s.select(); } };
+window.__sr_showKeyboardHelp=function(map){ renderKbHelpModal(Array.isArray(map)?map:(KeyboardNav&&KeyboardNav._shortcutMap)||[]); };
+window.__sr_openSelected=function(){
+  if(kbCursor){ kbActivateFocused(); return; }
+  if(sel.size===1){ openBookmark([...sel][0]); return; }
+  toast('先用 j/k 移动光标，或 v 选中书签','info');
+};
+window.__sr_editSelected=function(){
+  const id=_kbTargetId(); if(!id){ toast('先用 j/k 移动光标，或 v 选中书签','info'); return; }
+  openDrawer(id);
+};
+window.__sr_toggleSelect=function(){
+  const id=_kbTargetId(); if(!id){ toast('先用 j/k 把光标移到书签上','info'); return; }
+  if(sel.has(id)) sel.delete(id); else sel.add(id);
+  lastIdx=lastList.findIndex(b=>b.id===id); renderMain();
+};
+window.__sr_toggleStar=function(){
+  let ids=[];
+  if(kbCursor){ const card=kbCursor.closest('.bm'); if(card) ids=[card.dataset.id]; else { toggleSecCollapse(kbCursor); return; } }
+  if(!ids.length && sel.size) ids=[...sel];
+  if(!ids.length){ toast('先用 j/k 移动光标，或 v 选中书签','info'); return; }
+  const first=DB.bookmarks[ids[0]]; if(!first) return;
+  first.starred=!first.starred;   /* 统一切换：以首个目标当前态取反 */
+  for(let i=1;i<ids.length;i++){ const b=DB.bookmarks[ids[i]]; if(b) b.starred=first.starred; }
+  touch(); renderAll(); toast(`已更新 ${ids.length} 个书签的星标`,'ok');
+};
+window.__sr_editTags=function(){
+  let ids=[];
+  if(kbCursor){ const card=kbCursor.closest('.bm'); if(card) ids=[card.dataset.id]; }
+  if(!ids.length && sel.size) ids=[...sel];
+  if(ids.length) openBatchTag(ids);
+};
+window.__sr_fetchContent=function(){
+  const id=_kbTargetId();
+  if(!id || typeof fetchBookmarkContent!=='function'){ toast('抓取正文需要 Docker 服务，先在设置中配置','warn'); return; }
+  fetchBookmarkContent(id);
+};
+window.__sr_summarizeSelected=function(){
+  const id=_kbTargetId();
+  if(id && typeof summarizeBookmark==='function') summarizeBookmark(id);
+};
+window.__sr_deleteSelected=function(){
+  let ids=[];
+  if(kbCursor){ const card=kbCursor.closest('.bm'); if(card) ids=[card.dataset.id]; }
+  if(!ids.length && sel.size) ids=[...sel];
+  if(ids.length) deleteBookmarks(ids);
+};
+window.__sr_newBookmark=function(){
+  openDrawer(null);   // 复用现有「新建书签」抽屉（openDrawer(null)=新建态，当前目录）
+};
+window.__sr_newFolder=function(){ newFolderDialog(view.type==='folder'?view.id:null); };
+window.__sr_toggleZen=function(){
+  const on=document.body.classList.toggle('zen-mode');
+  toast(on?'已进入全屏聚焦模式（Esc 或 z 退出）':'已退出全屏聚焦模式','info');
+};
+/* 光标/选中 目标解析：kbCursor 卡片优先 → 选中集唯一项 → 多选取集合 */
+function _kbTargetId(){
+  if(kbCursor){ const card=kbCursor.closest('.bm'); if(card&&DB.bookmarks[card.dataset.id]) return card.dataset.id; }
+  if(sel.size>=1) return [...sel][sel.size-1];
+  return null;
+}
+/* R6-A 帮助弹层：按 _shortcutMap 渲染既有 #keyboard-help-modal 样式（kh-card/kh-section/kh-row） */
+function renderKbHelpModal(map){
+  const old=document.getElementById('keyboard-help-modal');
+  if(old){ old.remove(); return; }
+  const ov=document.createElement('div');
+  ov.id='keyboard-help-modal';
+  const sec=(map||[]).map(s=>`
+    <div class="kh-section"><h3>${esc(s.section)}</h3>
+      ${s.items.map(it=>`<div class="kh-row"><span>${esc(it.desc)}</span><kbd>${esc(it.keys)}</kbd></div>`).join('')}
+    </div>`).join('');
+  ov.innerHTML=`<div class="kh-card">
+      <h2 style="display:flex;align-items:center;justify-content:space-between"><span style="display:inline-flex;align-items:center;gap:8px">${ic('spark')}快捷键一览</span><button class="icon-btn" data-khclose title="关闭" aria-label="关闭">${ic('x')}</button></h2>
+      ${sec}
+      <p style="font-size:11px;color:var(--ink4);margin-top:14px;text-align:center">设置 → 智能 → 键盘快捷键 可随时开关</p>
+    </div>`;
+  ov.addEventListener('click', e=>{ if(e.target===ov || e.target.closest('[data-khclose]')) ov.remove(); });
+  document.body.appendChild(ov);
+}
+/* R6-A 帮助弹层关闭按钮：kh-card 右上 ✕（复用 icon-btn，Esc 亦可关） */
 
 /* ================= toolbar / topbar wiring ================= */
 $('#search').addEventListener('input', e=>{ searchQ=e.target.value.trim(); sel.clear(); renderMain(); renderSidebar(); });
@@ -7510,6 +7610,11 @@ function openSettings(){
           </div>
         </div>
         <div class="set-section">
+          <div class="set-section-title">${ic('spark')}键盘快捷键</div>
+          <label class="toggle-row"><input type="checkbox" id="setKeysEnabled" ${(settings.ui||{}).keysEnabled!==false?'checked':''}> 启用完整键盘导航（j/k 光标 · gg/G 滚动 · ? 帮助 · z 全屏聚焦）</label>
+          <div class="hint-box">关闭后仅保留 ⌘K / Ctrl+K 命令面板与 Esc 等系统级按键。</div>
+        </div>
+        <div class="set-section">
           <div class="set-section-title">${ic('spark')}阅读清单</div>
           <label class="toggle-row"><input type="checkbox" id="setReadListAutoAdd" ${((settings.readList||{}).autoAddStarred)?'checked':''}> 加星书签自动加入清单</label>
           <div class="field"><label>每日阅读目标 (分钟)</label>
@@ -7631,6 +7736,9 @@ function openSettings(){
         var tagFavRaw2=(document.querySelector('#setTagFavorites')||{}).value||'';
         settings.tags.favorites=tagFavRaw2.split(/[,，]/).map(function(s){return s.trim();}).filter(Boolean);
 
+        // Keyboard nav settings (R6-A)
+        settings.ui.keysEnabled=(document.querySelector('#setKeysEnabled')||{}).checked!==false;
+
         // ReadList settings
         settings.readList=settings.readList||{};
         settings.readList.autoAddStarred=(document.querySelector('#setReadListAutoAddStarred')||{}).checked||false;
@@ -7684,7 +7792,7 @@ function openSettings(){
           toast('已清空全部数据','ok');
         }
       };
-      el.querySelector('#stSave').onclick=()=>{ collect(); persistSettings(); updateSyncPill(); applySkin(); applySkySettings(); closeModal(); toast('设置已保存','ok'); };
+      el.querySelector('#stSave').onclick=()=>{ collect(); persistSettings(); applyKeysEnabled(); persistUI(); updateSyncPill(); applySkin(); applySkySettings(); closeModal(); toast('设置已保存','ok'); };
     }});
 }
 
@@ -8919,6 +9027,81 @@ function buildCmdResults(query){
   renderCmdGroups(groups, q);
 }
 
+/* R6-A ⌘K > 前缀命令路由：帮助映射承诺的九组前缀命令，映射到既有函数。
+   输入以 > 开头时命令面板只展示前缀命令组，不再做书签/文件夹模糊搜索。 */
+const SR_PREFIX_CMDS=[
+  {p:'>archive', d:'按条件归档…', fn:()=>openPrefixArchiveDialog()},
+  {p:'>tag',     d:'批量标签（>tag +X / -X 或直接回车打开）', fn:(arg)=>runPrefixTag(arg)},
+  {p:'>export md|csv|opml', d:'导出为指定格式', fn:(arg)=>runPrefixExport(arg)},
+  {p:'>graph',   d:'打开知识图谱', fn:()=>openGraphView()},
+  {p:'>rss',     d:'打开 RSS 订阅', fn:()=>openRssView()},
+  {p:'>ocr',     d:'图片识别导入', fn:()=>{ if(typeof openOcrModal==='function') openOcrModal(); }},
+  {p:'>fetch',   d:'抓取选中正文', fn:()=>{ const id=_kbTargetId(); if(id) fetchBookmarkContent(id); }},
+  {p:'>read',    d:'稍后读列表', fn:()=>openReadingListView('reading-list')},
+  {p:'>merge dup', d:'合并重复书签', fn:()=>{ view={type:'smart',id:'dupes'};searchQ='';$('#search').value='';sel.clear();renderAll(); }},
+];
+function runPrefixExport(arg){
+  const fmt=(arg||'').trim().toLowerCase();
+  if(fmt==='md'||fmt==='markdown'){ exportReportMD(); return; }
+  if(fmt==='csv'){
+    const rows=['title,url,folder,tags,starred,addDate'];
+    for(const b of Object.values(DB.bookmarks)){
+      const cells=[b.title||'', b.url||'', b.folderId?(DB.folders[b.folderId]||{}).name||'':'', (b.tags||[]).join('|'), b.starred?'1':'', b.addDate?new Date(b.addDate).toISOString():''];
+      rows.push(cells.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(','));
+    }
+    dl(`bookmarks_${stamp()}.csv`, rows.join('\n'), 'text/csv'); toast('已导出 CSV','ok'); return;
+  }
+  if(fmt==='opml'){
+    const esc2=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+    let o=`<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n<head><title>Star Reader Bookmarks</title></head>\n<body>\n`;
+    const walk=(pid,depth)=>{ for(const fid of childrenOf(pid)){ const f=DB.folders[fid]; if(!f) continue;
+      o+=' '.repeat(depth+1)+`<outline text="${esc2(f.name)}">\n`;
+      for(const bid of bmsOf(fid)){ const b=DB.bookmarks[bid]; if(b) o+=' '.repeat(depth+2)+`<outline type="rss" text="${esc2(b.title)}" xmlUrl="${esc2(b.url)}"/>\n`; }
+      walk(fid, depth+1);
+      o+=' '.repeat(depth+1)+`</outline>\n`; } };
+    walk(null, 0);
+    o+='</body>\n</opml>';
+    dl(`bookmarks_${stamp()}.opml`, o, 'text/x-opml'); toast('已导出 OPML','ok'); return;
+  }
+  toast('>export 需要格式参数：md / csv / opml','info');
+}
+function runPrefixTag(arg){
+  const m=/^\s*([+-])\s*(.+)$/.exec(arg||'');
+  if(m){
+    const sign=m[1], tag=m[2].trim();
+    if(!tag || !sel.size){ toast('请先 v 选中要打标签的书签','warn'); return; }
+    let n=0;
+    for(const id of sel){ const b=DB.bookmarks[id]; if(!b) continue;
+      const has=(b.tags||[]).includes(tag);
+      if(sign==='+'&&!has){ b.tags.push(tag); n++; }
+      else if(sign==='-'&&has){ b.tags=b.tags.filter(t=>t!==tag); n++; }
+    }
+    touch(); renderAll(); toast(`已${sign==='+'?'添加':'移除'}标签「${tag}」（${n} 处变更）`,'ok');
+    return;
+  }
+  if(sel.size) openBatchTag([...sel]);
+  else toast('>tag 用法：先选中书签，再输入 >tag +标签名 / -标签名','info');
+}
+function openPrefixArchiveDialog(){
+  openModal(mdHead('>archive 按条件归档', '匹配的书签移入归档区')
+    +`<div class="md-body">
+      <div class="field"><label>域名包含（留空跳过）</label><input class="inp" id="paHost" placeholder="例：github.com"></div>
+      <div class="field"><label>标题关键词（留空跳过）</label><input class="inp" id="paTitle" placeholder="例：文档"></div>
+      <label class="toggle-row"><input type="checkbox" id="paKeepStar" checked> 跳过加星书签</label>
+      <p class="dlg-lead" id="paPreview">填写条件后自动预览命中数量。</p>
+    </div>`
+    +mdFoot(`<button class="btn ghost" data-mdclose>取消</button><button class="btn primary" id="paGo">归档命中项</button>`),
+    {onMount(el){
+      const host=el.querySelector('#paHost'), title=el.querySelector('#paTitle'), keep=el.querySelector('#paKeepStar'), pv=el.querySelector('#paPreview');
+      const match=()=>Object.values(DB.bookmarks).filter(b=>!b.archived
+        && (!keep.checked||!b.starred)
+        && (!host.value.trim()||(b.host||'').includes(host.value.trim()))
+        && (!title.value.trim()||(b.title||'').toLowerCase().includes(title.value.trim().toLowerCase())));
+      const upd=()=>{ const list=match(); pv.textContent=`将归档 ${list.length} 个书签。`; el.querySelector('#paGo').disabled=!list.length; };
+      host.oninput=title.oninput=keep.onchange=upd; upd();
+      el.querySelector('#paGo').onclick=()=>{ const n=archiveBookmarks(match().map(b=>b.id), {force:!keep.checked}); closeModal(); if(n) toast(`已归档 ${n} 条`,'ok'); };
+    }});
+}
 function getCmdActions(q){
   const items=[];
   const hasSel=sel.size>0;
@@ -8953,6 +9136,21 @@ function getCmdActions(q){
   const allDefs=[...selDefs, ...defs];
   // Filter by query
   const filtered=q?allDefs.filter(d=>fuzzyScore(q,d.label)>0||fuzzyScore(q,d.sub)>0):allDefs.slice(0, hasSel?selDefs.length+3:5);
+
+  /* R6-A：> 前缀命令路由——q 以 > 开头时只返回前缀命令组 */
+  if(q && q.startsWith('>')){
+    const argPart=q.slice(1);
+    const sp=argPart.indexOf(' ');
+    const head=(sp<0?argPart:argPart.slice(0,sp)).trim().toLowerCase();
+    const rest=sp<0?'':argPart.slice(sp+1).trim();
+    const hits=SR_PREFIX_CMDS.filter(c=>{
+      const h=c.p.split(/[ |]/)[0].slice(1).toLowerCase();
+      if(head) return h.startsWith(head);
+      return true;
+    });
+    return hits.map(c=>({type:'action', ic:'wand', label:c.p, sub:c.d, hint:'命令', score:100,
+      fn:()=>c.fn(rest)}));
+  }
   return filtered.map(d=>({type:'action', ...d, score:q?fuzzyScore(q,d.label):0}));
 }
 
@@ -11743,6 +11941,8 @@ loadAll().then(function(){
   /* R3-A 密度切换：注入工具栏控件并按持久化档位生效（cozy=默认，与 R2 基线零观感差） */
   ensureDensitySeg();
   applyDensity();
+  /* R6-A 快捷键接线：applyKeysEnabled 内含条件 init（keysEnabled=false 时保持 destroy 态）；本块为存活 init（见 R3-INTEG 截断教训） */
+  if(window.KeyboardNav) applyKeysEnabled();
 });
 </script></body></html>`;
   dl(`star-reader-report-${dateStr}.html`, h, 'text/html');
