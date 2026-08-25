@@ -2346,3 +2346,118 @@ html[data-skin="hc"] .fsec .fsec-act{color:var(--ink2)}
 @media (prefers-reduced-motion: reduce){
   .kb-focus{ transition:none }
 }
+
+
+/* ================================================================
+   R8-A · 列表视图卡片化（追加块）
+   ----------------------------------------------------------------
+   范围：viewMode=list 的 .row 九列表格形态改为 airy 白底圆角单层卡。
+   结构由 star-reader.html rowHTML 直出两分区：
+     .lrow-main（多选框+favi+名称/host·路径小字次行）
+     .lrow-meta（visits 芯片/活力 vchip/日期/星标·恢复按钮）
+   本块只做视觉覆写，全部消费主题 token，无硬编码底色；
+   契约钩子 .bm/[data-fav]/data-ck/data-star/data-restore/
+   .card-check/.favi/.row-title 全数保留；
+   不碰 thumb/grid 形态与 viewMode 行为（:4894「列表视图除外」红线）。
+   perf(R8 教训)：零 backdrop-filter、零新动画——只有 hover transform/border
+   过渡与既有 cardPop 入场；紧凑密度档与 reduced-motion/hc 皮肤同步覆盖。
+   ================================================================ */
+
+/* ── 1. 容器：九列定宽网格 → 单列卡片流（覆盖基础 :283/:308） ── */
+#grid.list-view{grid-template-columns:1fr;gap:9px;padding:2px}
+/* 表头退役兜底：cardsHTML 已不再产出 .list-head，防旧缓存渲染残留表格观感 */
+.list-head{display:none}
+
+/* ── 2. 卡片形态：白底圆角单层卡（覆盖基础 :346 九列 grid） ── */
+.row{
+  grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;
+  background:linear-gradient(170deg,rgba(255,255,255,.075),rgba(255,255,255,.03));
+  border:1px solid var(--line);border-radius:var(--r-md);
+  padding:10px 13px;margin:0;
+  transition:transform .18s var(--ease),border-color .18s var(--ease),
+    box-shadow .18s var(--ease),background .18s var(--ease);
+}
+.row:hover{
+  background:linear-gradient(170deg,rgba(255,255,255,.11),rgba(255,255,255,.05));
+  border-color:var(--line2);transform:translateY(-2px);
+  box-shadow:0 8px 26px color-mix(in srgb,var(--bg0) 55%,transparent),
+    0 2px 8px color-mix(in srgb,var(--bg0) 35%,transparent);
+}
+.row.selected{
+  background:var(--gold-dim);
+  outline:1px solid color-mix(in srgb,var(--gold) 45%,transparent);
+  border-color:transparent;
+}
+
+/* ── 3. 主区：多选框 + 图标 + 两行文字块 ──
+   显隐规则特异性说明：本块隐藏规则 .row .card-check 为 (0,2,0)，
+   与基础 .selecting .card-check 同级但位置靠后——故所有显示条件一律用
+   ≥(0,3,0) 复述（hover/selecting/selected），保证多选模式勾选框必现。 */
+.lrow-main{display:flex;align-items:center;gap:11px;min-width:0}
+.row .card-check{
+  position:static;opacity:0;width:17px;height:17px;border-radius:5px;flex:none;z-index:1;
+}
+.row:hover .card-check,.selecting .row .card-check,.row.selected .card-check{opacity:1}
+.row .favi{width:30px;height:30px;border-radius:8px}
+.row .favi img{width:17px;height:17px}
+.lrow-text{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.row-title{
+  font-size:12.5px;font-weight:600;line-height:1.35;min-width:0;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;line-clamp:1;overflow:hidden;
+}
+.lrow-sub{
+  display:flex;align-items:center;gap:6px;min-width:0;
+  font-family:var(--mono);font-size:10px;color:var(--ink4);
+  white-space:nowrap;overflow:hidden;
+}
+.lrow-host{display:inline-flex;align-items:center;gap:5px;overflow:hidden;text-overflow:ellipsis}
+.lrow-path{overflow:hidden;text-overflow:ellipsis}
+.lrow-sep{opacity:.6;flex:none}
+.row .hdot{flex:none}
+
+/* ── 4. 元数据芯片区：visits / 活力 / 日期 / 星标（恢复） ── */
+.lrow-meta{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;min-width:0}
+/* 兜底：若旧结构 .cell 再现（如回滚半程）则摊平不破版 */
+.row .cell{display:contents}
+.lrow-chip{
+  display:inline-flex;align-items:center;gap:4px;line-height:1;flex:none;
+  padding:2.5px 7px;border-radius:99px;
+  font-family:var(--mono);font-size:9.5px;color:var(--ink3);
+  border:1px solid var(--line2);background:rgba(255,255,255,.03);
+}
+.lrow-chip svg{width:10px;height:10px}
+.lrow-chip-zero{color:var(--ink4);border-style:dashed;background:transparent}
+.lrow-date{font-family:var(--mono);font-size:10px;color:var(--ink4);white-space:nowrap;flex:none}
+.row .vchip{font-size:9.5px}
+.row .card-star{
+  position:static;opacity:.22;width:24px;height:24px;border-radius:7px;
+  display:grid;place-items:center;color:var(--ink4);transition:all .16s var(--ease);
+}
+.row:hover .card-star,.row.starred .card-star,.row.selected .card-star{opacity:1}
+.row .card-star:hover{background:var(--gold-dim);color:var(--gold);transform:scale(1.1)}
+.row .card-star svg{width:14px;height:14px}
+.row.starred .card-star{color:var(--gold)}
+.row.starred .card-star svg{fill:var(--gold)}
+.row .card-star.arch-rs{opacity:.85;color:var(--gold2)}
+
+/* ── 5. 紧凑密度档联动（只收观感一档；viewMode 行为红线零触碰） ── */
+body.density-compact #grid.list-view{gap:5px}
+body.density-compact .row{padding:6px 10px;border-radius:var(--r-sm)}
+body.density-compact .lrow-main{gap:9px}
+
+/* ── 6. 窄窗口降级：元数据区换行到卡内次行（左对齐保持可扫读） ── */
+@media (max-width:720px){
+  .row{grid-template-columns:1fr}
+  .lrow-meta{justify-content:flex-start}
+}
+
+/* ── 7. 动效降级 + 高对比皮肤收尾（沿用 R4-B/R5-A 惯例） ── */
+@media (prefers-reduced-motion: reduce){
+  .row{transition:none;transform:none}
+  .row:hover{transform:none}
+  .row .card-star{transition:none}
+}
+html[data-skin="hc"] .row{background:var(--bg0);border-color:var(--ink3)}
+html[data-skin="hc"] .row:hover{background:var(--hover-bg);box-shadow:none}
+html[data-skin="hc"] .lrow-sub,
+html[data-skin="hc"] .lrow-date{color:var(--ink2)}
