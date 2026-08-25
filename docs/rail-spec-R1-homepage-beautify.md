@@ -90,6 +90,15 @@ R6 共享文件预判：仅一张执行卡独占写入 → 合并应零冲突。
 
 R7 共享文件预判：两执行卡文件集零重叠 → 合并应零冲突。
 
+### R8 波次所有权表（2026-08-25 R8 编排者定稿）
+
+| 属主卡 | 可写文件 | 说明 |
+|---|---|---|
+| R8-A 列表视图卡片化 | `star-reader.html`（仅主逻辑 script 块 `rowHTML` 及其直连小函数）、`modules/extensions.css`（仅末尾追加） | list 视觉形态对齐 airy 卡片语言；viewMode 行为不变红线（:4894 注释「列表视图除外」）；契约钩子与信息元素不得移除（详见 §7 第 10 项约束） |
+| R8-INTEG | `build-inline.js`（如需）、全部合并操作、`star-reader.html`+`extension/*`（仅构建产物再生） | 同惯例 |
+
+R8 共享文件预判：仅一张执行卡独占写入 → 合并应零冲突。
+
 ## 4. API 契约（冻结到字段级）
 
 ### 4.1 ThumbnailService（R1-B 交付，后续轮消费）
@@ -155,7 +164,8 @@ fetch(base.replace(/\/+$/,'') + '/api/screenshot?url=' + encodeURIComponent(url)
 6. ~~【文档】README 截图与功能描述更新。~~ —— **R4-C 已消费**（核心能力清单零处提及缩略图/密度/折叠，补 R1-R3 新能力）。
 7. 【视觉】smart 视图平铺区对齐 .fsec 新视觉语言。—— **R5 主线已消费**（R5-A 交付 smart:recent/all/search:<key>/archive 四区 .fsec 分区容器+密度 gridCls+折叠，INTEG 冒烟 25/25 并修复 rall 截胡 bug）。
 8. 【交互】modules/keyboard-nav.js 快捷键系统接线启用。—— **R6 主线**（grep 取证：KeyboardNav 定义并 global 导出 keyboard-nav.js:211、随 build-inline 注入 star-reader.html:15427，但 init() 全库零调用（唯一 .init() 调用是 ThemeEngine :15093）；其 16 个 __sr_* 桥接钩子全库零定义（star-reader.html:6904 注释明言「window.__sr_* 全局均未接线」）；内联帮助承诺的「设置中可启用/关闭」开关不存在（settings.ui 仅 viewMode/collapsed/density :5371-5438）；⌘K 命令面板已有但无 > 前缀命令路由 getCmdActions :8922 仅纯文本过滤；zen-mode CSS 已备 :9350 无任何触发器）。
-9. 【性能】插件卡顿专项体检七项修复批转正。—— **R7 主线**（grep 取证：用户 2026-08-24 反馈「浏览器插件里感觉性能不太好，有点卡」，体检报告 docs/perf-audit-2026-08-24.md 七项病灶全数修复但未过门禁，被 R6-INTEG 按 R3 先例收纳至 wip/perf-persist-starfield-20260824(c7feb47) 挂起；修复点=starfield 30fps 钳制+隐藏暂停、__srMirror 500ms 在途合并+pagehide 兜底冲刷、搜索 ~140ms 防抖、缩略图回填 rAF/idle 合并、persistSoon 800ms 合并窗口、落地页视差 querySelector 缓存、renderMain 重复声明清理——ext-bridge.js 仅动 __srMirror 写路径，只增改不删同步语义零触碰）。
+9.【性能】插件卡顿专项体检七项修复批转正。—— **R7 主线已消费**（grep 取证：用户 2026-08-24 反馈「浏览器插件里感觉性能不太好，有点卡」，体检报告 docs/perf-audit-2026-08-24.md 七项病灶全数修复但未过门禁，被 R6-INTEG 按 R3 先例收纳至 wip/perf-persist-starfield-20260824(c7feb47) 挂起；修复点=starfield 30fps 钳制+隐藏暂停、__srMirror 500ms 在途合并+pagehide 兜底冲刷、搜索 ~140ms 防抖、缩略图回填 rAF/idle 合并、persistSoon 800ms 合并窗口、落地页视差 querySelector 缓存、renderMain 重复声明清理——ext-bridge.js 仅动 __srMirror 写路径，只增改不删同步语义零触碰）。
+10.【视觉】列表视图卡片化——viewMode=list 的九列表格形态是全应用最后一处「列表/表格型布局」，与用户审美红线正面冲突。—— **R8 主线**（grep 取证：`.row` 九列定宽 grid star-reader.html:346「26px 30px minmax(0,1.6fr)…66px」+ `rowHTML` :6387 直出 `<div class="row bm">`；四处调用 :6042/:6079/:6134/:6282 全部 `vm==='list'?rowHTML(...)` 三元直连，无其他渲染路径；R1-R7 所有轮次只改造了 grid/thumb 形态，`.row` 样式零改动——extensions.css 全文仅 4 处 `.list-view` 网格间距选择器，无一行 row 视觉规则）。约束=①viewMode 行为不变红线（:4894 注释「列表视图除外」）②契约钩子 .bm/[data-fav]/data-openf/data-ck/data-star/data-restore/.card-check/.favi 不得移除③信息元素保留（星标★/备注✎/健康点/host/路径/visits/活力/日期）④只许增类改观感，不得破坏密度档与折叠联动。
 
 ## 8. 决策门（挂账，需用户确认，勿自行推进）
 
@@ -193,3 +203,4 @@ fetch(base.replace(/\/+$/,'') + '/api/screenshot?url=' + encodeURIComponent(url)
 - 2026-08-25 R8 直做批（合成层病灶·用户急速模式）：R7 七项修完后用户复报卡顿→无头 A/B 实验定位第二层病灶【动画背景×毛玻璃】：LoAF 脚本归因为空、longtask 全为渲染段——.nebula .aur 四个 40-54vw blur(80px) 光斑永动位移，身后 300 卡实测 602 个生效 backdrop-filter 元素每帧被迫重采样重投影。修复：①html.sky-still 应用态冻结光斑动画（enterApp 挂类；落地页展示面保留完整动效；补 prefers-reduced-motion 全局降级）②卡片级玻璃全撤改近不透明底色：thumb-card 14px/thumb-favi 8px→88%/card-rank 4px→78%/fsec chip 5px→78%（顶栏/侧栏/弹层大面积低频玻璃保留）。改动层=star-reader.html 主样式/主逻辑 enterApp + modules/extensions.css 三处；搜索防抖经 grep 取证已存在（140ms 尾沿版），无旧监听器双绑。验收：双构建绿+GUARD OK+幂等复跑字节稳定+冲突标记清零+node --check 22 文件清零；300 书签运行时复测 #content 毛玻璃 602→0、进应用光斑 animation none、落地页真首启 4 光斑 running 保留、空闲 longtask [198,124,153]ms→[]、滚动 longtask []。教训入册：毛玻璃成本模型=「背后像素动不动」而非层数×面积。遗留：thumb-bg blur(22px) 大模糊底图、renderMain 全量重建（方向不变）。
 
 - 2026-08-25 R7-INTEG 收口（run48 崩溃后 run49 接手）：run48 已按序零冲突并入 R7-A(73dc951 性能批转正)→R7-B(458c764 README 键盘补录) 并再生 base.js，崩溃点在门禁①前，工作区遗留未提交再生件；run49 核对现场后补完全套门禁——①双构建绿+GUARD OK（0 assignments），幂等复跑字节级零增量（keyboard-nav.js 为纯 CRLF 幻影，--ignore-cr-at-eol 零 diff）；②冲突标记清零；③extension/js 22 文件 node --check 全绿+manifest v2.2.0 JSON 合法；④headless Edge 双面冒烟 19/19 PASS+0 应用自身 console error（冷端口 19555/19556、全新 user-data-dir，R5-INTEG 教训已守；证据 %TEMP%\r7integ_evid\ 与代码库外 r7_smoke_results.json）：file:// 面 13/13——boot-gate 过后种子 12 卡全渲染、starfield 实测钳制 ~26draws/s@113rAF（medGap 37ms，30fps 生效）、ext-bridge 确认不注入 file:// 面（IS_EXT 门语义正确）且 persistSoon→IDB 落盘无丢、搜索 ~140ms 尾沿防抖（输入即时不重渲/清空即时恢复）、Shift+G/gg 于 #content 滚动、j/k 光标步进、? 帮助 Esc 合、Ctrl+K 面板、z zen、/ 聚焦搜索；扩展面 6/6——MV3 SW 注册、newtab 经 chrome.storage 启动门灌库 12|12 无数据丢失、3 连发 addBookmark 合并为单次 __srMirror 写（0 即时写→500ms 后恰好 1 发、chrome.storage 落库 15 条全量、pagehide 兜底在册）、'?' 帮助可用。R6 快捷键功能零回归。⑤main 收口线=485a278（期间并行会话直推 R8 直做批合成层病灶修复，其提交包含本卡再生件，工作树归零；本卡于其上复跑门禁①-④全部复验通过）；打 tag r7-integrated。遗留：NAS 截图服务端部署仍挂 §8 决策门；候选池待 R8 编排者盘点（注意第 9 项已由 R7-A 消费勾销）。
+- 2026-08-25 R8 编排者接棒：核对 main=bde098d 含 r7-integrated tag（origin 已同步）；板上仅本卡 running 无并行编排者。候选池 §7 九项全被 R1-R7 消费清空，grep 取证后登记第 10 项并定盘——主线=【列表视图卡片化】viewMode=list 的九列表格形态（.row :346 + rowHTML :6387，四处三元调用直连）是全应用最后一处「列表/表格型布局」，与 §1 用户审美红线正面冲突，R1-R7 从未触碰 .row 视觉（extensions.css 仅 4 处网格间距选择器）；已排除候选：tag-manager/graph/stats 视图接线（均已接线 openTagManagerView :20224/openGraphView :19950/renderStats :9395）、搜索 <mark> 高亮（highlightMatch :9044 已有）、thumb-bg blur(22px) 大模糊底图降本（R8 直做批明示「方向不变」遗留，且动它有 hotfix-1 缩略图观感回归风险）、renderMain 全量重建（同上方向不变）。所有权表换 R8 届：R8-A 列表视图卡片化（star-reader.html 主逻辑 rowHTML 及直连小函数/extensions.css EOF 独占写入）。开卡 R8-A(fl-style)/R8-INTEG(fl-integ)/NEXT-R9 门禁续链。
