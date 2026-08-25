@@ -74,10 +74,44 @@
 - 该 browser-use 无头环境 rAF 完全饿死（8 秒 0 回调）→ 任何 rAF 动画都无法在此观察活性，旧版同样静止；不是本次改动引入。
 - `toDataURL().length` 比对不可靠（不同像素可压出同长 PNG），需全串比对。
 
-## 四、遗留建议（本轮未动，按需再战）
+## 四、R8 追加（2026-08-25 下午）：合成层病灶——动画背景 × 毛玻璃面板
 
-1. **renderMain 全量重建**：任何小改都 innerHTML 重建整视图（数百卡时仍是最大交互成本）。方向：卡片级 diff/复用，或至少文件夹内局部刷新。
-2. **updateDbByteEstimate 每 persist 一次全量 stringify**：仅为仪表盘字节数，可用增量估算或降频。
-3. **graph-view 力导向**：已有 alphaMin 收敛停帧，良好；拖拽时 alpha 重提属预期，无需处理。
-4. **thumbnail prefetch**：250ms/个限流+自清，健康；若 NAS 截图层启用注意失败重试别绕过负缓存。
-5. settings.sky 若加「静态星空/关动画」档，可直接复用 visibilitychange 暂停机制。
+> 前七项修完复测仍卡 → 无头 A/B 实验定位到**第二层病灶**：
+> 卡顿不烧 JS（LoAF 脚本归因为空、longtask 全是渲染段），烧的是 GPU backdrop 重投影。
+
+### 8. 星云光斑永动动画 × 数百层卡片毛玻璃 ★★★ 滚动/悬停掉帧主因
+- 机制：`.nebula .aur` 4 个 40–54vw blur(80px) 光斑以 nebA/B/C keyframes **永不停歇地位移缩放**
+  （transform 动画=合成器每帧重绘该层）；应用界面 #topbar/#sidebar/#selbar/.modal 及
+  **每张书签卡**都挂 backdrop-filter——身后任何像素持续位移都会强制浏览器对全部玻璃层
+  **每帧重新采样重投影**。300 书签时实测 `#content` 内生效 backdrop-filter 元素 **602 个**
+  （thumb-card 14px + thumb-favi 8px + card-rank 4px + card-star 5px，每卡 2–3 层）。
+- 修复（观感无损优先级排序）：
+  a. `html.sky-still` 应用态冻结光斑动画（enterApp 挂类；CSS `animation:none`）。
+     落地页是展示面、玻璃覆盖少，**保留完整动效**；另补 prefers-reduced-motion 全局降级。
+  b. 卡片级玻璃全部撤除改近不透明底色：thumb-card 14px / thumb-favi 8px→88% 底色 /
+     card-rank 4px→78% 底色 / fsec chip 5px→78% 底色。顶栏/侧栏/弹层等「大面积、低频变化」
+     玻璃保留（数量个位数，成本可忽略）。
+- 教训（已记入技能）：**毛玻璃的成本模型不是「层数×面积」而是「背后像素动不动」**。
+  静态背景上千层玻璃也只付一次采样；背景一动，每一层都变成逐帧税。
+
+### 9. 搜索防抖双保险确认（无重复渲染）
+- 正源与产物均已是 140ms 尾沿防抖版（本轮尝试再修时 patch 失败→发现已修）；
+  grep 确认全仓仅此一个 input 监听器，无旧版残留双绑。
+
+## 五、验证记录（R8）
+
+- 双构建全绿 + GUARD OK + 幂等复跑字节稳定 + 冲突标记清零 + `node --check` 22 文件清零
+- 运行时（300 书签种子库，扩展产物 newtab.html）：
+  - `#content` 生效 backdrop-filter：**602 → 0**（顶栏/侧栏玻璃保留）
+  - 进应用后光斑 animationName：nebA/B/C → none；落地页 4 个 running 保留 ✓（真首启链路专测）
+  - renderMain avg：23.9ms → 19.5ms；搜索派发同步耗时 ~0（防抖后置）
+  - 空闲 longtask：[198,124,153]ms → **[]**；滚动 longtask []，FPS 稳定
+- 单文件版 file:// 冒烟：bootDone 清除→真首启落地页动画在→进入即冻结 ✓
+
+## 六、R8 遗留建议
+
+1. `.thumb-bg` 的 filter:blur(22px) 大模糊底图仍在（每卡一张静态大模糊图，静态成本一次，
+   但数百张同时上屏的首次光栅化不小）；若低端机仍有首屏抖动，可换预模糊占位或降为纯色渐变。
+2. renderMain 全量重建仍是最大交互成本（见上轮建议 1，方向不变）。
+3. 若未来给 settings.sky 加「应用内也动」档位，务必同时给出「关卡片玻璃」联动开关，
+   否则等于恢复本病灶。

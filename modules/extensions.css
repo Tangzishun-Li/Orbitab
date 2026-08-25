@@ -2075,14 +2075,14 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
 }
 .fsec .thumb-card .thumb-sub{font-size:9.5px;gap:4px;color:var(--ink3);letter-spacing:.02em}
 
-/* favicon 角标：媒体区左上角玻璃小徽标，与文字列左缘对齐 */
+/* favicon 角标：媒体区左上角小徽标，与文字列左缘对齐。
+   perf(R6-perf)：撤除 backdrop-filter——每卡一层毛玻璃采样，300 卡时
+   叠加星云动画即「每帧全页重投影」；近不透明底色观感几乎无损。 */
 .fsec .thumb-card .thumb-favi{
   position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:9px;
-  background:color-mix(in srgb,var(--panel2) 78%,transparent);
+  background:color-mix(in srgb,var(--panel2) 88%,transparent);
   border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);
   box-shadow:0 4px 12px color-mix(in srgb,var(--bg0) 45%,transparent);
-  backdrop-filter:blur(calc(var(--glass-blur) - 4px));
-  -webkit-backdrop-filter:blur(calc(var(--glass-blur) - 4px));
 }
 .fsec .thumb-card .thumb-favi img{width:17px;height:17px}
 .fsec .thumb-card .thumb-favi .lt{font-size:13px}
@@ -2090,8 +2090,7 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
 /* ── 3. 星标角标化（不挤版面）：常亮小圆chip；多选框移到左下避开角标 ── */
 .fsec #grid.thumb-view .card-star{
   top:7px;right:7px;width:22px;height:22px;border-radius:99px;
-  background:color-mix(in srgb,var(--bg0) 42%,transparent);
-  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  background:color-mix(in srgb,var(--bg0) 78%,transparent);
 }
 .fsec #grid.thumb-view .thumb-card.starred .card-star{
   opacity:1;color:var(--gold);
@@ -2168,11 +2167,13 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
   box-shadow:var(--shadow-2),var(--bmz-lift);
 }
 
-/* ── C. 角标芯片：星标右上玻璃圆chip、多选框左下（与 R1-A §3 同款） ── */
+/* ── C. 角标芯片：星标右上圆chip、多选框左下（与 R1-A §3 同款）。
+   perf(R6-perf)：chip 级 backdrop-filter 全部撤除——300 卡 = 数百个独立
+   毛玻璃采样层叠在星云动画上，每帧强制全页 backdrop 重投影，是滚动/
+   悬停掉帧主因。改用近不透明底色保对比度。 ── */
 .fsec #grid .thumb-card .card-star{
   top:7px;right:7px;width:22px;height:22px;border-radius:99px;
-  background:color-mix(in srgb,var(--bg0) 42%,transparent);
-  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  background:color-mix(in srgb,var(--bg0) 78%,transparent);
 }
 .fsec #grid .thumb-card.starred .card-star{
   opacity:1;color:var(--gold);

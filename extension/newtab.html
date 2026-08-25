@@ -53,6 +53,12 @@ a{color:var(--teal);text-decoration:none}
 @keyframes nebA{0%{transform:translate(0,0) scale(1)}100%{transform:translate(7vw,5vh) scale(1.16)}}
 @keyframes nebB{0%{transform:translate(0,0) scale(1.08)}100%{transform:translate(-6vw,4vh) scale(.92)}}
 @keyframes nebC{0%{transform:translate(0,0) scale(.95)}100%{transform:translate(-5vw,-6vh) scale(1.14)}}
+/* perf(R6-perf)：光斑动画只在落地页跑。进入应用态(html.sky-still)即冻结——
+   应用界面布满毛玻璃面板(backdrop-filter)，其身后任何像素持续位移都会
+   强制每帧对全部玻璃层重新采样重投影，这是滚动/悬停掉帧的主因。
+   落地页是展示面，玻璃覆盖少，保留完整动效。 */
+html.sky-still .nebula .aur{animation:none}
+@media (prefers-reduced-motion: reduce){ .nebula .aur{animation:none} }
 
 /* ============ generic bits ============ */
 .mono{font-family:var(--mono)}
@@ -306,13 +312,13 @@ body.side-collapsed #btnToggleSide{transform:rotate(180deg)}
 .card.starred .card-rank{display:none}
 /* thumbnail + text compact view */
 #grid.thumb-view{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
-#grid.thumb-view .thumb-card{padding:0;overflow:hidden;transform:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#grid.thumb-view .thumb-card{padding:0;overflow:hidden;transform:none}
 #grid.thumb-view .thumb-card::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(172deg,rgba(255,255,255,.07),rgba(255,255,255,0) 40%);pointer-events:none}
 #grid.thumb-view .thumb-card:hover{transform:translateY(-2px)}
 .thumb-media{position:relative;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;border-bottom:1px solid var(--line)}
 .thumb-bg{position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);object-fit:cover;filter:blur(22px) saturate(1.1);opacity:.55;transform:scale(1.05);pointer-events:none}
 .thumb-media::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,12,24,.05) 38%,rgba(6,12,24,.42));pointer-events:none}
-.thumb-favi{position:relative;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 18px rgba(6,12,24,.32),inset 0 1px 0 rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.thumb-favi{position:relative;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 18px rgba(6,12,24,.32),inset 0 1px 0 rgba(255,255,255,.14)}
 .thumb-favi img{width:24px;height:24px;object-fit:contain}
 .thumb-favi .lt{font-size:17px}
 .thumb-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--bg2)}
@@ -322,7 +328,7 @@ body.side-collapsed #btnToggleSide{transform:rotate(180deg)}
 .thumb-sub .hdot{width:6px;height:6px;flex:none}
 #grid.thumb-view .card-check{top:8px;left:8px}
 #grid.thumb-view .card-star{top:6px;right:6px;width:24px;height:24px;border-radius:6px}
-#grid.thumb-view .card-rank{top:auto;bottom:8px;left:8px;right:auto;font-size:12px;line-height:1;padding:3px 6px;border-radius:7px;background:rgba(6,12,24,.6);backdrop-filter:blur(4px);opacity:1;z-index:1}
+#grid.thumb-view .card-rank{top:auto;bottom:8px;left:8px;right:auto;font-size:12px;line-height:1;padding:3px 6px;border-radius:7px;background:rgba(6,12,24,.78);opacity:1;z-index:1}
 /* home folder sections —— 首页按文件夹分区，取代大盒子文件夹卡片 */
 .fsec{margin-bottom:22px}
 .fsec:last-child{margin-bottom:0}
@@ -2664,6 +2670,8 @@ html[data-skin="ink-night"]{
 
 
 
+
+
 
 
 /* ===== INJECTED_CSS_START ===== */
@@ -4744,14 +4752,14 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
 }
 .fsec .thumb-card .thumb-sub{font-size:9.5px;gap:4px;color:var(--ink3);letter-spacing:.02em}
 
-/* favicon 角标：媒体区左上角玻璃小徽标，与文字列左缘对齐 */
+/* favicon 角标：媒体区左上角小徽标，与文字列左缘对齐。
+   perf(R6-perf)：撤除 backdrop-filter——每卡一层毛玻璃采样，300 卡时
+   叠加星云动画即「每帧全页重投影」；近不透明底色观感几乎无损。 */
 .fsec .thumb-card .thumb-favi{
   position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:9px;
-  background:color-mix(in srgb,var(--panel2) 78%,transparent);
+  background:color-mix(in srgb,var(--panel2) 88%,transparent);
   border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);
   box-shadow:0 4px 12px color-mix(in srgb,var(--bg0) 45%,transparent);
-  backdrop-filter:blur(calc(var(--glass-blur) - 4px));
-  -webkit-backdrop-filter:blur(calc(var(--glass-blur) - 4px));
 }
 .fsec .thumb-card .thumb-favi img{width:17px;height:17px}
 .fsec .thumb-card .thumb-favi .lt{font-size:13px}
@@ -4759,8 +4767,7 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
 /* ── 3. 星标角标化（不挤版面）：常亮小圆chip；多选框移到左下避开角标 ── */
 .fsec #grid.thumb-view .card-star{
   top:7px;right:7px;width:22px;height:22px;border-radius:99px;
-  background:color-mix(in srgb,var(--bg0) 42%,transparent);
-  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  background:color-mix(in srgb,var(--bg0) 78%,transparent);
 }
 .fsec #grid.thumb-view .thumb-card.starred .card-star{
   opacity:1;color:var(--gold);
@@ -4837,11 +4844,13 @@ html[data-skin="hc"] #topbar,html[data-skin="hc"] #sidebar,html[data-skin="hc"] 
   box-shadow:var(--shadow-2),var(--bmz-lift);
 }
 
-/* ── C. 角标芯片：星标右上玻璃圆chip、多选框左下（与 R1-A §3 同款） ── */
+/* ── C. 角标芯片：星标右上圆chip、多选框左下（与 R1-A §3 同款）。
+   perf(R6-perf)：chip 级 backdrop-filter 全部撤除——300 卡 = 数百个独立
+   毛玻璃采样层叠在星云动画上，每帧强制全页 backdrop 重投影，是滚动/
+   悬停掉帧主因。改用近不透明底色保对比度。 ── */
 .fsec #grid .thumb-card .card-star{
   top:7px;right:7px;width:22px;height:22px;border-radius:99px;
-  background:color-mix(in srgb,var(--bg0) 42%,transparent);
-  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  background:color-mix(in srgb,var(--bg0) 78%,transparent);
 }
 .fsec #grid .thumb-card.starred .card-star{
   opacity:1;color:var(--gold);
@@ -5289,6 +5298,44 @@ loadAll().then(function(){
   applyDensity();
 });
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
