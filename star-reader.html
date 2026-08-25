@@ -6544,6 +6544,29 @@ function newFolderDialog(parentId){
       inp.onkeydown=e=>{ if(e.key==='Enter') go(); if(e.key==='Escape') closeModal(); };
     }});
 }
+/* R6-A 复审整改：真正的「新建书签」对话框（此前全库只有编辑态抽屉，openDrawer(null) 首行即 return）。
+   模式与 newFolderDialog 一致：openModal + Enter/「创建」提交；URL 补全 https:// 与 dwSave 同规则。 */
+function newBookmarkDialog(folderId){
+  const inFolder=view.type==='folder'?view.id:(folderId??null);
+  openModal(mdHead('新建书签', inFolder?`保存到「${esc((DB.folders[inFolder]||{}).name||'根目录')}」`:'保存到根目录')
++`<div class="md-body">
+      <div class="field"><label>链接</label><input class="inp" id="nbUrl" placeholder="https://example.com"></div>
+      <div class="field"><label>名称（留空自动取域名）</label><input class="inp" id="nbTitle" placeholder="书签名称"></div>
+    </div>`
++mdFoot(`<button class="btn ghost" data-mdclose>取消</button><button class="btn primary" id="nbOk">创建</button>`),
+    {onMount(el){
+      const uIn=el.querySelector('#nbUrl'), tIn=el.querySelector('#nbTitle'); uIn.focus();
+      const go=()=>{
+        let url=uIn.value.trim(); if(!url){ uIn.focus(); return; }
+        if(!/^[a-z][a-z0-9+.-]*:/i.test(url)) url='https://'+url;
+        let title=tIn.value.trim(); if(!title){ try{ title=hostOf(url)||url; }catch(e){ title=url; } }
+        addBookmark({title, url}, inFolder);
+        persist(); closeModal(); renderAll(); toast(`已新建书签「${title}」`,'ok');
+      };
+      el.querySelector('#nbOk').onclick=go;
+      [uIn,tIn].forEach(inp=>inp.onkeydown=e=>{ if(e.key==='Enter') go(); if(e.key==='Escape') closeModal(); });
+    }});
+}
 function renameFolderDialog(fid){
   const f=DB.folders[fid]; if(!f) return;
   openModal(mdHead('重命名文件夹')
@@ -7035,7 +7058,7 @@ window.__sr_deleteSelected=function(){
   if(ids.length) deleteBookmarks(ids);
 };
 window.__sr_newBookmark=function(){
-  openDrawer(null);   // 复用现有「新建书签」抽屉（openDrawer(null)=新建态，当前目录）
+  newBookmarkDialog(view.type==='folder'?view.id:null);   // R6-A 复审整改：真实新建入口（此前 openDrawer(null) 为纯编辑态静默 return）
 };
 window.__sr_newFolder=function(){ newFolderDialog(view.type==='folder'?view.id:null); };
 window.__sr_toggleZen=function(){
@@ -15704,6 +15727,11 @@ loadAll().then(function(){
       const typing = tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable;
       if (typing) return;
 
+      // R6-A 小修①：Alt 组合键不参与单键分发（防 AltGr/浏览器快捷键误触）
+      if (e.altKey) return;
+      // R6-A 小修②：命令面板/抽屉/功能视图/帮助弹层打开时让位（主逻辑块提供 __sr_keysBlocked）
+      if (typeof global.__sr_keysBlocked === "function" && global.__sr_keysBlocked()) return;
+
       const ctrl = e.ctrlKey || e.metaKey;
       const shift = e.shiftKey;
       const key = e.key;
@@ -15740,7 +15768,7 @@ loadAll().then(function(){
           e.preventDefault();
           if (global.__sr_focusSearch) global.__sr_focusSearch();
           break;
-        case key === "?" && !ctrl && !shift:
+        case key === "?" && !ctrl:
           e.preventDefault();
           this.showHelp();
           break;
@@ -15760,7 +15788,7 @@ loadAll().then(function(){
           e.preventDefault();
           if (global.__sr_newFolder) global.__sr_newFolder();
           break;
-        case (key === "*" || key === "s"):
+        case (key === "*" || key === "s") && !ctrl:
           e.preventDefault();
           if (global.__sr_toggleStar) global.__sr_toggleStar();
           break;
@@ -15768,11 +15796,11 @@ loadAll().then(function(){
           e.preventDefault();
           if (global.__sr_editTags) global.__sr_editTags();
           break;
-        case key === "r":
+        case key === "r" && !ctrl:
           e.preventDefault();
           if (global.__sr_fetchContent) global.__sr_fetchContent();
           break;
-        case (key === "S" && shift):
+        case key === "S" && shift && !ctrl:
           e.preventDefault();
           if (global.__sr_summarizeSelected) global.__sr_summarizeSelected();
           break;
@@ -15782,7 +15810,7 @@ loadAll().then(function(){
             if (global.__sr_deleteSelected) global.__sr_deleteSelected();
           }
           break;
-        case key === "v":
+        case key === "v" && !ctrl:
           e.preventDefault();
           if (global.__sr_toggleSelect) global.__sr_toggleSelect();
           break;
