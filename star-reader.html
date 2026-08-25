@@ -5373,8 +5373,13 @@ function _idb(){
 function idbGet(key){ return _idb().then(db=>new Promise((res,rej)=>{ const tx=db.transaction(IDB_STORE,'readonly'); const q=tx.objectStore(IDB_STORE).get(key); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); })); }
 function idbPut(key,val){ return _idb().then(db=>new Promise((res)=>{ const tx=db.transaction(IDB_STORE,'readwrite'); tx.objectStore(IDB_STORE).put(val,key); tx.oncomplete=()=>res(); tx.onerror=()=>res(); })); }
 
+/* perf(2026-08-24 体检)：旧版 120ms 纯尾沿防抖——连续操作（拖拽/批量/打字）时每次
+   touch 都重置计时，期间一次都不落盘；而每次落盘都是全库 JSON.stringify + IDB 写 +
+   镜像 chrome.storage 序列化三连。改为「首触起算 800ms 内合并为一次写」：
+   连续操作最多丢一个 800ms 窗口，空闲单次操作仍 ~120ms 即时落盘。 */
+let persistFirstAt=0;
 let persistT=null;
-function persistSoon(){ clearTimeout(persistT); persistT=setTimeout(persist,120); }
+function persistSoon(){ clearTimeout(persistT); if(!persistFirstAt) persistFirstAt=Date.now(); var _w=Math.max(120, 800-(Date.now()-persistFirstAt)); persistT=setTimeout(function(){ persistFirstAt=0; persist(); },_w); }
 function persist(){
   updateDbByteEstimate();
   idbSet(LS.db, DB).then(function(ok){ if(!ok) toast('本地存储写入失败，请尽快导出 JSON 备份！', 'err', {timeout:8000}); });
@@ -5815,44 +5820,70 @@ function importJSONText(text){
   return db;
 }
 
-/* ================= starfield ================= */
+/* ================= starfield =================
+   perf(2026-08-24 体检)：旧版无条件 60fps 全屏重绘（每帧 clearRect + ~300 次 arc +
+   每帧新建径向渐变 + 静态星座重描），是插件新标签页常驻 CPU/GPU 大头。
+   现改为：rAF 帧率钳制 ~30fps；document.hidden 时暂停；星座与 hero 十字光晕
+   预渲染到离屏 canvas（每帧只 drawImage）；resize 走 rAF 合并。 */
 (function sky(){
   const cv=$('#sky'), cx=cv.getContext('2d');
   let W,H,D,stars=[],consts=[],shooters=[],hero=[];
   const TINTS=window.__skyTints||['200,214,245','200,214,245','200,214,245','242,193,78','99,207,216','185,164,245'];
-  function resize(){ D=devicePixelRatio; W=cv.width=innerWidth*D; H=cv.height=innerHeight*D; cv.style.width=innerWidth+'px'; cv.style.height=innerHeight+'px'; seed(); }
+  let rsRaf=0;
+  function resizeNow(){ rsRaf=0; D=devicePixelRatio; W=cv.width=innerWidth*D; H=cv.height=innerHeight*D; cv.style.width=innerWidth+'px'; cv.style.height=innerHeight+'px'; seed(); }
+  function resize(){ if(rsRaf) return; rsRaf=requestAnimationFrame(resizeNow); }
   function seed(){
-    stars=[]; const n=Math.min(300, Math.floor(innerWidth*innerHeight/6200));
+    stars=[]; const n=Math.min(220, Math.floor(innerWidth*innerHeight/7800));
     for(let i=0;i<n;i++) stars.push({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.1+.3)*D,p:Math.random()*6.28,s:.3+Math.random()*1.3,d:(Math.random()*.12+.02)*D,c:TINTS[(Math.random()*TINTS.length)|0]});
     hero=[]; const hn=4+((Math.random()*3)|0);
-    for(let i=0;i<hn;i++) hero.push({x:(.1+Math.random()*.8)*W,y:(.08+Math.random()*.7)*H,r:(1.4+Math.random()*1.1)*D,p:Math.random()*6.28,s:.6+Math.random()*.8,c:(window.__skyHero||['242,193,78','99,207,216'])[(Math.random()*2)|0]});
+    for(let i=0;i<hn;i++) hero.push({x:(.1+Math.random()*.8)*W,y:(.08+Math.random()*.7)*H,r:(1.4+Math.random()*1.1)*D,p:Math.random()*6.28,s:.6+Math.random()*.8,c:(window.__skyHero||['242,193,78','99,207,216'])[(Math.random()*2)|0],glow:null});
     consts=[];
     for(let k=0;k<2;k++){ let x=(0.15+Math.random()*0.7)*W,y=(0.12+Math.random()*0.5)*H; const pts=[]; const m=5+((Math.random()*3)|0);
       for(let i=0;i<m;i++){ pts.push({x,y}); x+=(Math.random()-.5)*W*.13; y+=(Math.random()-.35)*H*.1; } consts.push(pts); }
+     /* 静态层预渲染：星座线+点一劳永逸画进离屏 canvas */
+    staticLayer=document.createElement('canvas'); staticLayer.width=W||1; staticLayer.height=H||1;
+    const sc=staticLayer.getContext('2d');
+    sc.lineWidth=D*.6;
+    for(const pts of consts){ sc.strokeStyle='rgba('+(window.__skyConst||'150,175,225')+',.05)'; sc.beginPath(); pts.forEach((p,i)=>i?sc.lineTo(p.x,p.y):sc.moveTo(p.x,p.y)); sc.stroke();
+      for(const p of pts){ sc.fillStyle='rgba('+(window.__skyConstDot||'210,222,250')+',.45)'; sc.beginPath(); sc.arc(p.x,p.y,1.3*D,0,7); sc.fill(); } }
   }
+  let staticLayer=null;
   function spawnShooter(){ const fromLeft=Math.random()<.5; shooters.push({x:fromLeft?Math.random()*W*.4:W*(.6+Math.random()*.4),y:Math.random()*H*.5,vx:(fromLeft?1:-1)*(7+Math.random()*5)*D,vy:(2.4+Math.random()*2)*D,life:0,max:46+Math.random()*22,c:(window.__skyShoot||['99,207,216','242,193,78','220,230,255'])[(Math.random()*3)|0]}); }
-  let t=0,acc=0;
-  function frame(){
-    t+=0.016; acc+=0.016; if(acc>2.4+Math.random()*3.2){ acc=0; if((settings.sky||{}).shootingStars!==false && shooters.length<2) spawnShooter(); }
+  /* hero 光晕贴图按需预渲染（尺寸变化时重建），替代每帧 createRadialGradient */
+  function heroGlow(h,a){
+    const g=Math.round(h.r*4.5*(.7+.3*Math.sin(t*h.s+h.p)));
+    if(!h.glow||h.glow._g!==g){ const c=document.createElement('canvas'); c.width=c.height=g*2+2; const gc=c.getContext('2d');
+      const grd=gc.createRadialGradient(g,g,0,g,g,g); grd.addColorStop(0,'rgba('+h.c+',0.5)'); grd.addColorStop(1,'rgba('+h.c+',0)');
+      gc.fillStyle=grd; gc.beginPath(); gc.arc(g,g,g,0,7); gc.fill();
+      c._g=g; h.glow=c; }
+    return h.glow;
+  }
+  let t=0,acc=0,lastTs=0;
+  const FRAME_MIN=1000/32;   /* 钳制 ~30fps：肉眼几乎无差，GPU/功耗减半 */
+  function frame(ts){
+    if(lastTs && ts-lastTs<FRAME_MIN){ requestAnimationFrame(frame); return; }
+    const dt=lastTs?Math.min(.05,(ts-lastTs)/1000):0.016; lastTs=ts;
+    t+=dt; acc+=dt;
+    if(acc>2.4+Math.random()*3.2){ acc=0; if((settings.sky||{}).shootingStars!==false && shooters.length<2) spawnShooter(); }
     cx.clearRect(0,0,W,H);
+    if(staticLayer) cx.drawImage(staticLayer,0,0);
     cx.lineWidth=D*.6;
-    for(const pts of consts){ cx.strokeStyle='rgba('+(window.__skyConst||'150,175,225')+',.05)'; cx.beginPath(); pts.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y)); cx.stroke();
-      for(const p of pts){ cx.fillStyle='rgba('+(window.__skyConstDot||'210,222,250')+',.45)'; cx.beginPath(); cx.arc(p.x,p.y,1.3*D,0,7); cx.fill(); } }
-    for(const st of stars){ st.y+=st.d; if(st.y>H+2){ st.y=-2; st.x=Math.random()*W; } const a=.22+.6*Math.abs(Math.sin(t*st.s+st.p));
+    for(const st of stars){ st.y+=st.d*(dt/0.016); if(st.y>H+2){ st.y=-2; st.x=Math.random()*W; } const a=.22+.6*Math.abs(Math.sin(t*st.s+st.p));
       cx.fillStyle='rgba('+st.c+','+a+')'; cx.beginPath(); cx.arc(st.x,st.y,st.r,0,7); cx.fill(); }
     for(const h of hero){ const a=.5+.45*Math.sin(t*h.s+h.p); const g=h.r*4.5*(.7+.3*Math.sin(t*h.s+h.p));
-      cx.save(); cx.globalCompositeOperation='lighter';
-      const grd=cx.createRadialGradient(h.x,h.y,0,h.x,h.y,g); grd.addColorStop(0,'rgba('+h.c+','+(.5*a)+')'); grd.addColorStop(1,'rgba('+h.c+',0)'); cx.fillStyle=grd; cx.beginPath(); cx.arc(h.x,h.y,g,0,7); cx.fill();
-      cx.strokeStyle='rgba('+h.c+','+(.35*a)+')'; cx.lineWidth=D*.7; cx.beginPath(); cx.moveTo(h.x-g,h.y); cx.lineTo(h.x+g,h.y); cx.moveTo(h.x,h.y-g); cx.lineTo(h.x,h.y+g); cx.stroke();
-      cx.restore();
+      cx.globalAlpha=a;
+      cx.drawImage(heroGlow(h,a),h.x-g,h.y-g);
+      cx.globalAlpha=.35*a; cx.strokeStyle='rgba('+h.c+',1)'; cx.lineWidth=D*.7; cx.beginPath(); cx.moveTo(h.x-g,h.y); cx.lineTo(h.x+g,h.y); cx.moveTo(h.x,h.y-g); cx.lineTo(h.x,h.y+g); cx.stroke();
+      cx.globalAlpha=1;
       cx.fillStyle='rgba(255,255,255,'+(.85*a)+')'; cx.beginPath(); cx.arc(h.x,h.y,h.r*.7,0,7); cx.fill(); }
-    for(let i=shooters.length-1;i>=0;i--){ const sh=shooters[i]; sh.x+=sh.vx; sh.y+=sh.vy; sh.life++; const k=1-sh.life/sh.max; if(k<=0){ shooters.splice(i,1); continue; }
+    for(let i=shooters.length-1;i>=0;i--){ const sh=shooters[i]; sh.x+=sh.vx*(dt/0.016); sh.y+=sh.vy*(dt/0.016); sh.life++; const k=1-sh.life/sh.max; if(k<=0){ shooters.splice(i,1); continue; }
       const tx=sh.x-sh.vx*5, ty=sh.y-sh.vy*5; const lg=cx.createLinearGradient(sh.x,sh.y,tx,ty); lg.addColorStop(0,'rgba('+sh.c+','+(.9*k)+')'); lg.addColorStop(1,'rgba('+sh.c+',0)');
       cx.strokeStyle=lg; cx.lineWidth=1.6*D; cx.lineCap='round'; cx.beginPath(); cx.moveTo(sh.x,sh.y); cx.lineTo(tx,ty); cx.stroke();
       cx.fillStyle='rgba(255,255,255,'+k+')'; cx.beginPath(); cx.arc(sh.x,sh.y,1.3*D,0,7); cx.fill(); }
     requestAnimationFrame(frame);
   }
-  addEventListener('resize', resize); resize(); frame();
+  document.addEventListener('visibilitychange',function(){ lastTs=0; });
+  addEventListener('resize', resize); resizeNow(); frame(performance.now());
 })();
 
 /* ================= rendering ================= */
@@ -5894,7 +5925,6 @@ document.addEventListener('error', e=>{
   else if(t.tagName==='IMG' && t.dataset.bgfallback!=null){ t.remove(); }
 }, true);
 
-function renderSidebar(){ _renderSidebarImpl(); }
 function renderSidebar(){ _renderSidebarImpl(); }
 function _renderSidebarImpl(){
   const allBms=Object.values(DB.bookmarks);
@@ -5966,7 +5996,6 @@ function visibleBookmarks(){
   return list;
 }
 
-function renderMain(){ _renderMainImpl(); }
 function renderMain(){ _renderMainImpl(); }
 function _renderMainImpl(){
   const c=$('#content');
@@ -6259,6 +6288,7 @@ function thumbShot(b){
    hotfix：去重键改为卡片 DOM 元素本身——旧版按书签 id 永久缓存，
    卡片重渲染换新元素后永不回填（缩略图消失的根因之一）。 */
 const _thumbWired=new Set();
+let _thumbIdlePending=false;   /* perf：afterRender 高频触发时的合并调度标记 */
 function wireThumbBackfill(){
   if(!window.ThumbnailService||typeof window.ThumbnailService.get!=='function') return;
   for(const k of _thumbWired) if(!k.isConnected) _thumbWired.delete(k); // 清理已下屏元素，防集合无限增长
@@ -6378,8 +6408,16 @@ function afterRender(){
   /* R3-A 分区折叠：重渲染后按 settings.ui.collapsed 复原各分区显隐 */
   applyAllSecCollapse();
   $$('#grid img[data-fallback]').forEach(()=>{}); // noop; error handler is global
-  /* R2-A 缩略图接线：骨架已同步上屏，这里异步回填真图/预热缓存，不阻塞渲染 */
-  wireThumbBackfill();
+  /* R2-A 缩略图接线：骨架已同步上屏，这里异步回填真图/预热缓存，不阻塞渲染。
+     perf(2026-08-24 体检)：连续操作时 renderAll 每帧触发 afterRender，
+     旧版每轮都全量遍历卡片并逐个 ThumbnailService.get（大 dataURL 反复解析）；
+     改为 rAF+requestIdleCallback 合并调度，一轮渲染至多回填一次。 */
+  if(!_thumbIdlePending){ _thumbIdlePending=true;
+    requestAnimationFrame(function(){
+      var run=function(){ _thumbIdlePending=false; wireThumbBackfill(); };
+      if(typeof requestIdleCallback==='function') requestIdleCallback(run,{timeout:300}); else setTimeout(run,0);
+    });
+  }
 }
 /* ---- local DOM updates (no full re-render) ---- */
 function updateCardStarDOM(id, starred){
@@ -7115,7 +7153,10 @@ function renderKbHelpModal(map){
 /* R6-A 帮助弹层关闭按钮：kh-card 右上 ✕（复用 icon-btn，Esc 亦可关） */
 
 /* ================= toolbar / topbar wiring ================= */
-$('#search').addEventListener('input', e=>{ searchQ=e.target.value.trim(); sel.clear(); renderMain(); renderSidebar(); });
+/* perf(2026-08-24 体检)：搜索每键全量 renderMain+renderSidebar，大库打字必卡；
+   改为 ~140ms 尾沿防抖（renderAll 自带 rAF 合并），空格/回车即时清空不受影响。 */
+let _searchDeb=0;
+$('#search').addEventListener('input', e=>{ searchQ=e.target.value.trim(); sel.clear(); clearTimeout(_searchDeb); if(!searchQ){ renderMain(); renderSidebar(); return; } _searchDeb=setTimeout(function(){ renderMain(); renderSidebar(); },140); });
 $('#sortSel').addEventListener('change', e=>{ sortMode=e.target.value; renderMain(); });
 $('#viewModeSeg').addEventListener('click', e=>{
   const b=e.target.closest('[data-vm]'); if(!b) return;
@@ -7256,7 +7297,7 @@ function srBootDone(cb){
   var done=false; try{ done=localStorage.getItem('sr.bootDone')==='1'; }catch(e2){}
   cb(done);
 }
-function srMarkBootDone(){
+function srMarkBootDone(){  window.__srBootDone=true;   /* perf(2026-08-24)：落地页视差 mousemove 守卫标记 */
   try{
     if(typeof chrome!=='undefined' && chrome.storage && chrome.storage.local){ chrome.storage.local.set({'sr.bootDone': true}); }
     else { localStorage.setItem('sr.bootDone','1'); }
@@ -7947,7 +7988,9 @@ function applySkyPreview(intensity, aurora, shimmer, orbitB){
 (function(){
   let raf=0;
   document.addEventListener('mousemove', e=>{
-    if(!window.__skyParallax) return;
+    /* perf(2026-08-24)：落地页专属动效——进入应用后直接短路，
+       免得应用内每次鼠标移动都白跑 querySelector */
+    if(!window.__skyParallax || !window.__srBootDone) return;
     if(raf) return;
     raf=requestAnimationFrame(()=>{
       raf=0;

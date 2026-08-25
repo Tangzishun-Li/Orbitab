@@ -55,9 +55,18 @@
     });
   }) : Promise.resolve();
 
-  /* ---------- 写回镜像：应用每次 persist 后同步到 chrome.storage ---------- */
-  window.__srMirror = function (db) {
-    if (!IS_EXT) return;
+  /* ---------- 写回镜像：应用每次 persist 后同步到 chrome.storage ----------
+     perf(2026-08-24 体检)：旧版每次 persist 都 全库 JSON.stringify ×1 + JSON.parse ×2
+     + chrome.storage.local.set；应用侧连续操作时（persistSoon 节流后仍可能每 800ms 一发）
+     这是主线程大库卡顿源之一。改为 500ms「在途合并」：窗口内只保留最新快照、只发一次；
+     pushDiffs 直接复用已解析对象，再省一次全量 parse。同步策略语义零触碰。 */
+  var mirrorPendingDb = null;
+  var mirrorTimer = null;
+  function flushMirror() {
+    mirrorTimer = null;
+    var db = mirrorPendingDb;
+    mirrorPendingDb = null;
+    if (!db) return;
     try {
       var json = JSON.stringify(db);
       if (json === lastDbJson) return;
@@ -65,10 +74,18 @@
       if (lastDbJson) { try { prev = JSON.parse(lastDbJson); } catch (e1) {} }
       else if (!db.bookmarks || Object.keys(db.bookmarks).length === 0) { prev = { bookmarks: {}, folders: {} }; }
       lastDbJson = json;
-      chrome.storage.local.set({ sr_db: JSON.parse(json) });
-      if (prev) pushDiffs(prev, JSON.parse(json));
+      chrome.storage.local.set({ sr_db: db });
+      if (prev) pushDiffs(prev, db);
     } catch (e) {}
+  }
+  window.__srMirror = function (db) {
+    if (!IS_EXT) return;
+    mirrorPendingDb = db;
+    if (mirrorTimer) return;
+    mirrorTimer = setTimeout(flushMirror, 500);
   };
+  /* 关标签页兜底：把还没刷的镜像立刻写出去（尽力而为） */
+  window.addEventListener("pagehide", function () { if (mirrorTimer) { clearTimeout(mirrorTimer); flushMirror(); } });
 
   /* 应用侧编辑 → 自动推送到浏览器（开启 chromeSync 时）。
      策略：只增改、不删 —— 应用侧删除/归档是本地软删除（墓碑），绝不反删浏览器收藏夹。
