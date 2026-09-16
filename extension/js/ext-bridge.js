@@ -35,7 +35,7 @@
 
   /* ---------- 启动门：把插件存储灌入应用存储，再放行 boot ---------- */
   window.__srExtSync = IS_EXT ? new Promise(function (resolve) {
-    chrome.storage.local.get(["sr_db", "sr_settings"], function (res) {
+    chrome.storage.local.get(["sr_db", "sr_settings", "sr_ui"], function (res) {
       if (res.sr_db) {
         try {
           lastDbJson = JSON.stringify(res.sr_db);
@@ -51,6 +51,9 @@
           try { cur = JSON.parse(localStorage.getItem("sr.settings.v1") || "{}"); } catch (e2) {}
           localStorage.setItem("sr.settings.v1", JSON.stringify(Object.assign({}, cur, res.sr_settings)));
         } catch (e3) {}
+      }
+      if (res.sr_ui) {
+        try { localStorage.setItem("sr.ui.v1", JSON.stringify(res.sr_ui)); } catch (e4) {}
       }
     });
   }) : Promise.resolve();

@@ -65,23 +65,142 @@ function ensureHistoryListener() {
 }
 ensureHistoryListener();
 
-/* MV3 生命周期：SW 被唤醒时按设置恢复同步状态（onStartup 只覆盖浏览器启动） */
-chrome.storage.local.get(["sr_settings"], (res) => {
-  if (res.sr_settings?.chromeSync) {
-    SyncState.enabled = true;
-    refreshSyncFromChrome();
-    ensureBookmarksListeners();
-  }
+/* MV3 生命周期：SW 被唤醒时先加载缓存映射（零延迟），再全量刷新 */
+loadSyncState().then(() => {
+  chrome.storage.local.get(["sr_settings"], (res) => {
+    if (res.sr_settings?.chromeSync) {
+      SyncState.enabled = true;
+      refreshSyncFromChrome();
+      ensureBookmarksListeners();
+    }
+  });
 });
 
 /* ---------- 浏览器书签双向同步 ---------- */
 const SyncState = {
-  chromeNodeIdMap: {},
-  starReaderIdMap: {},
-  chromeFolderMap: {}, // chromeNodeId -> starReaderFolderId
-  syncing: false,
+  chromeNodeIdMap: {},      // srId → chromeNodeId
+  starReaderIdMap: {},      // chromeNodeId → srId
+  chromeFolderMap: {},      // chromeNodeId → starReaderFolderId
+  syncing: false,           // 仅用于 applyChromeOrder 全量重排期间（长操作）
   enabled: false,
+  recentPushIds: new Set(), // pushToChrome 刚写入的 chromeNodeId，onCreated 应跳过
 };
+
+/* ---------- SyncState 持久化：SW 被杀后映射不丢 ---------- */
+const SYNC_STATE_KEY = "sr_sync_state";
+async function loadSyncState() {
+  try {
+    const res = await new Promise(r => chrome.storage.local.get([SYNC_STATE_KEY], r));
+    const cached = res[SYNC_STATE_KEY];
+    if (cached) {
+      if (cached.chromeNodeIdMap) SyncState.chromeNodeIdMap = cached.chromeNodeIdMap;
+      if (cached.starReaderIdMap) SyncState.starReaderIdMap = cached.starReaderIdMap;
+      if (cached.chromeFolderMap) SyncState.chromeFolderMap = cached.chromeFolderMap;
+    }
+  } catch {}
+}
+async function saveSyncState() {
+  try {
+    chrome.storage.local.set({ [SYNC_STATE_KEY]: {
+      chromeNodeIdMap: SyncState.chromeNodeIdMap,
+      starReaderIdMap: SyncState.starReaderIdMap,
+      chromeFolderMap: SyncState.chromeFolderMap,
+    }});
+  } catch {}
+}
+/* buildMapping / applyChromeOrder 完成后自动持久化（节流：3s 内只写一次） */
+let _syncSaveTimer = 0;
+function scheduleSyncSave() {
+  if (_syncSaveTimer) return;
+  _syncSaveTimer = setTimeout(() => { _syncSaveTimer = 0; saveSyncState(); }, 3000);
+}
+
+/* ---------- 事件 debounce 批处理 ---------- */
+const _eventBatch = { created: [], removed: [], moved: false, timer: 0 };
+const EVENT_DEBOUNCE_MS = 300;
+
+function flushEventBatch() {
+  _eventBatch.timer = 0;
+  if (!SyncState.enabled) return;
+  const created = _eventBatch.created.splice(0);
+  const removed = _eventBatch.removed.splice(0);
+  const moved = _eventBatch.moved;
+  _eventBatch.moved = false;
+  if (!created.length && !removed.length && !moved) return;
+  (async () => {
+    await buildMapping();
+    const db = await getDb();
+    if (!db) return;
+    let changed = false;
+    for (const [chromeId, bookmark] of created) {
+      if (SyncState.starReaderIdMap[chromeId]) continue; // 已映射，跳过
+      if (SyncState.recentPushIds.has(String(chromeId))) continue; // 自己推的，跳过
+      const existing = Object.values(db.bookmarks || {}).find(bm => bm.url === bookmark.url);
+      if (existing) {
+        SyncState.chromeNodeIdMap[existing.id] = chromeId;
+        SyncState.starReaderIdMap[chromeId] = existing.id;
+        if (!existing.chromeNodeId) existing.chromeNodeId = chromeId;
+        if (existing.archived) { existing.archived = false; existing.source = "chrome-sync"; }
+        delete existing.deletedLocally;
+        changed = true;
+      } else {
+        const id = "bm_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const folderId = SyncState.chromeFolderMap[bookmark.parentId] || "";
+        let host = ""; try { host = new URL(bookmark.url).hostname.replace(/^www\./, ""); } catch {}
+        db.bookmarks[id] = { id, title: bookmark.title || host || bookmark.url, url: bookmark.url, createdAt: bookmark.dateAdded || Date.now(), addDate: bookmark.dateAdded || Date.now(), host, tags: [], notes: "", visits: 0, starred: false, folderId, source: "chrome-sync", chromeNodeId: chromeId };
+        SyncState.chromeNodeIdMap[id] = chromeId;
+        SyncState.starReaderIdMap[chromeId] = id;
+        changed = true;
+      }
+    }
+    for (const chromeId of removed) {
+      let srId = SyncState.starReaderIdMap[chromeId];
+      if (!srId && db?.bookmarks) {
+        for (const [sid, b] of Object.entries(db.bookmarks)) {
+          if (b && String(b.chromeNodeId) === String(chromeId)) { srId = sid; break; }
+        }
+      }
+      if (srId && db?.bookmarks?.[srId]) {
+        db.bookmarks[srId].archived = true;
+        db.bookmarks[srId].source = "chrome-removed";
+        delete SyncState.chromeNodeIdMap[srId];
+        delete SyncState.starReaderIdMap[chromeId];
+        changed = true;
+      }
+    }
+    if (changed || moved) {
+      await applyChromeOrder(db);
+      await saveDb(db);
+      scheduleSyncSave();
+    }
+  })().catch(() => {});
+}
+
+function enqueueCreated(chromeId, bookmark) {
+  if (!bookmark.url) return;
+  whenReady(() => {
+    if (!SyncState.enabled) return;
+    _eventBatch.created.push([chromeId, bookmark]);
+    if (_eventBatch.timer) clearTimeout(_eventBatch.timer);
+    _eventBatch.timer = setTimeout(flushEventBatch, EVENT_DEBOUNCE_MS);
+  });
+}
+function enqueueRemoved(chromeId) {
+  whenReady(() => {
+    if (!SyncState.enabled) return;
+    _eventBatch.removed.push(chromeId);
+    if (_eventBatch.timer) clearTimeout(_eventBatch.timer);
+    _eventBatch.timer = setTimeout(flushEventBatch, EVENT_DEBOUNCE_MS);
+  });
+}
+function enqueueMoved() {
+  whenReady(() => {
+    if (!SyncState.enabled) return;
+    _eventBatch.moved = true;
+    if (_eventBatch.timer) clearTimeout(_eventBatch.timer);
+    _eventBatch.timer = setTimeout(flushEventBatch, EVENT_DEBOUNCE_MS);
+  });
+}
 
 async function buildMapping() {
   try {
@@ -131,6 +250,7 @@ async function buildMapping() {
       }
     };
     walk(tree);
+    scheduleSyncSave(); /* 映射重建后持久化 */
   } catch {}
 }
 
@@ -388,17 +508,21 @@ async function findChromeBookmark(url, parentId) {
 }
 
 /* 浏览器顺序保护：已存在于浏览器的书签只更新标题/链接，绝不 move，不改变收藏夹顺序/位置；
-   缺失的书签按 URL 查重后创建，避免重复条目堆积。 */
+   缺失的书签按 URL 查重后创建，避免重复条目堆积。
+   recentPushIds 防回环：刚推送到浏览器的节点，onCreated 事件应跳过。 */
 async function pushToChrome(srId, bm) {
   if (!SyncState.enabled) return;
-  SyncState.syncing = true;
   try {
     const chromeId = SyncState.chromeNodeIdMap[srId];
     if (chromeId) {
       const updates = {};
       if (bm.title !== undefined) updates.title = bm.title;
       if (bm.url !== undefined) updates.url = bm.url;
-      if (Object.keys(updates).length) await chrome.bookmarks.update(chromeId, updates);
+      if (Object.keys(updates).length) {
+        await chrome.bookmarks.update(chromeId, updates);
+        SyncState.recentPushIds.add(String(chromeId));
+        setTimeout(() => SyncState.recentPushIds.delete(String(chromeId)), 5000);
+      }
     } else {
       let parentId = "1";
       if (bm.folderId) {
@@ -414,17 +538,23 @@ async function pushToChrome(srId, bm) {
         const updates = {};
         if (bm.title !== undefined) updates.title = bm.title;
         if (bm.url !== undefined) updates.url = bm.url;
-        if (Object.keys(updates).length) await chrome.bookmarks.update(dup.id, updates);
+        if (Object.keys(updates).length) {
+          await chrome.bookmarks.update(dup.id, updates);
+          SyncState.recentPushIds.add(String(dup.id));
+          setTimeout(() => SyncState.recentPushIds.delete(String(dup.id)), 5000);
+        }
       } else {
         const created = await chrome.bookmarks.create({ parentId, title: bm.title, url: bm.url });
         SyncState.chromeNodeIdMap[srId] = created.id;
         SyncState.starReaderIdMap[created.id] = srId;
         const db = await getDb();
         if (db?.bookmarks?.[srId]) { db.bookmarks[srId].chromeNodeId = created.id; await saveDb(db); }
+        SyncState.recentPushIds.add(String(created.id));
+        setTimeout(() => SyncState.recentPushIds.delete(String(created.id)), 5000);
       }
     }
+    scheduleSyncSave();
   } catch {}
-  SyncState.syncing = false;
 }
 
 /* ---------- 设置读取（带缓存）：MV3 事件唤醒时监听器同步执行，
@@ -445,83 +575,12 @@ function whenReady(fn) {
   });
 }
 
-async function onChromeCreated(chromeId, bookmark) {
-  if (!bookmark.url) return;
-  whenReady(() => _onChromeCreated(chromeId, bookmark));
-}
-async function _onChromeCreated(chromeId, bookmark) {
-  if (SyncState.syncing || !SyncState.enabled) return;
-  await buildMapping();
-  if (SyncState.starReaderIdMap[chromeId]) return;
-  const db = await getDb();
-  if (!db) return;
-  /* URL 已存在：复用原条目（归档的重新激活），只补映射 */
-  const existing = Object.values(db.bookmarks || {}).find(bm => bm.url === bookmark.url);
-  if (existing) {
-    SyncState.chromeNodeIdMap[existing.id] = chromeId;
-    SyncState.starReaderIdMap[chromeId] = existing.id;
-    if (!existing.chromeNodeId) existing.chromeNodeId = chromeId;
-    if (existing.archived) {
-      existing.archived = false;
-      existing.source = "chrome-sync";
-    }
-    delete existing.deletedLocally;   /* 浏览器重新创建同一条目 → 本地墓碑解除 */
-    await applyChromeOrder(db);
-    await saveDb(db);
-    return;
-  }
-  const id = "bm_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const folderId = SyncState.chromeFolderMap[bookmark.parentId] || "";
-  let host = "";
-  try { host = new URL(bookmark.url).hostname.replace(/^www\./, ""); } catch {}
-  db.bookmarks[id] = { id, title: bookmark.title || host || bookmark.url, url: bookmark.url, createdAt: bookmark.dateAdded || Date.now(), addDate: bookmark.dateAdded || Date.now(), host, tags: [], notes: "", visits: 0, starred: false, folderId, source: "chrome-sync", chromeNodeId: chromeId };
-  SyncState.chromeNodeIdMap[id] = chromeId;
-  SyncState.starReaderIdMap[chromeId] = id;
-  await applyChromeOrder(db);
-  await saveDb(db);
-}
-
-async function onChromeRemoved(chromeId) {
-  whenReady(() => _onChromeRemoved(chromeId));
-}
-async function _onChromeRemoved(chromeId) {
-  if (SyncState.syncing || !SyncState.enabled) return;
-  await buildMapping();
-  const db = await getDb();
-  let srId = SyncState.starReaderIdMap[chromeId];
-  if (!srId && db?.bookmarks) {
-    for (const [sid, b] of Object.entries(db.bookmarks)) {
-      if (b && String(b.chromeNodeId) === String(chromeId)) { srId = sid; break; }
-    }
-  }
-  if (!srId || !db?.bookmarks?.[srId]) return;
-  db.bookmarks[srId].archived = true;
-  db.bookmarks[srId].source = "chrome-removed";
-  delete SyncState.chromeNodeIdMap[srId];
-  delete SyncState.starReaderIdMap[chromeId];
-  await applyChromeOrder(db);
-  await saveDb(db);
-}
-
-/* 浏览器内移动/重排 → 全量按浏览器顺序重排 app（幂等） */
-async function onChromeMoved() {
-  whenReady(() => _onChromeMoved());
-}
-async function _onChromeMoved() {
-  if (SyncState.syncing || !SyncState.enabled) return;
-  await buildMapping();
-  const db = await getDb();
-  if (!db) return;
-  await applyChromeOrder(db);
-  await saveDb(db);
-}
-
 function ensureBookmarksListeners() {
   if (ensureBookmarksListeners.on) return true;
   if (!chrome.bookmarks) return false;
-  chrome.bookmarks.onCreated.addListener(onChromeCreated);
-  chrome.bookmarks.onRemoved.addListener(onChromeRemoved);
-  chrome.bookmarks.onMoved.addListener(onChromeMoved);
+  chrome.bookmarks.onCreated.addListener(enqueueCreated);
+  chrome.bookmarks.onRemoved.addListener(enqueueRemoved);
+  chrome.bookmarks.onMoved.addListener(enqueueMoved);
   ensureBookmarksListeners.on = true;
   return true;
 }
@@ -536,8 +595,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
   SettingsCache.loaded = true;
   if (next.chromeSync) {
     SyncState.enabled = true;
-    refreshSyncFromChrome();
-    ensureBookmarksListeners();
+    loadSyncState().then(() => {
+      refreshSyncFromChrome();
+      ensureBookmarksListeners();
+    });
   } else {
     SyncState.enabled = false;
   }
@@ -587,8 +648,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       // Update sync enabled state
       if (msg.settings.chromeSync) {
         SyncState.enabled = true;
-        refreshSyncFromChrome();
-        ensureBookmarksListeners();
+        loadSyncState().then(() => {
+          refreshSyncFromChrome();
+          ensureBookmarksListeners();
+        });
       } else {
         SyncState.enabled = false;
       }
@@ -616,9 +679,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   /* Chrome bookmarks sync messages */
   if (msg.type === "CHROME_SYNC_ENABLE") {
     SyncState.enabled = true;
-    refreshSyncFromChrome();
-    const ok = ensureBookmarksListeners();
-    sendResponse({ ok, listening: !!ensureBookmarksListeners.on });
+    loadSyncState().then(() => {
+      refreshSyncFromChrome();
+      ensureBookmarksListeners();
+    });
+    sendResponse({ ok: true, listening: true });
     return true;
   }
 
@@ -636,6 +701,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       db.bookmarks = db.bookmarks || {}; db.bookmarkOrder = db.bookmarkOrder || {};
       const r = await applyChromeOrder(db);   /* 全量对齐浏览器树：结构 + 顺序 + 补建缺失条目 */
       await saveDb(r.db);
+      scheduleSyncSave();
       if (SyncState.enabled) ensureBookmarksListeners();
       sendResponse({ ok: true, added: r.createdB, skipped: r.skipped, folders: r.createdF });
     })();
@@ -674,6 +740,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
       }
       await saveDb(db);
+      scheduleSyncSave();
       sendResponse({ ok: true, added, updated });
     })();
     return true;
@@ -730,11 +797,13 @@ chrome.runtime.onInstalled.addListener(() => {
 
 /* On startup: restore chrome sync if enabled */
 chrome.runtime.onStartup.addListener(() => {
-  chrome.storage.local.get(["sr_settings"], (res) => {
-    if (res.sr_settings?.chromeSync) {
-      SyncState.enabled = true;
-      refreshSyncFromChrome();
-      ensureBookmarksListeners();
-    }
+  loadSyncState().then(() => {
+    chrome.storage.local.get(["sr_settings"], (res) => {
+      if (res.sr_settings?.chromeSync) {
+        SyncState.enabled = true;
+        refreshSyncFromChrome();
+        ensureBookmarksListeners();
+      }
+    });
   });
 });

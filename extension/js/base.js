@@ -202,9 +202,16 @@ function repairData(){
   return dirty;
 }
 function deepMerge(a,b){ const o=Array.isArray(a)?a.slice():Object.assign({},a); for(const k in b){ if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])) o[k]=deepMerge(a[k]||{},b[k]); else o[k]=b[k]; } return o; }
-function persistSettings(){ localStorage.setItem(LS.set, JSON.stringify(settings)); }
+function persistSettings(){
+  localStorage.setItem(LS.set, JSON.stringify(settings));
+  try{ if(typeof chrome!=='undefined'&&chrome.storage&&chrome.storage.local) chrome.storage.local.set({sr_settings:settings}); }catch(e){}
+}
 function persistClip(){ if(clip) localStorage.setItem(LS.clip, JSON.stringify(clip)); else localStorage.removeItem(LS.clip); }
-function persistUI(){ localStorage.setItem(LS.ui, JSON.stringify({viewMode:settings.ui.viewMode, collapsed:settings.ui.collapsed, density:settings.ui.density, keysEnabled:settings.ui.keysEnabled!==false})); }
+function persistUI(){
+  const ui={viewMode:settings.ui.viewMode,collapsed:settings.ui.collapsed,density:settings.ui.density,keysEnabled:settings.ui.keysEnabled!==false};
+  localStorage.setItem(LS.ui, JSON.stringify(ui));
+  try{ if(typeof chrome!=='undefined'&&chrome.storage&&chrome.storage.local) chrome.storage.local.set({sr_ui:ui}); }catch(e){}
+}
 /* R6-A 快捷键总开关：KeyboardNav.init/destroy + body.kb-off 徽标态；默认开启 */
 function applyKeysEnabled(){
   const on=settings.ui.keysEnabled!==false;
@@ -1008,8 +1015,9 @@ function folderCard(fid){
 function cardsHTML(list){
   const vm=settings.ui.viewMode;
   if(vm==='list'){
-    return `<div class="list-head"><span></span><span></span><span>名称</span><span>域名</span><span>文件夹</span><span class="cell">访问</span><span class="cell">活力</span><span class="cell">添加</span><span></span></div>
-    <div id="grid" class="list-view">${list.map((b,i)=>rowHTML(b,i)).join('')}</div>`;
+    /* R8-A 卡片化：九列 list-head 表头退役——卡片自带图标芯片与 tooltip 自解释，
+       且不再产出 list-head+#grid 双兄弟节点（与 smartGridParts 注释的折叠单后继契约对齐）。 */
+    return `<div id="grid" class="list-view">${list.map((b,i)=>rowHTML(b,i)).join('')}</div>`;
   }
   if(vm==='thumb'){
     const rank=view.type==='smart'&&view.id==='star'&&!searchQ&&sortMode==='manual';
@@ -1059,22 +1067,15 @@ function thumbCardHTML(b,i,rank){
   const selected=sel.has(b.id);
   const isCut=clip&&clip.mode==='cut'&&clip.ids.includes(b.id);
   const inArch=view.type==='smart'&&view.id==='archive'&&!searchQ;
-  const hue=hashHue(b.host||'');
-  const shot=thumbShot(b);
-  /* R2-A：data-fav 钩子保留在 .thumb-favi（favicon/letterTile 骨架，同步渲染），
-     真缩略图由 wireThumbBackfill 异步回填为 .thumb-shot，绝不阻塞首屏 */
+  /* R9-B：小舒同学风格——白底卡片 + 居中 favicon + 标题，无渐变背景区 */
   return `<div class="card thumb-card bm ${selected?'selected':''} ${b.starred?'starred':''}" data-id="${b.id}" data-idx="${i}" draggable="true" style="animation-delay:${Math.min(i*10,260)}ms;${isCut?'opacity:.4;':''}">
     <span class="card-check" data-ck="${b.id}">${ic('check')}</span>
     ${inArch?`<button class="card-star arch-rs" data-restore="${b.id}" title="恢复到原位置">${ic('restore')}</button>`:`<button class="card-star" data-star="${b.id}" title="${b.starred?'取消星标':'标为常用'}">${ic('star')}</button>`}
-    <div class="thumb-media" style="background:linear-gradient(160deg,hsl(${hue} 24% 26%),hsl(${(hue+40)%360} 20% 15%))">
-      ${b.icon?`<img class="thumb-bg" src="${b.icon}" alt="" loading="lazy" data-bgfallback="1">`:''}
-      <div class="thumb-favi" data-fav>${favHTML(b)}</div>
-      ${rank&&!b.starred&&rank<=3?`<span class="card-rank" style="color:${rank===1?'var(--gold)':rank===2?'var(--rank2)':'var(--rank3)'}">${String(rank).padStart(2,'0')}</span>`:''}
-      ${shot?`<img class="thumb-shot" src="${shot}" alt="" loading="lazy" data-shotfallback="1">`:''}
-    </div>
+    <button class="card-info" data-info="${b.id}" title="详情">${ic('dots')}</button>
+    <div class="thumb-icon" data-open="${b.id}" title="打开链接">${favHTML(b)}</div>
     <div class="thumb-text">
       <div class="thumb-title" title="${esc(titleOf(b))}">${esc(titleOf(b))}</div>
-      <div class="thumb-sub">${healthDotHTML(b.url)}<span>${esc(b.host||'')}</span>${b.visits?`<span>· ${b.visits} 次</span>`:''}</div>
+      <div class="thumb-sub"><span>${esc(b.host||'')}</span>${b.visits?`<span>· ${b.visits}次</span>`:''}</div>
     </div>
   </div>`;
 }
@@ -1095,12 +1096,14 @@ function cardHTML(b,i,rank){
   const selected=sel.has(b.id);
   const isCut=clip&&clip.mode==='cut'&&clip.ids.includes(b.id);
   const inArch=view.type==='smart'&&view.id==='archive'&&!searchQ;
+  const hue=hashHue(b.host||'');
   return `<div class="card bm ${selected?'selected':''} ${b.starred?'starred':''}" data-id="${b.id}" data-idx="${i}" draggable="true" style="animation-delay:${Math.min(i*14,300)}ms;${isCut?'opacity:.4;':''}">
     <span class="card-check" data-ck="${b.id}">${ic('check')}</span>
     ${inArch?`<button class="card-star arch-rs" data-restore="${b.id}" title="恢复到原位置">${ic('restore')}</button>`:`<button class="card-star" data-star="${b.id}" title="${b.starred?'取消星标':'标为常用'}">${ic('star')}</button>`}
+    <button class="card-info" data-info="${b.id}" title="详情">${ic('dots')}</button>
     ${rank&&!b.starred&&rank<=3?`<span class="card-rank" style="color:${rank===1?'var(--gold)':rank===2?'var(--rank2)':'var(--rank3)'}">${String(rank).padStart(2,'0')}</span>`:''}
     <div class="card-top">
-      <div class="favi">${favHTML(b)}</div>
+      <div class="favi" data-open="${b.id}" title="打开链接" style="cursor:pointer;background:linear-gradient(145deg,hsl(${hue} 32% 24%/0.9),hsl(${(hue+30)%360} 28% 18%/0.9));border-color:hsl(${hue} 30% 38%/0.35)">${favHTML(b)}</div>
       <div class="card-title" title="${esc(titleOf(b))}">${esc(titleOf(b))}</div>
     </div>
     <div class="card-url">${esc(b.host)}</div>
@@ -1118,16 +1121,29 @@ function rowHTML(b,i){
   const selected=sel.has(b.id);
   const isCut=clip&&clip.mode==='cut'&&clip.ids.includes(b.id);
   const inArch=view.type==='smart'&&view.id==='archive'&&!searchQ;
+  /* R8-A 列表视图卡片化：告别九列表格，改为 airy 白底圆角单层卡——
+     主区（多选框+图标+名称/host·路径小字次行）| 元数据芯片区（visits/活力/日期/星标）。
+     契约钩子 .bm/[data-fav]/data-ck/data-star/data-restore/.card-check/.favi/.row-title 全数保留，
+     信息元素★/✎/健康点/visits/活力/日期/host/路径 全数保留（host·路径合并次行，title 仍可查）；
+     视觉全部走 extensions.css EOF 注入块覆盖（viewMode 行为不变红线零触碰）。 */
+  const hue=hashHue(b.host||'');
+  const date=inArch&&b.archivedAt?b.archivedAt:b.addDate;
   return `<div class="row bm ${selected?'selected':''}" data-id="${b.id}" data-idx="${i}" draggable="true" style="animation-delay:${Math.min(i*10,200)}ms;${isCut?'opacity:.4;':''}">
-    <span class="card-check" data-ck="${b.id}">${ic('check')}</span>
-    <div class="favi">${favHTML(b)}</div>
-    <div class="row-title">${b.starred?'<span style="color:var(--gold)">★</span> ':''}${esc(titleOf(b))}${b.notes?` <span style="color:var(--teal)" title="有备注">✎</span>`:''}</div>
-    <div class="row-url">${healthDotHTML(b.url)}${esc(b.host)}</div>
-    <div class="row-folder">${esc(pathOf(b.folderId))}</div>
-    <div class="cell">${b.visits||0}</div>
-    <div class="cell">${vitalHTML(b.id,true)}</div>
-    <div class="cell" ${inArch&&b.archivedAt?`title="归档于 ${fmtDate(b.archivedAt)}"`:''}>${fmtDate(inArch&&b.archivedAt?b.archivedAt:b.addDate)}</div>
-    ${inArch?`<button class="card-star arch-rs" data-restore="${b.id}" title="恢复到原位置" style="position:static;opacity:1">${ic('restore')}</button>`:`<button class="card-star" data-star="${b.id}" title="星标" style="position:static;opacity:1">${ic('star')}</button>`}
+    <div class="lrow-main">
+      <span class="card-check" data-ck="${b.id}">${ic('check')}</span>
+      <div class="favi" data-open="${b.id}" title="打开链接" style="cursor:pointer;background:linear-gradient(145deg,hsl(${hue} 32% 24%/0.9),hsl(${(hue+30)%360} 28% 18%/0.9));border-color:hsl(${hue} 30% 38%/0.35)">${favHTML(b)}</div>
+      <div class="lrow-text">
+        <div class="row-title">${b.starred?'<span style="color:var(--gold)">★</span> ':''}${esc(titleOf(b))}${b.notes?` <span style="color:var(--teal)" title="有备注">✎</span>`:''}</div>
+        <div class="lrow-sub"><span class="lrow-host">${healthDotHTML(b.url)}${esc(b.host)}</span><span class="lrow-sep">·</span><span class="lrow-path" title="${esc(pathOf(b.folderId))}">${esc(pathOf(b.folderId))}</span></div>
+      </div>
+    </div>
+    <div class="lrow-meta">
+      ${b.visits?`<span class="lrow-chip" title="访问 ${b.visits} 次">${ic('eye')}${b.visits}</span>`:'<span class="lrow-chip lrow-chip-zero" title="从未打开">0</span>'}
+      ${vitalHTML(b.id,false)}
+      <span class="lrow-date" title="${inArch?`归档于 ${fmtDate(date)}`:`添加于 ${fmtDate(date)}`}">${fmtDate(date)}</span>
+      <button class="card-info" data-info="${b.id}" title="详情" style="position:static;opacity:1;width:22px;height:22px">${ic('dots')}</button>
+      ${inArch?`<button class="card-star arch-rs" data-restore="${b.id}" title="恢复到原位置">${ic('restore')}</button>`:`<button class="card-star" data-star="${b.id}" title="星标">${ic('star')}</button>`}
+    </div>
   </div>`;
 }
 function emptyHTML(text){
@@ -1211,7 +1227,7 @@ function handleCardClick(e, el){
     if(sel.has(id)) sel.delete(id); else sel.add(id);
     lastIdx=idx;
   } else {
-    openDrawer(id); return;
+    openBookmark(id); return;
   }
   renderMain();
 }
@@ -1555,6 +1571,12 @@ document.addEventListener('click', e=>{
   if(ra){ const ids=Object.values(DB.bookmarks).filter(b=>b.archived).map(b=>b.id);
     if(ids.length){ takeSnapshot('全部恢复前'); restoreBookmarks(ids); }
     return; }
+  // R9-A: favicon 点击 → 直接开链接（不走 handleCardClick）
+  const opn=t.closest('[data-open]');
+  if(opn){ openBookmark(opn.dataset.open); return; }
+  // R9-A: ⋯ 按钮 → 开抽屉
+  const inf=t.closest('[data-info]');
+  if(inf){ openDrawer(inf.dataset.info); return; }
   // bookmark card / row
   const card=t.closest('.bm');
   if(card){ handleCardClick(e, card); return; }
@@ -1915,6 +1937,7 @@ function ensureDensitySeg(){
   host.parentNode.insertBefore(seg, host.nextSibling);
 }
 $('#btnSelectMode').onclick=()=>{ selectMode=!selectMode; $('#btnSelectMode').classList.toggle('primary', selectMode); document.body.classList.toggle('selecting', selectMode); if(!selectMode) clearSel(); };
+$('#btnNewBookmark').onclick=()=>newBookmarkDialog(view.type==='folder'?view.id:null);
 $('#btnNewFolder').onclick=()=>newFolderDialog(view.type==='folder'?view.id:null);
 $('#btnNewFolderSide').onclick=()=>newFolderDialog(null);
 $('#btnSnapshots').onclick=openSnapshots;
