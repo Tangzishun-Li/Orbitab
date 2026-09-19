@@ -4522,6 +4522,66 @@ html.sr-theming .side-foot{
   content:'';position:absolute;top:9px;right:11px;width:5px;height:5px;border-radius:50%;
   background:#2fe0c0;box-shadow:0 0 8px 2px rgba(47,224,192,.6);
 }
+.prev-aurora{background:linear-gradient(160deg,#f8f9fb 0%,#e8ecf0 100%)}
+.prev-aurora::before{
+  content:'';position:absolute;inset:14px 14px 12px;border-radius:5px;
+  background:
+    linear-gradient(90deg,rgba(79,140,255,.75) 0 26px,transparent 26px) 0 0/100% 5px no-repeat,
+    repeating-linear-gradient(90deg,rgba(20,30,50,.14) 0 18px,transparent 18px 27px) 0 13px/100% 13px no-repeat,
+    repeating-linear-gradient(90deg,rgba(20,30,50,.08) 0 18px,transparent 18px 27px) 0 32px/100% 13px no-repeat;
+}
+.prev-aurora::after{
+  content:'';position:absolute;top:9px;right:11px;width:5px;height:5px;border-radius:50%;
+  background:#4f8cff;box-shadow:0 0 6px 1px rgba(79,140,255,.4);
+}
+.prev-hc{background:#111}
+.prev-hc::before{
+  content:'';position:absolute;inset:14px 14px 12px;border-radius:4px;
+  background:
+    linear-gradient(90deg,#ffdd00 0 26px,transparent 26px) 0 0/100% 6px no-repeat,
+    repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 18px,transparent 18px 27px) 0 14px/100% 13px no-repeat,
+    repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 18px,transparent 18px 27px) 0 33px/100% 13px no-repeat;
+}
+.prev-hc::after{
+  content:'';position:absolute;top:9px;right:11px;width:5px;height:5px;border-radius:50%;
+  background:#ffdd00;box-shadow:0 0 8px 2px rgba(255,221,0,.6);
+}
+.prev-parchment{background:linear-gradient(160deg,#faf7f2 0%,#ede8df 100%)}
+.prev-parchment::before{
+  content:'';position:absolute;inset:14px 14px 12px;border-radius:5px;
+  background:
+    linear-gradient(90deg,rgba(139,94,60,.65) 0 26px,transparent 26px) 0 0/100% 5px no-repeat,
+    repeating-linear-gradient(90deg,rgba(139,94,60,.18) 0 18px,transparent 18px 27px) 0 13px/100% 13px no-repeat,
+    repeating-linear-gradient(90deg,rgba(139,94,60,.10) 0 18px,transparent 18px 27px) 0 32px/100% 13px no-repeat;
+}
+.prev-parchment::after{
+  content:'';position:absolute;top:9px;right:11px;width:5px;height:5px;border-radius:50%;
+  background:#8b5e3c;box-shadow:0 0 6px 1px rgba(139,94,60,.4);
+}
+.prev-ink-mist{background:linear-gradient(160deg,#f3f0e9 0%,#e9e4d9 100%)}
+.prev-ink-mist::before{
+  content:'';position:absolute;inset:14px 14px 12px;border-radius:5px;
+  background:
+    linear-gradient(90deg,rgba(63,85,102,.65) 0 26px,transparent 26px) 0 0/100% 5px no-repeat,
+    repeating-linear-gradient(90deg,rgba(35,32,26,.14) 0 18px,transparent 18px 27px) 0 13px/100% 13px no-repeat,
+    repeating-linear-gradient(90deg,rgba(35,32,26,.08) 0 18px,transparent 18px 27px) 0 32px/100% 13px no-repeat;
+}
+.prev-ink-mist::after{
+  content:'';position:absolute;top:9px;right:11px;width:5px;height:5px;border-radius:50%;
+  background:#3f5566;box-shadow:0 0 6px 1px rgba(63,85,102,.4);
+}
+.prev-ink-night{background:radial-gradient(ellipse 130% 80% at 50% -20%,#131720 0%,#070810 70%)}
+.prev-ink-night::before{
+  content:'';position:absolute;inset:14px 14px 12px;border-radius:6px;
+  background:
+    linear-gradient(90deg,rgba(201,194,174,.7) 0 26px,transparent 26px) 0 0/100% 5px no-repeat,
+    repeating-linear-gradient(90deg,rgba(232,230,223,.22) 0 18px,transparent 18px 27px) 0 13px/100% 13px no-repeat,
+    repeating-linear-gradient(90deg,rgba(232,230,223,.10) 0 18px,transparent 18px 27px) 0 32px/100% 13px no-repeat;
+}
+.prev-ink-night::after{
+  content:'';position:absolute;top:9px;right:11px;width:5px;height:5px;border-radius:50%;
+  background:#c9c2ae;box-shadow:0 0 6px 1px rgba(201,194,174,.4);
+}
 
 /* ---------- 皮肤专属特效 ---------- */
 /* 霓虹：赛博网格地面 */
@@ -6167,7 +6227,7 @@ function smartGridParts(){
     gridCls:vm==='list'?'grid list-view':(vm==='thumb'?'grid thumb-view':'grid')
   };
 }
-/* R5-A：中性色分区点——与首页「未归类/子文件夹」区同款蓝青渐变（非星标的普通分区统一用它） */
+/* R5-A：中性色分区点——与首页「收藏夹栏/子文件夹」区同款蓝青渐变（非星标的普通分区统一用它） */
 function smartNeutralDot(){
   return '<span class="fsec-dot" style="background:linear-gradient(135deg,#7ea8ff,#63cfd8)"></span>';
 }
@@ -6206,7 +6266,7 @@ function homeSectionsHTML(subs){
     const dot=dotHue==null
       ?'<span class="fsec-dot" style="background:linear-gradient(135deg,#7ea8ff,#63cfd8)"></span>'
       :`<span class="fsec-dot" style="background:linear-gradient(135deg,hsl(${dotHue} 58% 62%),hsl(${(dotHue+40)%360} 52% 48%))"></span>`;
-    /* R3-A：分区头可折叠 —— 头部加 chevron + data-seckey（fid 分区用文件夹 id，未归类/子文件夹区用 root:* 防撞键）；
+    /* R3-A：分区头可折叠 —— 头部加 chevron + data-seckey（fid 分区用文件夹 id，收藏夹栏/子文件夹区用 root:* 防撞键）；
        .fcard[data-fid] 契约钩子原样保留，折叠状态由 applyAllSecCollapse() 落 class */
     const key=fid||('root:'+name);
     const headInner=dot
@@ -6216,16 +6276,16 @@ function homeSectionsHTML(subs){
     return `<div class="fsec"><div class="fsec-head${fid?' fcard':''}" data-seckey="${key}" role="button" aria-expanded="${isSecCollapsed(key)?'false':'true'}"${fid?` data-fid="${fid}" draggable="true"`:''}>${headInner}</div>${inner}</div>`;
   };
   let html='';
-  /* 根目录直属书签（未归入任何文件夹）排最前。
+  /* 根目录直属书签（收藏夹栏展平后的书签）排最前。
      R1-C 回归防护（R1 前丢根书签的教训）：不只依赖 order 列表——
-     以 DB.bookmarks 数据为准兜底，folderId 为空或父文件夹已不存在的书签一律计入「未归类」，杜绝计数与展示漏卡 */
+     以 DB.bookmarks 数据为准兜底，folderId 为空或父文件夹已不存在的书签一律计入「收藏夹栏」，杜绝计数与展示漏卡 */
   const seenRoot=new Set();
   const rootBms=[];
   for(const id of bmsOf(null)){ const b=DB.bookmarks[id]; if(b&&!b.archived&&!seenRoot.has(id)&&(!b.folderId||!DB.folders[b.folderId])){ rootBms.push(b); seenRoot.add(id); } }
   for(const id in DB.bookmarks){ const b=DB.bookmarks[id]; if(seenRoot.has(id)||!b||b.archived) continue;
     const fbid=b.folderId??null;
     if(fbid===null||(fbid&&!DB.folders[fbid])){ rootBms.push(b); seenRoot.add(id); } }
-  if(rootBms.length) html+=secHTML(null, '未归类', `${rootBms.length} 项`, `<div id="grid" class="fsec-grid ${gridCls}">${rootBms.map((b,i)=>cell(b,i)).join('')}</div>`);
+  if(rootBms.length) html+=secHTML(null, '收藏夹栏', `${rootBms.length} 项`, `<div id="grid" class="fsec-grid ${gridCls}">${rootBms.map((b,i)=>cell(b,i)).join('')}</div>`);
   let loose=[];
   for(const fid of subs){
     const f=DB.folders[fid]; if(!f) continue;
@@ -6920,7 +6980,7 @@ document.addEventListener('click', e=>{
   // density toggle (R3-A toolbar seg)
   const dbtn=t.closest('#densitySeg [data-density]');
   if(dbtn){ setDensity(dbtn.dataset.density); return; }
-  // R3-A 首页分区头点击=折叠/展开该分区网格（含未归类/子文件夹区）；⋯按钮仍走原菜单
+  // R3-A 首页分区头点击=折叠/展开该分区网格（含收藏夹栏/子文件夹区）；⋯按钮仍走原菜单
   const shead=t.closest('.fsec-head[data-seckey]');
   if(shead && !t.closest('[data-fmore]') && !t.closest('[data-rall]')){ toggleSecCollapse(shead); return; }
   const fc=t.closest('.fcard');
@@ -7161,7 +7221,7 @@ function _kbOverlayOpen(){
   return !!(gv&&!gv.classList.contains('hidden'));
 }
 function _kbOrder(){
-  /* 焦点顺序 = DOM 顺序，天然覆盖「未归类/子文件夹区头 + 各分区网格内卡片」；
+  /* 焦点顺序 = DOM 顺序，天然覆盖「收藏夹栏/子文件夹区头 + 各分区网格内卡片」；
      这两个选择器就是 keyboard-nav 的焦点遍历清单（含 .fsec-head 与 .fsec-grid 内卡片） */
   return $$('#content .fsec-head, #content #grid .bm');
 }

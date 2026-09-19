@@ -780,7 +780,7 @@ function smartGridParts(){
     gridCls:vm==='list'?'grid list-view':(vm==='thumb'?'grid thumb-view':'grid')
   };
 }
-/* R5-A：中性色分区点——与首页「未归类/子文件夹」区同款蓝青渐变（非星标的普通分区统一用它） */
+/* R5-A：中性色分区点——与首页「收藏夹栏/子文件夹」区同款蓝青渐变（非星标的普通分区统一用它） */
 function smartNeutralDot(){
   return '<span class="fsec-dot" style="background:linear-gradient(135deg,#7ea8ff,#63cfd8)"></span>';
 }
@@ -819,7 +819,7 @@ function homeSectionsHTML(subs){
     const dot=dotHue==null
       ?'<span class="fsec-dot" style="background:linear-gradient(135deg,#7ea8ff,#63cfd8)"></span>'
       :`<span class="fsec-dot" style="background:linear-gradient(135deg,hsl(${dotHue} 58% 62%),hsl(${(dotHue+40)%360} 52% 48%))"></span>`;
-    /* R3-A：分区头可折叠 —— 头部加 chevron + data-seckey（fid 分区用文件夹 id，未归类/子文件夹区用 root:* 防撞键）；
+    /* R3-A：分区头可折叠 —— 头部加 chevron + data-seckey（fid 分区用文件夹 id，收藏夹栏/子文件夹区用 root:* 防撞键）；
        .fcard[data-fid] 契约钩子原样保留，折叠状态由 applyAllSecCollapse() 落 class */
     const key=fid||('root:'+name);
     const headInner=dot
@@ -829,16 +829,16 @@ function homeSectionsHTML(subs){
     return `<div class="fsec"><div class="fsec-head${fid?' fcard':''}" data-seckey="${key}" role="button" aria-expanded="${isSecCollapsed(key)?'false':'true'}"${fid?` data-fid="${fid}" draggable="true"`:''}>${headInner}</div>${inner}</div>`;
   };
   let html='';
-  /* 根目录直属书签（未归入任何文件夹）排最前。
+  /* 根目录直属书签（收藏夹栏展平后的书签）排最前。
      R1-C 回归防护（R1 前丢根书签的教训）：不只依赖 order 列表——
-     以 DB.bookmarks 数据为准兜底，folderId 为空或父文件夹已不存在的书签一律计入「未归类」，杜绝计数与展示漏卡 */
+     以 DB.bookmarks 数据为准兜底，folderId 为空或父文件夹已不存在的书签一律计入「收藏夹栏」，杜绝计数与展示漏卡 */
   const seenRoot=new Set();
   const rootBms=[];
   for(const id of bmsOf(null)){ const b=DB.bookmarks[id]; if(b&&!b.archived&&!seenRoot.has(id)&&(!b.folderId||!DB.folders[b.folderId])){ rootBms.push(b); seenRoot.add(id); } }
   for(const id in DB.bookmarks){ const b=DB.bookmarks[id]; if(seenRoot.has(id)||!b||b.archived) continue;
     const fbid=b.folderId??null;
     if(fbid===null||(fbid&&!DB.folders[fbid])){ rootBms.push(b); seenRoot.add(id); } }
-  if(rootBms.length) html+=secHTML(null, '未归类', `${rootBms.length} 项`, `<div id="grid" class="fsec-grid ${gridCls}">${rootBms.map((b,i)=>cell(b,i)).join('')}</div>`);
+  if(rootBms.length) html+=secHTML(null, '收藏夹栏', `${rootBms.length} 项`, `<div id="grid" class="fsec-grid ${gridCls}">${rootBms.map((b,i)=>cell(b,i)).join('')}</div>`);
   let loose=[];
   for(const fid of subs){
     const f=DB.folders[fid]; if(!f) continue;
@@ -1533,7 +1533,7 @@ document.addEventListener('click', e=>{
   // density toggle (R3-A toolbar seg)
   const dbtn=t.closest('#densitySeg [data-density]');
   if(dbtn){ setDensity(dbtn.dataset.density); return; }
-  // R3-A 首页分区头点击=折叠/展开该分区网格（含未归类/子文件夹区）；⋯按钮仍走原菜单
+  // R3-A 首页分区头点击=折叠/展开该分区网格（含收藏夹栏/子文件夹区）；⋯按钮仍走原菜单
   const shead=t.closest('.fsec-head[data-seckey]');
   if(shead && !t.closest('[data-fmore]') && !t.closest('[data-rall]')){ toggleSecCollapse(shead); return; }
   const fc=t.closest('.fcard');
@@ -1774,7 +1774,7 @@ function _kbOverlayOpen(){
   return !!(gv&&!gv.classList.contains('hidden'));
 }
 function _kbOrder(){
-  /* 焦点顺序 = DOM 顺序，天然覆盖「未归类/子文件夹区头 + 各分区网格内卡片」；
+  /* 焦点顺序 = DOM 顺序，天然覆盖「收藏夹栏/子文件夹区头 + 各分区网格内卡片」；
      这两个选择器就是 keyboard-nav 的焦点遍历清单（含 .fsec-head 与 .fsec-grid 内卡片） */
   return $$('#content .fsec-head, #content #grid .bm');
 }
