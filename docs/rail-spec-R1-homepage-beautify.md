@@ -138,7 +138,7 @@ fetch(base.replace(/\/+$/,'') + '/api/screenshot?url=' + encodeURIComponent(url)
 ### 4.2 渲染契约（现有，勿破坏）
 
 - 首页分区结构：`.fsec` > `.fsec-head.fcard[data-fid]`（拖放/右键/⋯菜单靠 `.fcard[data-fid]` 契约）+ `.fsec-grid#grid` 内 `.bm` 卡片。
-- 未归类分区置顶（`.fsec-root`），空文件夹显示 `.fsec-empty`，只有子文件夹的目录折叠进尾部「子文件夹」区。
+- 收藏夹栏分区置顶（`.fsec-root`），空文件夹显示 `.fsec-empty`，只有子文件夹的目录折叠进尾部「子文件夹」区。
 - 书签卡片类名 `.bm`、星标 `[data-fav]`、打开委托 `[data-openf]` —— A 的样式改造只能增类/改观感，**不得移除这些钩子**。
 
 ## 5. 验收总则（里程碑式测试）

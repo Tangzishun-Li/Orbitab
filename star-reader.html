@@ -6088,9 +6088,18 @@ function titleOf(b){
 }
 function faviconChain(b){
   if(b.icon) return [b.icon];
-  const host=b.host||hostOf(b.url||'');
+  const url=b.url||'';
+  const host=b.host||hostOf(url);
   if(!host) return [];
-  return [`https://${host}/favicon.ico`, `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`];
+  /* 扩展环境优先走 Chrome _favicon API（同源、零网络、浏览器缓存直供）；
+     缺 favicon 权限时 <img> 404 → onerror 自动回落 favicon.ico / s2。 */
+  const extId=(typeof chrome!=='undefined'&&chrome.runtime&&chrome.runtime.id)||'';
+  const chain=[];
+  if(extId && /^https?:\/\//i.test(url)){
+    chain.push(`chrome-extension://${extId}/_favicon/?pageUrl=${encodeURIComponent(url)}&size=64`);
+  }
+  chain.push(`https://${host}/favicon.ico`, `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`);
+  return chain;
 }
 function favHTML(b, small){
   const chain=faviconChain(b);

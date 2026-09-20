@@ -240,6 +240,14 @@
           var s = Object.assign({}, (res.sr_settings || {}), { chromeSync: true });
           chrome.storage.local.set({ sr_settings: s }, function () {
             chromeSyncOn = true;
+            /* 同步 chromeSync 到 localStorage + 内存 settings，防止 base.js 下次
+               persistSettings() 把不带 chromeSync 的 settings 对象回写覆盖 chrome.storage。 */
+            try {
+              var cur = JSON.parse(localStorage.getItem("sr.settings.v1") || "{}");
+              cur.chromeSync = true;
+              localStorage.setItem("sr.settings.v1", JSON.stringify(cur));
+            } catch (e) {}
+            if (typeof window !== "undefined" && window.settings) window.settings.chromeSync = true;
             if (typeof toast === "function") toast("浏览器书签同步已开启，正在读取浏览器书签…", "ok");
             doChromeImport(true);
             setTimeout(function () { renderSyncCard(); }, 300);   /* 卡片切换为「已开启」态 */
