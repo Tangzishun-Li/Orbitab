@@ -13,11 +13,10 @@ const release = unzipSync(await readFile(path.join(root,'dist',name+'.zip')));
 const digest = data=>createHash('sha256').update(data).digest('hex');
 const files = {};
 const include = [
-  'LICENSE','README.md','.gitignore','package.json','package-lock.json',
-  'docs/验证记录.md','docs/美术素材.md',
+  'LICENSE','README.md','.gitignore','.gitattributes','package.json','package-lock.json',
+  'docs/使用手册.md','docs/验证记录.md','docs/美术素材.md',
   ...['grid','night','stats','list','sync','small','settings','thumb','wide','glass'].map(n=>'docs/screenshots/'+n+'.jpg'),
   'bridge/README.md','bridge/ssh.example.json','bridge/host.py','bridge/install.py','bridge/remote_store.py',
-  'archive/README.md','archive/legacy-2.2.1.zip',
   'tools/build.mjs','tools/sites.mjs','tools/demo-api.js','tools/demo-entry.js','tools/pack-source.mjs',
   'tests/bridge_test.py','tests/appearance.mjs','tests/hanami.mjs','tests/panorama.mjs',
   ...['banner','browser','edge','features','gallery','history','icon-first-use','icon-source','large','model.test','preview','remote-ui',
@@ -33,14 +32,10 @@ for(const key of include) {
   const filename = path.join(root,key);
   if (!(await lstat(filename)).isFile()) throw Error('Missing file '+key);
   const data = await readFile(filename);
-  if (key === 'archive/legacy-2.2.1.zip' &&
-      digest(data) !== 'bc209156651bf4412c7021a20cd3a392e2273e56de27bb365a6171555bf7de95') {
-    throw Error('Unexpected legacy source archive');
-  }
   if (key === 'bridge/ssh.example.json' && JSON.parse(data).host !== 'example.com') {
     throw Error('Use placeholder SSH configuration only');
   }
-  if (!/\.(zip|webp)$/.test(key) && /-----BEGIN [^-\n]+PRIVATE KEY|[a-z]:[\\/]Users[\\/]/i.test(data.toString())) {
+  if (!/\.(jpg|webp)$/.test(key) && /-----BEGIN [^-\n]+PRIVATE KEY|[a-z]:[\\/]Users[\\/]/i.test(data.toString())) {
     throw Error('Check for local paths in '+key);
   }
   files[name+'/'+key] = data;

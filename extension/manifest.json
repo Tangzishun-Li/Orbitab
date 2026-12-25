@@ -1,41 +1,57 @@
 {
   "manifest_version": 3,
-  "name": "Star Reader",
-  "version": "2.2.1",
-  "description": "星轨书签 · 完整版 — 新标签页直跑完整应用：仪表盘 / 知识图谱 / 阅读统计 / 多引擎搜索 / 浏览器书签实时同步（只增改不删）/ 远程备份。",
+  "name": "墨案",
+  "version": "3.1.2",
+  "version_name": "3.1.2 · 花见全景预览",
+  "description": "在新标签页浏览收藏夹、工作区和常用书签。支持图标缓存、访问统计、逐条双向同步与可选加密备份。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu8pCv5qDSRmTYxty/w0vDzqocrqm5F9HIgrvvz0gQNOTwyiGTIcaSpmKSbOE7O5sjOIotkPj099JhVM6mAccku/XGF+GgHBUTiqC+qysN8kOAUlH7iF2R92du8jDBq3RntsB2WOdHJFnCgFtpkf0BlCX5SoVdlCYrn+Mk9GbTIeFJBGMFtocxn0wJy+T76oy5UImHf1oZNCNkVFzdCJqpoebJP8k552Qsuq1W/S0QareM2tC76C81TNoyWVDlqVmnlpEN1NWbfl8l3w68QSNlSEx9HdG3OcmuXGUpg96uQvR7iA+lM7N7HTn7UG6EY7by63r5qyAz/pcu3isi3uYFQIDAQAB",
+  "minimum_chrome_version": "116",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
   "permissions": [
-    "storage",
-    "unlimitedStorage",
     "bookmarks",
-    "favicon"
+    "storage",
+    "favicon",
+    "activeTab",
+    "contextMenus"
   ],
   "optional_permissions": [
-    "history"
+    "history",
+    "nativeMessaging"
   ],
-  "host_permissions": [
-    "http://*/*",
+  "optional_host_permissions": [
     "https://*/*"
   ],
-  "background": {
-    "service_worker": "background.js"
+  "action": {
+    "default_title": "打开墨案 · 右键可保存当前页缩略图",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
   },
   "icons": {
-    "16": "icons/icon16.png",
-    "48": "icons/icon48.png",
-    "128": "icons/icon128.png"
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
   },
-  "action": {
-    "default_icon": {
-      "16": "icons/icon16.png",
-      "48": "icons/icon48.png"
-    },
-    "default_title": "Star Reader"
+  "background": {
+    "service_worker": "js/background.js",
+    "type": "module"
+  },
+  "commands": {
+    "open-search": {
+      "suggested_key": {
+        "default": "Alt+Shift+K",
+        "mac": "Command+Shift+K"
+      },
+      "description": "打开墨案并搜索书签"
+    }
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'"
-  },
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvzVQRiLvhaw4IynHMTcnVbNq8LCXei34ayUhJXd8PlR8QXShromHIlKd/zLDrC4jmANkt6zzKgaUuwnlufmoHki9UUXNAN9V6o+XSdAGJmPJPEIYhju9+SbwE6fuEmDkVgX7ZYJv5P1N0FFIUhK3RSe8kjMlz/ZdkJtbTjssC7KVFDPJaCfBGfgjZ77M+3dl49x8ASwtu3Sbsz2irK3rj0zmquvd5tXkuNocSsYMi5INiJEK+qM7Bhe+wCHAv4RMyqSqjjLRhF7rQkid6Ct5bDV8QIO0aMD61AuE9IzBQncwsrp/DGOZKSA/FUXiFvfYbymNXLuQVKdTwHMjUtQBLQIDAQAB"
+    "extension_pages": "script-src 'self'; object-src 'none'; img-src 'self' data: blob: https:; style-src 'self'; base-uri 'none'; frame-src 'none'; form-action 'none'; connect-src 'self' https:"
+  }
 }

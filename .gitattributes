@@ -1,0 +1,7 @@
+# Keep the extension ZIP reproducible across checkouts with different autocrlf settings.
+extension/** -text
+*.zip binary
+*.jpg binary
+*.webp binary
+*.woff2 binary
+*.png binary

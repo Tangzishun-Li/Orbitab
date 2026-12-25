@@ -1,29 +1,17 @@
-# Dependencies
 node_modules/
-docker/node_modules/
-
-# Output
-docker/package-lock.json
-
-# OS
-.DS_Store
-
-# Screenshots (referenced via jsDelivr CDN in README)
-screenshots/
-!MoAn/docs/screenshots/
-
-# Temp / scratch files
-_temp_*.html
-favorites_*.html
-_patch*.py
-_*.js
-_*.py
-_*.png
-_*.bak
-_*.cjs
-
-# QA scratch
-.qatmp/
-
-# kanban worktrees (never commit)
-.worktrees/
+dist/
+.qa/
+*.local.*
+.env*
+*.pem
+*.key
+ssh.json
+known_hosts*
+native-host.json
+.ssh/
+*.moan
+*.local
+*.pfx
+*.log
+__pycache__/
+*.pyc

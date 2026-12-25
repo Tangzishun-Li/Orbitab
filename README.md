@@ -2,11 +2,11 @@
 
 把浏览器收藏夹放到新标签页。按原来的文件夹找网站，按 `/` 搜索标题、网址和备注，或按数字键直达常用书签。墨案默认只读，打开新标签页就能用。
 
-**3.1.2 预览版**　[下载扩展 ZIP](https://github.com/Tangzishun-Li/Orbitab/raw/main/downloads/MoAn-3.1.2.zip) · [下载离线体验版](https://github.com/Tangzishun-Li/Orbitab/raw/main/downloads/MoAn-3.1.2-preview.zip) · [校验值](downloads/SHA256SUMS.txt) · [使用手册](MoAn/README.md)
+**3.1.2 预览版**　[下载扩展 ZIP](https://github.com/Tangzishun-Li/Orbitab/raw/main/downloads/MoAn-3.1.2.zip) · [下载离线体验版](https://github.com/Tangzishun-Li/Orbitab/raw/main/downloads/MoAn-3.1.2-preview.zip) · [校验值](https://github.com/Tangzishun-Li/Orbitab/blob/main/downloads/SHA256SUMS.txt) · [使用手册](docs/使用手册.md)
 
-[![花见日间模式。黑白樱花铺满新标签页，半透明书签卡片保留网站原色图标。](MoAn/docs/screenshots/grid.jpg)](MoAn/docs/screenshots/grid.jpg)
+[![花见日间模式。黑白樱花铺满新标签页，半透明书签卡片保留网站原色图标。](docs/screenshots/grid.jpg)](docs/screenshots/grid.jpg)
 
-> 从仓库源码加载时，选择 **[MoAn/extension/](MoAn/extension/)**。根目录的 `extension/` 保留给星轨书签 2.2.1。[查看旧版说明](README-2.2.1.md)
+**从源码安装**　下载并解压 `main` 分支后，在扩展管理页直接选择根目录下的 [`extension/`](extension/)。
 
 ## 先试一下，再接入收藏夹
 
@@ -14,7 +14,7 @@
 | --- | --- |
 | 只想看看效果 | 解压离线体验版，双击其中的 HTML。试试搜索、切换日夜和拖动透明度。页面使用 41 条示例书签，刷新即可还原。 |
 | 第一次使用墨案 | 将扩展 ZIP 解压到一个固定文件夹。进入 Edge 的 `edge://extensions/` 或 Chrome 的 `chrome://extensions/`，打开开发者模式，点击「加载解压缩的扩展」，选择直接包含 `manifest.json` 的文件夹。 |
-| 已在使用墨案 3.x | 保留原扩展和数据。更新原来加载的目录，点墨案卡片上的「重新加载」，再打开新标签页。使用源码时更新 `MoAn/extension/`，使用 ZIP 时解压到原安装目录。 |
+| 已在使用墨案 3.x | 保留原扩展和数据。更新原来加载的目录，点墨案卡片上的「重新加载」，再打开新标签页。使用源码时更新 `extension/`，使用 ZIP 时解压到原安装目录。 |
 | 从星轨书签 2.x 迁移 | 保留旧版目录与数据，先停用旧版，再单独加载墨案。浏览器收藏夹会直接显示。旧版自己的星标、备注和统计不会自动迁移。 |
 
 新标签页右上角显示「只读」时，可以正常查看、检索和打开收藏。如果看到上一次选择的界面，打开左下角的「设置 → 界面风格」，选择「花见」。窄窗口先用左上角按钮展开侧栏。
@@ -23,7 +23,7 @@
 
 日间是白纸墨枝，夜间是炭黑底上的银白花瓣。两幅插画随扩展提供。滚动长列表时，花枝留在原处，卡片和文件夹从画面上滑过。关闭时钟后仍保留壁纸、搜索框和常用操作。
 
-[![花见夜间模式。银白樱花从右侧伸入书签区域，左侧为收藏夹导航。](MoAn/docs/screenshots/night.jpg)](MoAn/docs/screenshots/night.jpg)
+[![花见夜间模式。银白樱花从右侧伸入书签区域，左侧为收藏夹导航。](docs/screenshots/night.jpg)](docs/screenshots/night.jpg)
 
 ### 调出你喜欢的玻璃质感
 
@@ -38,9 +38,9 @@
 
 面板透明度可调至 85%，背景浓度可调至 100%。面板透明度超过 40% 后，书签名下方的衬底会逐渐加深。侧栏、搜索框和列表会多保留一点底色，方便读小字。右上角的日月按钮可以随时切换日夜。
 
-| [全景设置](MoAn/docs/screenshots/settings.jpg) | [超宽屏](MoAn/docs/screenshots/wide.jpg) |
+| [全景设置](docs/screenshots/settings.jpg) | [超宽屏](docs/screenshots/wide.jpg) |
 | --- | --- |
-| ![两个独立滑杆及恢复默认按钮](MoAn/docs/screenshots/settings.jpg) | ![3440 像素超宽屏下的樱花全景](MoAn/docs/screenshots/wide.jpg) |
+| ![两个独立滑杆及恢复默认按钮](docs/screenshots/settings.jpg) | ![3440 像素超宽屏下的樱花全景](docs/screenshots/wide.jpg) |
 
 偏爱横幅时，可在「设置 → 界面风格」切换到「博客」，再选择猫猫海报或山水。花见的时钟开关与博客的横幅设置分别保存。
 
@@ -48,46 +48,52 @@
 
 | 操作 | 适用场景 |
 | --- | --- |
-| 网格、[列表](MoAn/docs/screenshots/list.jpg)、[缩略图](MoAn/docs/screenshots/thumb.jpg) | 常用网站看图标，同名页面看域名和目录，视觉资料看自己保存的封面。 |
+| 网格、[列表](docs/screenshots/list.jpg)、[缩略图](docs/screenshots/thumb.jpg) | 常用网站看图标，同名页面看域名和目录，视觉资料看自己保存的封面。 |
 | 搜索与快捷键 | 按 `/` 或 `Ctrl + K` 聚焦搜索，用上下键选中、回车打开、`Esc` 清空。数字 `1–9` 快速打开常用书签。 |
 | 「更多」中的重复网址与按域名浏览 | 查看分散在不同文件夹里的同站网页。相同网址的收藏仍保留各自的目录和标题。 |
 | 书签详情 | 右键卡片添加标签和备注，加入稍后再读，或只在墨案里归档。 |
-| [访问统计](MoAn/docs/screenshots/stats.jpg) | 查看最近 7、30、90 天从墨案打开过的网页，按日期回看。可按需补查浏览器历史。 |
+| [访问统计](docs/screenshots/stats.jpg) | 查看最近 7、30、90 天从墨案打开过的网页，按日期回看。可按需补查浏览器历史。 |
 
 ### 网站图标保留原色
 
-黑白主题作用于插画和界面。网站图标、浏览器缓存和自存缩略图沿用原图。找不到图标时，可以先访问一次站点，再右键书签选择「刷新图标」。内网站点或希望避免联网补图时，选择「设置 → 图标来源 → 仅使用本地」。[查看图标来源、缓存时间和联网范围](MoAn/README.md#找回网站图标)
+黑白主题作用于插画和界面。网站图标、浏览器缓存和自存缩略图沿用原图。找不到图标时，可以先访问一次站点，再右键书签选择「刷新图标」。内网站点或希望避免联网补图时，选择「设置 → 图标来源 → 仅使用本地」。[查看图标来源、缓存时间和联网范围](docs/使用手册.md#找回网站图标)
 
 ### 哪些操作会改变收藏夹
 
 - 搜索、排序、调整主题、星标和归档均不会改写浏览器收藏夹。
-- [双向同步](MoAn/docs/screenshots/sync.jpg)默认关闭。开启后，新增书签、创建文件夹或修改单条书签仍要逐项确认。墨案不提供批量删除、移动或重排浏览器收藏的入口。
-- 可选的 SSH 或 WebDAV 备份需要手动执行。恢复时先在本机预览，仅补入缺失网址到墨案本地。详见[同步与备份](MoAn/README.md#同步与备份)和[本机 SSH 助手](MoAn/bridge/README.md)。
+- [双向同步](docs/screenshots/sync.jpg)默认关闭。开启后，新增书签、创建文件夹或修改单条书签仍要逐项确认。墨案不提供批量删除、移动或重排浏览器收藏的入口。
+- 可选的 SSH 或 WebDAV 备份需要手动执行。恢复时先在本机预览，仅补入缺失网址到墨案本地。详见[同步与备份](docs/使用手册.md#同步与备份)和[本机 SSH 助手](bridge/README.md)。
 
 ## 开发与验证
 
-直接加载 [MoAn/extension/](MoAn/extension/) 无需构建。需要运行测试或从源码生成安装包时，在仓库根目录执行以下命令。
+直接加载 [extension/](extension/) 无需构建。需要运行测试或从源码生成安装包时，在仓库根目录执行以下命令。
 
 ```sh
-cd MoAn
 npm ci
 npm test
 npm run build
 npm run pack:source
 ```
 
-安装包、源码包、SHA-256 文件和离线预览生成在 `MoAn/dist/`。浏览器回归依赖 Playwright，详见[开发与验证](MoAn/README.md#开发与验证)。
+安装包、源码包、SHA-256 文件和离线预览生成在 `dist/`。浏览器回归依赖 Playwright，详见[开发与验证](docs/使用手册.md#开发与验证)。
 
-本次在独立 Edge 配置中检查了 5,000 条模拟书签的滚动、46 档窗口宽度、日夜模式、透明度持久化及三种视图下的图标颜色。截图来自示例数据。详见[验证记录](MoAn/docs/验证记录.md)。
+本次在独立 Edge 配置中检查了 5,000 条模拟书签的滚动、46 档窗口宽度、日夜模式、透明度持久化及三种视图下的图标颜色。截图来自示例数据。详见[验证记录](docs/验证记录.md)。
 
 ## 仓库导览
 
-| 目录 | 内容 |
-| --- | --- |
-| [MoAn/](MoAn/) | 墨案 3.x 的源码、测试、构建工具和文档 |
-| [MoAn/extension/](MoAn/extension/) | 新标签页扩展，可直接加载 |
-| [MoAn/docs/](MoAn/docs/) | [界面截图](MoAn/docs/screenshots/)、[插画来源和生成说明](MoAn/docs/美术素材.md)、验证记录 |
-| [downloads/](downloads/) | 此次预览的扩展包、离线体验包和校验值 |
-| [星轨书签 2.2.1](README-2.2.1.md) | 原版扩展、单文件网页与 NAS 服务的使用说明 |
+`main` 分支用于开发和分发墨案。加载扩展、运行测试和构建安装包都可以从仓库根目录开始。
 
-[MIT 许可](MoAn/LICENSE) · [字体许可](MoAn/extension/fonts/OFL.txt) · 各网站标识归对应权利人所有。
+| 目录 | 用途 |
+| --- | --- |
+| [extension/](extension/) | 浏览器直接加载的墨案扩展，包含新标签页、日夜插画、字体与图标 |
+| [docs/](docs/) | [完整使用手册](docs/使用手册.md)、[截图](docs/screenshots/)、[插画说明](docs/美术素材.md)与[验证记录](docs/验证记录.md) |
+| [tests/](tests/) | 数据模型与浏览器回归测试、模拟收藏和本机图标测试站点 |
+| [tools/](tools/) | 打包、离线预览与源码包生成脚本 |
+| [bridge/](bridge/) | 可选的本机 SSH 备份助手 |
+| [downloads/](https://github.com/Tangzishun-Li/Orbitab/tree/main/downloads/) | 扩展 ZIP、离线体验 ZIP 和 SHA-256 校验值 |
+
+## 旧版星轨书签
+
+需要星轨书签 2.2.1 的扩展、单文件网页、NAS 服务或旧版文档时，切换到 [`legacy/star-reader-2.2.1`](https://github.com/Tangzishun-Li/Orbitab/tree/legacy/star-reader-2.2.1)。旧版独立保留，墨案安装包和源码包都不包含它。
+
+[MIT 许可](LICENSE) · [字体许可](extension/fonts/OFL.txt) · 各网站标识归对应权利人所有。

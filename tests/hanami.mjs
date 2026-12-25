@@ -40,16 +40,43 @@ try {
     await image.waitFor({timeout:8000});
     const stored=await page.evaluate(async url=>(await import('./js/storage.js')).read('images',new URL(url).origin),url);
     assert.equal(stored.source,'browser');
+    // A bookmark or preference event may rebuild the card between two
+    // Playwright operations. Reacquire the live node in the same animation
+    // frame as the measurement, and wait for decoding and layout to finish.
+    async function inspect() {
+      return page.evaluate(async selector=>{
+        await document.fonts.ready;
+        const start=performance.now();
+        while(performance.now()-start<5000){
+          await new Promise(requestAnimationFrame);
+          const img=document.querySelector(selector);
+          if (!img?.complete || !img.naturalWidth) continue;
+          try { await img.decode(); } catch { continue; }
+          const prev=img.getBoundingClientRect();
+          await new Promise(requestAnimationFrame);
+          await new Promise(requestAnimationFrame);
+          if (!img.isConnected || document.querySelector(selector)!==img) continue;
+          const {x,y,width,height}=img.getBoundingClientRect();
+          if (width<=0 || height<=0 || x!==prev.x || y!==prev.y ||
+              width!==prev.width || height!==prev.height) continue;
+          const filters=[];
+          for(let node=img;node;node=node.parentElement) {
+            const css=getComputedStyle(node);
+            if(css.filter!=='none'||css.opacity!=='1'||css.mixBlendMode!=='normal') filters.push(node.tagName);
+          }
+          return {clip:{x,y,width,height},src:img.getAttribute('src'),filters};
+        }
+        throw new Error('Favicon did not settle');
+      },'.card .favicon.loaded:not(.builtin) img');
+    }
     async function check() {
-      await image.waitFor();
-      await image.evaluate(img=>img.decode());
-      assert.equal(await image.getAttribute('src'),stored.data);
-      const filters=await image.evaluate(img=>{
-        const out=[];for(let p=img;p;p=p.parentElement){const style=getComputedStyle(p);if(style.filter!=='none'||style.opacity!=='1'||style.mixBlendMode!=='normal')out.push(p.tagName);}
-        return out;
-      });
-      assert.deepEqual(filters,[]);
-      const bytes=await image.screenshot({animations:'disabled'});
+      const before=await inspect();
+      assert.equal(before.src,stored.data);
+      assert.deepEqual(before.filters,[]);
+      const {clip}=before, viewport=page.viewportSize();
+      assert.ok(clip.x>=0 && clip.y>=0 && clip.x+clip.width<=viewport.width && clip.y+clip.height<=viewport.height);
+      const bytes=await page.screenshot({clip,animations:'disabled'});
+      assert.deepEqual(await inspect(),before);
       const colors=await page.evaluate(async b=>{
         const bmp=await createImageBitmap(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'image/png'}));
         const ctx=new OffscreenCanvas(bmp.width,bmp.height).getContext('2d');
