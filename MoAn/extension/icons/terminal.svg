@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Litz">
+  <path fill="#27262c" stroke="#fff8e9" stroke-width="2.5" stroke-linejoin="round"
+    d="M4 31 6 7Q7 2 11 5L24 14Q32 12 40 14L53 5Q57 2 58 7L60 31Q64 59 32 60Q0 59 4 31Z"/>
+  <path d="m17 27 10 9-10 9" fill="none" stroke="#fff8e9" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M36 45h11" stroke="#ff8868" stroke-width="6.5" stroke-linecap="round"/>
+</svg>

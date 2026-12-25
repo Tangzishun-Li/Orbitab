@@ -10,6 +10,7 @@ docker/package-lock.json
 
 # Screenshots (referenced via jsDelivr CDN in README)
 screenshots/
+!MoAn/docs/screenshots/
 
 # Temp / scratch files
 _temp_*.html

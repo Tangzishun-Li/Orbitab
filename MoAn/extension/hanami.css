@@ -1,0 +1,297 @@
+/* Cherry blossom viewing · two prints and one set of neutral inks. */
+.hana-crest,.hana-seal,.hana-wall { display:none }
+.style-switch { display:flex; align-items:center; justify-content:space-between; margin:0 0 16px; gap:12px }
+.style-switch .segment button { padding-inline:18px; height:32px; min-width:64px }
+
+:root[data-design="hanami"] {
+  --ui:"Times New Roman","Noto Serif SC","Source Han Serif SC","Source Han Serif CN","Songti SC","Yu Mincho","Hiragino Mincho ProN",SimSun,serif;
+  --paper:#fafafa; --card:#fff; --side:#f5f5f5; --soft:#f2f2f2; --hover:#e9e9e9;
+  --ink:#181818; --type:#3b3b3b; --dim:#626262; --faint:#737373;
+  --line:#d6d6d6; --edge:#dedede; --strong:#979797;
+  --brand:var(--ink); --on-brand:var(--card); --pressed:#393939; --focus:#090909;
+  --star:var(--ink); --folder:var(--type); --good:var(--ink); --warn:var(--ink);
+  --active:#e8e8e8; --positive:#ddd; --hero:url("art/hanami-day.webp"); --sky:#fcfcfc;
+  --hero-ink:var(--ink); --screen:var(--ink); --prompt:var(--type); --glass:#ffffffb3;
+  --glass-line:var(--line); --console:var(--card); --float:0 8px 28px #0001;
+  --r:10px;
+  --panelTransparency:40%; --inkStrength:78%;
+  --sheet:color-mix(in srgb,var(--card) calc(100% - var(--panelTransparency)),transparent);
+  --frost:color-mix(in srgb,var(--card) max(68%,calc(100% - var(--panelTransparency) * .65)),transparent);
+  --caption:color-mix(in srgb,var(--card) clamp(0%,calc((var(--panelTransparency) - 40%) * 1.58),71%),transparent);
+  --wash:color-mix(in srgb,var(--sheet) 44%,var(--card));
+  --rim:rgb(20 20 20 / .14);
+  --lift:0 3px 14px #15151509, inset 0 1px #ffffff80;
+  --halo:0 0 3px var(--paper),0 0 9px var(--paper),0 0 16px var(--paper);
+}
+:root[data-design="hanami"][data-theme="ink-night"] {
+  --paper:#121212; --card:#1b1b1b; --side:#161616; --soft:#252525; --hover:#303030;
+  --ink:#f4f4f4; --type:#dadada; --dim:#b4b4b4; --faint:#aaa; --line:#393939;
+  --edge:#303030; --strong:#737373; --pressed:#d7d7d7; --focus:#fff;
+  --active:#313131; --positive:#414141; --hero:url("art/hanami-night.webp"); --sky:#101010;
+  --glass:#101010bd; --float:0 9px 34px #0006;
+  --rim:rgb(255 255 255 / .19); --lift:0 3px 16px #0002,inset 0 1px #ffffff09;
+  --halo:0 0 3px var(--paper),0 0 7px var(--paper),0 0 12px var(--paper);
+}
+
+/* The crest and seal belong to the theme; accessibility labels stay in Chinese. */
+[data-design="hanami"] .brand-link :is(img,strong span) { display:none }
+[data-design="hanami"] .hana-crest { display:block }
+[data-design="hanami"] .brand-link { gap:13px }
+[data-design="hanami"] .brand-link strong { font-family:var(--ui); font-size:25px; font-weight:600; letter-spacing:.18em }
+[data-design="hanami"] .brand { margin-block:24px 28px }
+[data-design="hanami"] .side-link { font-size:15px; letter-spacing:.05em; gap:13px; border-radius:2px }
+[data-design="hanami"] .tree-row { font-size:14px; border-radius:2px }
+[data-design="hanami"] .folder-label { font-size:13px; letter-spacing:.14em }
+[data-design="hanami"] .nav-count { font-size:14px; letter-spacing:.02em }
+[data-design="hanami"] .side-link.current { background:var(--ink); color:var(--paper) }
+[data-design="hanami"] .side-link.current :is(.i,.nav-count) { color:inherit }
+[data-design="hanami"] .side-link.current::before { content:none }
+[data-design="hanami"] .tree-row.current { background:var(--active); font-weight:600 }
+[data-design="hanami"] .side-scroll { padding-inline:15px }
+[data-design="hanami"] :is(.i,.folder-shape) { stroke-width:1.55 }
+[data-design="hanami"] .i-dots { stroke-width:3.4 }
+
+/* One fixed canvas behind every part of the page. Only the art fades. */
+[data-design="hanami"] body { background:none; isolation:isolate }
+[data-design="hanami"] .hana-wall {
+  display:block; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:var(--hero) 50% 48% / cover no-repeat;
+  opacity:var(--inkStrength);
+}
+[data-design="hanami"] #sidebar {
+  inset:16px auto 16px 16px; width:calc(var(--rail) - 6px); border:1px solid var(--rim);
+  border-radius:14px; background:var(--frost); backdrop-filter:blur(7px); box-shadow:var(--lift);
+}
+[data-design="hanami"] .brand { margin:21px 13px 23px 19px }
+[data-design="hanami"] :is(.side-link,.tree-row) { border-radius:6px }
+[data-design="hanami"] .side-scroll { padding-inline:12px }
+[data-design="hanami"] #sidebar footer { border-color:var(--rim); padding:10px 12px 12px }
+[data-design="hanami"] .folder-label { border-color:var(--rim) }
+[data-design="hanami"] :is(.folder-label,.nav-count,.brand .icon,.tree-open,.tree-row,.side-link:not(.current)) { color:var(--ink) }
+:root[data-design="hanami"] .sky { background:none; border:0 }
+:root[data-design="hanami"] .sky::before { content:none }
+[data-design="hanami"] .hana-seal {
+  display:inline-flex; writing-mode:vertical-rl; align-items:center; justify-content:center; align-self:center;
+  letter-spacing:.13em; line-height:1; font-size:13px; font-weight:500;
+  background:var(--ink); color:var(--paper); padding:6px 4px 4px; border-radius:2px;
+  outline:1px solid var(--ink); outline-offset:2px; margin:0 5px 0 3px;
+}
+[data-design="hanami"]:not(.no-art) .sky-inner {
+  --search-width:min(64%,690px); padding-block:clamp(24px,4.1vh,49px) 8px;
+  min-height:0; gap:17px;
+}
+[data-design="hanami"] .topline { justify-content:space-between; width:100% }
+[data-design="hanami"] .datetime { gap:16px; text-shadow:var(--halo); position:relative }
+[data-design="hanami"] .datetime::before {
+  content:""; position:absolute; inset:-15px -35px; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse closest-side,var(--wash),transparent);
+}
+[data-design="hanami"] .hana-seal { text-shadow:none }
+[data-design="hanami"] #clock { font:400 62px/1 var(--ui); letter-spacing:-.024em; font-variant-numeric:tabular-nums }
+[data-design="hanami"] #date { margin-inline-start:1px; font-size:16px; letter-spacing:.06em; color:var(--ink) }
+[data-design="hanami"] .utilities { align-self:center; gap:8px }
+[data-design="hanami"] .utilities button,[data-design="hanami"] #expand {
+  min-height:37px; border-radius:8px; font-size:14px; font-weight:400;
+  background:var(--frost); border-color:var(--rim); box-shadow:var(--lift); backdrop-filter:blur(9px);
+}
+[data-design="hanami"] #theme,[data-design="hanami"] #expand { width:37px; flex-shrink:0 }
+[data-design="hanami"] .utilities button:hover,[data-design="hanami"] #expand:hover { background:var(--soft); border-color:var(--strong) }
+[data-design="hanami"] #sync { gap:7px; padding-inline:10px; white-space:nowrap }
+[data-design="hanami"] #syncState { border-radius:1px; font-size:12px; padding:1px 5px; color:var(--dim); background:var(--soft) }
+[data-design="hanami"] #syncState.on { background:var(--ink); color:var(--paper) }
+[data-design="hanami"] #search::after { content:none }
+[data-design="hanami"] #search {
+  color:var(--ink); border:1px solid color-mix(in srgb,var(--ink) 28%,transparent); border-radius:11px;
+  box-shadow:var(--lift); padding:0 10px; height:53px; background:var(--frost); backdrop-filter:blur(9px);
+}
+[data-design="hanami"] #search:focus-within { border-color:var(--ink); outline:1px solid var(--ink); outline-offset:1px }
+[data-design="hanami"] #engine { font-weight:500; font-size:15px; letter-spacing:.05em }
+[data-design="hanami"] #query { border-color:var(--line); caret-color:var(--ink); font-size:16px; padding-inline:15px; letter-spacing:.035em }
+[data-design="hanami"] #query::placeholder { color:var(--dim); opacity:1 }
+[data-design="hanami"] #query::selection { color:var(--card); background:var(--ink) }
+[data-design="hanami"] #search :is(#engine,#submit,#clear):hover { background:var(--soft); color:var(--ink) }
+[data-design="hanami"] #searchHint { border-radius:2px; color:var(--dim); border-color:var(--line) }
+[data-design="hanami"] kbd { border-radius:2px }
+
+/* Backplates use alpha in their fill, never in a bookmark or icon ancestor. */
+[data-design="hanami"] .toolbar { padding:20px 0 16px }
+[data-design="hanami"] .heading { flex:0 1 auto; max-width:100%; text-shadow:var(--halo) }
+[data-design="hanami"] .heading #count { color:var(--type) }
+[data-design="hanami"] .tools {
+  background:var(--frost); backdrop-filter:blur(8px); box-shadow:var(--lift);
+  border-radius:10px; padding:4px; border:1px solid var(--rim); gap:11px;
+}
+[data-design="hanami"] .tool-line { display:none }
+[data-design="hanami"] .tools :is(#views,#add,#views button) { border-radius:6px }
+[data-design="hanami"] .tools #views { border-color:var(--rim) }
+[data-design="hanami"] .group-bar {
+  width:fit-content; max-width:100%; padding:1px 7px 1px 9px; height:30px;
+  background:var(--frost); backdrop-filter:blur(5px); border-radius:6px;
+  box-shadow:0 0 0 1px var(--rim);
+}
+[data-design="hanami"] .group-bar :is(.crumb,.group-count,.caret) { color:var(--type) }
+[data-design="hanami"] .group-bar::after { content:none }
+[data-design="hanami"] .group-bar .caret { flex:none }
+[data-design="hanami"] :is(.grid,.thumb) .card, [data-design="hanami"] .items.list {
+  background:var(--sheet); backdrop-filter:blur(3px); border-color:var(--rim); box-shadow:var(--lift);
+}
+[data-design="hanami"] :is(.stat-box,.stat-metrics>div,.network,.empty) {
+  background:var(--frost); backdrop-filter:blur(7px); box-shadow:var(--lift); border-radius:10px;
+}
+[data-design="hanami"] :is(.link-title,.host,.row-info,.quick-num,.group-bar,.heading,.side-link,.tree-row,.sort) {
+  text-shadow:0 0 3px var(--card),0 0 8px var(--card);
+}
+[data-design="hanami"] .side-link.current { text-shadow:none }
+[data-design="hanami"] :is(.quick-num,.host,.row-info) { color:var(--type) }
+[data-design="hanami"] .list .card+.card { border-color:var(--rim) }
+[data-design="hanami"] .items.list { background:var(--frost) }
+[data-design="hanami"] :is(.list,.thumb) .card { overflow:hidden }
+[data-design="hanami"] .empty { max-width:570px; margin:32px auto }
+[data-design="hanami"] .empty p { color:var(--type) }
+
+[data-design="hanami"] :is(button,.sort select,.segment,.segment button) { border-radius:2px }
+[data-design="hanami"] .primary { font-size:14px; letter-spacing:.055em; padding-inline:15px }
+[data-design="hanami"] .heading h1 { font-size:25px; letter-spacing:.1em; font-weight:600; line-height:1.4 }
+[data-design="hanami"] .heading h1::before,[data-design="hanami"] .panel-head h2::before { content:none }
+[data-design="hanami"] #count { letter-spacing:.08em; font-size:14px; padding-top:3px }
+[data-design="hanami"] .sort { font-size:14px }
+[data-design="hanami"] .segment { background:transparent; border-color:var(--line); padding:3px }
+[data-design="hanami"] .segment button[aria-pressed="true"] { background:var(--ink); color:var(--paper) }
+[data-design="hanami"] .group-bar { margin-bottom:12px; gap:10px }
+[data-design="hanami"] .group-name { font-size:16px; letter-spacing:.065em; font-weight:500 }
+[data-design="hanami"] .group-count { font-size:14px; letter-spacing:.065em }
+[data-design="hanami"] .group-name .i { width:18px; height:18px }
+[data-design="hanami"] .link-title { font-size:16px; font-weight:400; letter-spacing:.012em }
+[data-design="hanami"] .link-title:lang(zh) { text-autospace:normal }
+[data-design="hanami"] .host { font-size:14px }
+[data-design="hanami"] .card:is(:hover,.selected,:focus-within) {
+  border-color:var(--strong); box-shadow:none; transform:none; background:var(--soft);
+}
+[data-design="hanami"] :is(.grid,.thumb) .card:is(:hover,:focus-within,.selected) { border-color:var(--ink) }
+[data-design="hanami"] .grid .link { gap:12px }
+[data-design="hanami"] .card .small-icon { background:none }
+[data-design="hanami"] .card .small-icon:hover { background:var(--hover) }
+[data-design="hanami"] .card :is(.card-extra,.star-action) { z-index:1 }
+[data-design="hanami"] .quick-num { font:italic 13px/1.2 "Times New Roman",serif; top:9px }
+[data-design="hanami"] .star-action.marked .i { width:14px; height:14px }
+[data-design="hanami"] .cover:not(.loaded) { background:linear-gradient(130deg,var(--sheet),transparent) }
+[data-design="hanami"] .cover::before,[data-design="hanami"] .cover::after { content:none }
+[data-design="hanami"] .list .card { background-color:transparent }
+[data-design="hanami"] .list .card:is(:hover,:focus-within,.selected) { background:var(--soft) }
+[data-design="hanami"] .row-info { font-size:13px }
+[data-design="hanami"] .warning { font-weight:600; text-decoration:underline; text-underline-offset:4px }
+[data-design="hanami"] :is(.popover,dialog:not(.preferences),.theme-option,.theme-option .swatch,.notice,.sync-summary,.field input,.field textarea,dialog select,.popover button,#status,.chips button) { border-radius:3px }
+[data-design="hanami"] .setting input[role=switch]:checked::after { background:var(--on-brand) }
+[data-design="hanami"] .theme-option .swatch { background-position:50% 50%; background-size:cover; filter:none }
+[data-design="hanami"] [data-skin="aurora"] .swatch { background-image:url("art/hanami-day.webp") }
+[data-design="hanami"] [data-skin="ink-night"] .swatch { background-image:url("art/hanami-night.webp") }
+[data-design="hanami"] dialog::backdrop { background:#0006; backdrop-filter:blur(3px) }
+[data-design="hanami"] .panel-head h2 { letter-spacing:.13em; font-size:22px }
+[data-design="hanami"] .setting strong { font-size:15px }
+[data-design="hanami"] .setting small { font-size:13px }
+[data-design="hanami"] :is(.explain,.small-note) { font-size:14px; line-height:1.82 }
+[data-design="hanami"] .setting input[role=switch]::after { box-shadow:0 1px 3px #0002 }
+[data-design="hanami"] .empty>span:first-child { border-radius:50% }
+[data-design="hanami"] .stat-metrics strong { font-weight:400; font-size:29px }
+[data-design="hanami"] .stat-metrics span { letter-spacing:.05em; font-size:14px }
+
+[data-design="hanami"] dialog.preferences::backdrop { background:transparent; backdrop-filter:none }
+[data-design="hanami"] dialog.preferences { box-shadow:8px 0 36px #0002 }
+.paper-controls { border-block:1px solid var(--line); margin-top:20px; padding:12px 0 8px }
+.paper-title { display:flex; align-items:center; justify-content:space-between; margin-bottom:5px }
+.paper-title strong { font-size:16px; letter-spacing:.055em }
+.paper-title button { color:var(--type); font-size:13px; padding:4px 6px; text-decoration:underline; text-underline-offset:3px }
+.paper-title button:hover { background:var(--soft) }
+.paper-row { display:grid; grid-template-columns:auto minmax(0,1fr) 3em; align-items:center; gap:14px; padding:6px 0; font-size:15px }
+.paper-row label { width:5.15em }
+.paper-row output { text-align:right; font-variant-numeric:tabular-nums }
+.paper-row input { accent-color:var(--ink); width:100%; height:22px; margin:0; cursor:pointer }
+.paper-row input:focus-visible { outline:1px solid var(--focus); outline-offset:2px }
+
+@media(max-aspect-ratio: 5/4) {
+  [data-design="hanami"] .hana-wall { background-position:67% 50% }
+}
+@media(max-aspect-ratio: 2/3) {
+  [data-design="hanami"] .hana-wall { background-position:76% 50% }
+}
+@media(max-height:800px) {
+  [data-design="hanami"]:not(.no-art) .sky-inner { gap:14px; padding-block:22px 2px }
+  [data-design="hanami"] #clock { font-size:54px }
+  [data-design="hanami"] .toolbar { padding:16px 0 13px }
+}
+@media(max-width:1180px) {
+  [data-design="hanami"] #sidebar { inset:10px auto 10px 10px; width:calc(var(--rail) - 8px) }
+  [data-design="hanami"]:not(.no-art) .sky-inner { --search-width:min(78%,620px) }
+  [data-design="hanami"] #date { letter-spacing:.025em; font-size:14px }
+  [data-design="hanami"] .datetime { gap:10px }
+}
+@media(max-width:980px) {
+  :root[data-design="hanami"]:not(.no-art) .sky-inner { padding-block:18px 3px; gap:12px }
+  :root[data-design="hanami"] .heading h1 { font-size:22px }
+  [data-design="hanami"] #clock { font-size:47px }
+  [data-design="hanami"] #sidebar { width:min(242px,calc(100vw - 28px)); background:var(--wash); backdrop-filter:blur(18px) }
+  [data-design="hanami"] .hana-seal { font-size:12px; padding:4px 3px 2px }
+  :root[data-design="hanami"].show-menu #veil { background:#0005 }
+}
+@media(max-width:810px) {
+  :root[data-design="hanami"] #clock { font-size:39px }
+  :root[data-design="hanami"] #query { font-size:14px; padding-inline:9px }
+  :root[data-design="hanami"] #engine { font-size:14px; padding-inline:6px; min-width:72px }
+}
+@media(max-width:690px) {
+  :root[data-design="hanami"]:not(.no-art) .sky-inner {
+    --search-width:100%; padding-block:16px 0; gap:13px;
+  }
+  [data-design="hanami"] .toolbar { padding:15px 0 13px }
+  :root[data-design="hanami"] #sync { gap:5px; padding-inline:8px; font-size:13px }
+  :root[data-design="hanami"] .datetime { align-items:center }
+  :root[data-design="hanami"] #syncState { padding-inline:4px }
+  :root[data-design="hanami"] #search { padding-inline:6px; height:46px; flex:none }
+  :root[data-design="hanami"] .heading h1 { font-size:19px; letter-spacing:.05em }
+  [data-design="hanami"] .group-name { font-size:15px }
+  [data-design="hanami"] .link-title { font-size:14px }
+  [data-design="hanami"] .grid .link { gap:8px }
+  [data-design="hanami"] .group-bar { margin-bottom:9px; gap:6px }
+  [data-design="hanami"] .primary { font-size:13px; padding-inline:10px }
+  [data-design="hanami"] .tools { gap:7px }
+  [data-design="hanami"] .stat-metrics strong { font-size:22px }
+  [data-design="hanami"] .sort { font-size:13px }
+}
+@media(max-width:470px) {
+  [data-design="hanami"] .hana-seal { display:none }
+}
+@media(max-width:425px) {
+  :root[data-design="hanami"] #clock { font-size:31px }
+  :root[data-design="hanami"] #query { padding-inline:6px; font-size:14px; letter-spacing:0 }
+}
+@media(max-width:355px) {
+  :root[data-design="hanami"] #sync { gap:4px; padding-inline:5px }
+  :root[data-design="hanami"] #engine { min-width:53px; padding-inline:3px }
+  :root[data-design="hanami"] #query { padding-inline:4px; font-size:13px }
+  [data-design="hanami"] .tools { gap:5px }
+  [data-design="hanami"] .primary { padding-inline:7px }
+}
+
+/* Above the default transparency, shade just the text, never the favicon. */
+[data-design="hanami"] .grid .link-title {
+  width:fit-content; max-width:100%; align-self:center; border-radius:4px;
+  background:var(--caption); box-shadow:0 0 6px 4px var(--caption);
+}
+[data-design="hanami"] .thumb .link-copy { background:var(--caption) }
+[data-design="hanami"] .stats-note, [data-design="hanami"] .analytics-bar .segment {
+  width:fit-content; max-width:100%; color:var(--ink); background:var(--frost);
+  backdrop-filter:blur(6px); border-radius:6px;
+}
+[data-design="hanami"] .stats-note { padding:6px 11px }
+[data-design="hanami"] .graph-head { text-shadow:var(--halo) }
+[data-design="hanami"] .heading { text-shadow:var(--halo) }
+[data-design="hanami"] .heading #count { text-shadow:var(--halo) }
+@media(max-width:980px) {
+  :root[data-design="hanami"].show-menu:has(.preferences[open]) :is(#sidebar,#veil) { display:none }
+}
+@media(max-width:600px) {
+  [data-design="hanami"] dialog.preferences {
+    max-height:min(100dvh,max(450px,66dvh)); margin:auto 0 0; width:100%; border-radius:15px 15px 0 0;
+  }
+  [data-design="hanami"] .paper-controls { margin-top:12px; padding-top:7px }
+}

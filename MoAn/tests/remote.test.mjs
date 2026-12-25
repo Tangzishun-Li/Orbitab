@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { catalog, createLocal } from '../extension/js/model.js';
+import { mockTree } from './sample.mjs';
+import { backup, seal, unseal, FILE, fileName, missing, mergeLocal, validate } from '../extension/js/vault.js';
+import { parseEndpoint } from '../extension/js/remote.js';
+import { spawnSync } from 'node:child_process';
+const pass = 'only-a-synthetic-test-secret';
+const make = () => {
+  const tree = mockTree();
+  tree[0].children[1].children.push({ id:'demo', parentId:'2',title:'不可打开',url:'javascript:void(0)' });
+  const lib = {meta:{'b:100':{notes:'must stay local',tags:['synthetic-secret']}}};
+  return backup(catalog(tree, lib));
+};
+test('encrypted backup roundtrip, no export of notes or internal identifiers', async () => {
+  const data = make();
+  assert.equal(data.entries.length,41);
+  assert.doesNotMatch(JSON.stringify(data),/must stay local|synthetic-secret|parentId|javascript|stats|visits|favicon|token/);
+  const ciphertext = await seal(data,pass);
+  assert.doesNotMatch(ciphertext,/github\.com|https:\/\/|synthetic-secret/);
+  assert.deepEqual(await unseal(ciphertext,pass),data);
+  await assert.rejects(unseal(ciphertext,'another-test-secret'));
+  const corrupted = ciphertext.substring(0,120) + (ciphertext[120] === 'A' ? 'B' : 'A') + ciphertext.substring(121);
+  await assert.rejects(unseal(corrupted,pass));
+  await assert.rejects(seal(data,'short'));
+  assert.notEqual(await seal(data,pass),ciphertext);
+  assert.match(fileName(),FILE);
+});
+test('invalid recovery payloads and URL schemes are refused',()=>{
+  assert.throws(()=>validate({format:1,time:1,entries:[]}));
+  const data = make();
+  data.entries[0].url = 'javascript:bad()';
+  assert.throws(()=>validate(data));
+  assert.throws(()=>parseEndpoint('https://user:pass@demo.invalid/'));
+  assert.throws(()=>parseEndpoint('http://demo.invalid/'));
+  assert.throws(()=>parseEndpoint('https://demo.invalid/?api=private'));
+  assert.equal(parseEndpoint('https://dav.example.org/folder').href,'https://dav.example.org/folder/');
+});
+test('remote apply is local-only, append-only, preserves original names and is idempotent',()=>{
+  const data = make();
+  const existing = [{ ...data.entries[0], title:'本地优先' }];
+  const old = structuredClone(existing);
+  const lib = {};
+  const local = createLocal(lib,{ title:'不可覆盖', url:data.entries[1].url });
+  assert.equal(missing(data,existing).length,40);
+  assert.equal(mergeLocal(lib,data,existing),39);
+  assert.equal(mergeLocal(lib,data,existing),0);
+  assert.deepEqual(existing,old);
+  assert.equal(lib.links[0].title,'不可覆盖');
+  assert.ok(lib.links.every(row=>row.id.startsWith('l:')));
+  assert.equal(local.id,lib.links[0].id);
+});
+test('Python SSH store with a real encrypted test file, conflict protection, filename constraints', async () => {
+  const ciphertext = await seal(make(),pass);
+  const child = spawnSync('python',['-B','tests/bridge_test.py'],{input:ciphertext,encoding:'utf8',windowsHide:true});
+  assert.equal(child.status,0,child.error?.message || child.stderr);
+  assert.equal(child.stdout.trim(),ciphertext);
+  assert.equal((await unseal(child.stdout.trim(),pass)).entries.length,41);
+});
+test('release source has no mirrored legacy data, ambient host access or destructive bookmark API', async () => {
+  const dir = new URL('../extension/js/',import.meta.url);
+  const files = await readdir(dir);
+  const source = (await Promise.all(files.map(name=>readFile(new URL(name,dir),'utf8')))).join('\n');
+  assert.doesNotMatch(source,/\.bookmarks\.(?:move|remove|removeTree)|api\.(?:remove|move)|history\.(?:delete|addUrl)|sr_db|sr_settings|sr_thumb|star-reader|chrome\.storage\.sync/);
+  const network = await readFile(new URL('site-icons.js',dir),'utf8');
+  assert.doesNotMatch(source.replace(network,''),/google\.com\/s2|favicon\.ico/,'Only the policy-controlled icon resolver may contact a provider');
+  assert.match(network,/credentials:'omit', referrerPolicy:'no-referrer'/);
+  assert.equal((source.match(/api\.(?:update|create)\(/g)||[]).length,2);
+  const manifest = JSON.parse(await readFile(new URL('../extension/manifest.json',import.meta.url)));
+  assert.equal(manifest.host_permissions,undefined);
+  assert.equal(manifest.name,'墨案');
+  assert.ok(!manifest.permissions.includes('history') && !manifest.permissions.includes('unlimitedStorage'));
+  assert.ok(manifest.optional_permissions.includes('history'));
+});

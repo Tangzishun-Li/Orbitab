@@ -1,0 +1,8 @@
+{
+  "host": "example.com",
+  "user": "bookmarks",
+  "port": 22,
+  "identity": "C:/path/to/private-key",
+  "known_hosts": "C:/path/to/known_hosts",
+  "directory": "我的书签保存"
+}
