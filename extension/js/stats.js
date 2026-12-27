@@ -73,33 +73,95 @@ export async function record(rows, broadcast = true) {
 export async function allTotals() {
   return new Map((await list('totals')).map(row => [row.url, row]));
 }
-export function recentEvents({ url, since = 0, limit = 100 } = {}) {
-  return transact(['events'], 'readonly', ({ events }) => new Promise((resolve, reject) => {
-    const range = url ? IDBKeyRange.bound([url, since], [url, Number.MAX_SAFE_INTEGER]) :
-      IDBKeyRange.lowerBound(since);
-    const request = events.index(url ? 'byURL' : 'byDate').openCursor(range, 'prev');
-    const rows = [];
+
+function walk(index, range, direction, consume) {
+  return new Promise((resolve, reject) => {
+    const request = index.openCursor(range, direction);
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
       const cursor = request.result;
-      if (cursor && rows.length < limit) { rows.push(cursor.value); cursor.continue(); }
-      else resolve(rows);
+      try {
+        if (cursor && consume(cursor.value)) cursor.continue();
+        else resolve();
+      } catch (error) { reject(error); }
     };
-  }));
+  });
 }
 
-export function aggregate(rows) {
-  const pages = new Map(), days = new Map(), hours = new Array(24).fill(0);
-  for (const r of rows) {
-    const page = pages.get(r.url) || { url: r.url, title: r.title, count: 0, last: 0 };
-    if (r.at >= page.last) { page.last = r.at; page.title = r.title; }
-    page.count++;
-    pages.set(r.url, page);
-    const day = localDay(r.at);
-    days.set(day, (days.get(day) || 0) + 1);
-    hours[new Date(r.at).getHours()]++;
-  }
-  return { pages, days, hours };
+// The index also orders equal timestamps by primary key. Remember both fields
+// so new visits between clicks on "more" cannot shift the next page.
+async function readRows(events, { url, since = 0, until = Number.MAX_SAFE_INTEGER, before, limit = 100 } = {}) {
+  const end = before ? Math.min(before.at, until) : until;
+  const exclusive = end === until;
+  if (limit <= 0 || end < since || (end === since && exclusive)) return [];
+  const range = url ? IDBKeyRange.bound([url, since], [url, end], false, exclusive) :
+    IDBKeyRange.bound(since, end, false, exclusive);
+  const rows = [];
+  await walk(events.index(url ? 'byURL' : 'byDate'), range, 'prev', row => {
+    if (before && row.at === before.at && row.id >= before.id) return true;
+    rows.push(row);
+    return rows.length < limit;
+  });
+  return rows;
+}
+export const recentEvents = options =>
+  transact(['events'], 'readonly', ({ events }) => readRows(events, options));
+
+function addEvent(summary, r) {
+  const { pages, days, hours } = summary;
+  const page = pages.get(r.url) || { url: r.url, title: r.title, count: 0, last: 0 };
+  if (r.at >= page.last) { page.last = r.at; page.title = r.title; }
+  page.count++;
+  pages.set(r.url, page);
+  const day = localDay(r.at);
+  days.set(day, (days.get(day) || 0) + 1);
+  hours[new Date(r.at).getHours()]++;
+  summary.count++;
+}
+
+export function aggregate(rows, summary = { pages:new Map(), days:new Map(), hours:new Array(24).fill(0), count:0 }) {
+  for (const row of rows) addEvent(summary, row);
+  return summary;
+}
+
+// Use one consistent snapshot. Keep only counters and one page of details.
+// Returning between batches also releases the transaction when the view changes.
+export function overview(since, current = () => true) {
+  return transact(['events','totals'], 'readonly', async ({ events, totals }) => {
+    if (!current()) return null;
+    const summary = aggregate([]);
+    const index = events.index('byDate');
+    let range = IDBKeyRange.lowerBound(since);
+    const size = 512;
+    while (current()) {
+      const batch = await result(index.getAll(range, size));
+      if (!current()) return null;
+      if (batch.length < size) {
+        aggregate(batch, summary);
+        break;
+      }
+      // Defer the final timestamp as a unit. It may straddle the batch boundary.
+      const end = batch.at(-1).at;
+      while (batch.at(-1)?.at === end) batch.pop();
+      if (batch.length) {
+        aggregate(batch, summary);
+        range = IDBKeyRange.lowerBound(end);
+      } else {
+        // More than a batch of visits at exactly the same instant.
+        await walk(index, IDBKeyRange.only(end), 'next', row => {
+          if (!current()) return false;
+          addEvent(summary, row);
+          return true;
+        });
+        range = IDBKeyRange.lowerBound(end, true);
+      }
+    }
+    if (!current()) return null;
+    const all = await result(totals.getAll());
+    if (!current()) return null;
+    const recent = summary.count ? await readRows(events, { since, limit:10 }) : [];
+    return { ...summary, totals:new Map(all.map(row => [row.url, row])), recent };
+  });
 }
 
 // Read exact saved URLs only. No global history search, no browser history writes.

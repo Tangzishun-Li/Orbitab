@@ -5,7 +5,8 @@ export const DEFAULTS = Object.freeze({
   panelTransparency: 40, inkStrength: 78, hanaClock: true,
   scale: 'normal', engine: 'bookmarks', sort: 'natural', home: 'all',
   newTab: true, shortcuts: true, sync: false, track: true, history: false,
-  sidebar: true, folded: [], expanded: [], iconMode: 'site'
+  sidebar: true, autoSidebar: true, folded: [], expanded: [], iconMode: 'bundle',
+  iconChoice: false, importedIcons: '', lightweight: false
 });
 
 export const ENGINES = [
@@ -86,7 +87,6 @@ export function catalog(tree, library = {}) {
       star: !!data.star, pinnedAt: data.pinnedAt || 0, later: !!data.later,
       hidden: !!data.hidden, notes: data.notes || '', tags: data.tags || []
     };
-    b.terms = [b.title, b.url, b.notes, ...b.tags, ...parent.path].join('\n').toLowerCase();
     items.set(id, b);
     parent.entries.push(b);
     if (!b.hidden) for (let f = parent; f; f = f.parent) f.count++;
@@ -136,7 +136,11 @@ export function selection(model, scope, query, totals, sort, tag = '') {
   const folder = model.folders.get(scope);
   if (query) {
     const terms = query.trim().toLowerCase().split(/\s+/);
-    links = rows.filter(b => terms.every(term => b.terms.includes(term)));
+    links = rows.filter(b => {
+      // No lower-cased copy of every URL until the first search.
+      b.terms ??= [b.title,b.url,b.notes,...b.tags,...b.folder.path].join('\n').toLowerCase();
+      return terms.every(term => b.terms.includes(term));
+    });
   } else if (folder) {
     links = rows.filter(b => {
       for (let f = b.folder; f; f = f.parent) if (f === folder) return true;
@@ -172,8 +176,13 @@ export function selection(model, scope, query, totals, sort, tag = '') {
 }
 
 export function quickLinks(model) {
-  const visible = model.links.filter(b => !b.hidden && webURL(b.url));
-  const stars = visible.filter(b => b.star).sort((a,b) => a.pinnedAt - b.pinnedAt);
+  const visible = [], stars = [];
+  for (const b of model.links) {
+    if (b.hidden || (!b.star && visible.length >= 9) || !webURL(b.url)) continue;
+    if (visible.length < 9) visible.push(b);
+    if (b.star) stars.push(b);
+  }
+  stars.sort((a,b) => a.pinnedAt - b.pinnedAt);
   return (stars.length ? stars : visible).slice(0, 9);
 }
 

@@ -6,6 +6,26 @@ export const esc = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 const paths = {
+  layers: 'm12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
+  annual: 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 16v1M12 14v3M16 13v4',
+  printer: 'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11h1',
+  undo: 'M4 10h10a6 6 0 0 1 0 12h-2M9 5l-5 5 5 5',
+  shield: 'M12 3 4 6v6q0 5 8 9 8-4 8-9V6zM9 12l2 2 4-4',
+  upload: 'M5 18a5 5 0 0 1 0-9.5 7 7 0 0 1 13.7.7A4.6 4.6 0 0 1 19 18M12 21V10m-4 4 4-4 4 4',
+  download: 'M5 18a5 5 0 0 1 0-9.5 7 7 0 0 1 13.7.7A4.6 4.6 0 0 1 19 18M12 10v11m-4-4 4 4 4-4',
+  browser: 'M3 4h18v16H3zM3 9h18M6 6.5h.1m2.5 0h.1M12 11v6m-3-3 3 3 3-3',
+  course: 'm2 9 10-5 10 5-10 5zM6 11v5q6 5 12 0v-5M22 9v7',
+  code: 'm7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  video: 'M3 5h18v14H3zM10 9l5 3-5 3z',
+  audio: 'M9 17V5l11-2v12M9 17a3 3 0 1 1-3-3h3m11 1a3 3 0 1 1-3-3h3',
+  docs: 'M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6',
+  tool: 'M21 6l-4 4-3-3 4-4a6 6 0 0 0-8 7.8L3 18a2 2 0 0 0 3 3l7-7.3A6 6 0 0 0 21 6Z',
+  game: 'M9 7h6q4-2 5 3l2 8q-1 4-6-1H8q-5 5-6 1l2-8q1-5 5-3ZM6 12h4m-2-2v4m7-1h.1m2-2h.1',
+  link: 'M9 15l6-6m-5-2 2-2a5 5 0 1 1 7 7l-2 2m-3 3-2 2a5 5 0 1 1-7-7l2-2',
+  pen: 'm5 7 9-3 6 6-3 9-14 2zM3 21l7-7m3-2a2 2 0 1 1-4 0 2 2 0 1 1 4 0M14 4l2-2 6 6-2 2',
+  spark: 'M10 4q1 8 8 9-7 1-8 8-1-7-8-8 7-1 8-9Zm8-2v6m-3-3h6',
+  talk: 'M4 4h16q1 0 1 2v10q0 1-2 1H9l-6 4V6q0-2 1-2ZM7 9h10M7 13h6',
+  box: 'm12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7 5l9 5',
   enter: 'M20 5v8a2 2 0 0 1-2 2H4m5-5-5 5 5 5',
   sidebar: 'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M9 4v16',
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -82,6 +102,7 @@ export function paintPaper(p, remember = false) {
 
 export function setTheme(p) {
   const root = document.documentElement;
+  root.classList.toggle('lightweight', !!p.lightweight);
   const night = p.theme === 'ink-night';
   root.dataset.theme = night ? 'ink-night' : 'aurora';
   root.dataset.design = p.design === 'blog' ? 'blog' : 'hanami';
@@ -96,6 +117,7 @@ export function setTheme(p) {
   $('#theme').title = label;
   $('#theme').innerHTML = icon(night ? 'sun' : 'moon');
   try {
+    localStorage.setItem('moan-light', p.lightweight ? 'on' : 'off');
     localStorage.setItem('moan-design', root.dataset.design);
     localStorage.setItem('moan-theme', root.dataset.theme);
     localStorage.setItem('moan-backdrop', p.backdrop === 'landscape' ? 'landscape' : 'poster');
@@ -113,9 +135,10 @@ export function toast(message, duration = 3000) {
   status.textContent = message;
   timer = setTimeout(() => { status.hidden = true; }, duration);
 }
-export function fail(error) {
+export function inPanel(node) { return node?.isConnected && $('#dialog').open && $('#dialogBody').contains(node); }
+export function fail(error, owner) {
   const message = error?.message || '操作未完成，请重试。';
-  if ($('#dialog').open && $('#feedback')) feedback(message, true);
+  if ((!owner || inPanel(owner)) && $('#dialog').open && $('#feedback')) feedback(message, true);
   else toast(message, 4600);
 }
 export function feedback(text, isError = false) {

@@ -4,7 +4,7 @@ import { record } from '../extension/js/stats.js';
 import { panel } from '../extension/js/ui.js';
 document.addEventListener('click', event => {
   if (event.target.closest('a[data-open]')) event.preventDefault();
-  const unavailable = event.target.closest('#openRemote,#historySetup,#historySettings');
+  const unavailable = event.target.closest('#historySetup,#historySettings');
   if (unavailable) {
     event.preventDefault();
     event.stopImmediatePropagation();

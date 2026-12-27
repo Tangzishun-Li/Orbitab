@@ -1,10 +1,13 @@
-/* Small offline fallback set. The user's real browser icon takes precedence.
-   Sources: Iconify SVG Logos and Simple Icons, both CC0-1.0. */
-import { mkdir, writeFile } from 'node:fs/promises';
+/* Offline logos from Iconify SVG Logos and Simple Icons (CC0-1.0).
+   Moodle uses Devicon (MIT), with the license inside its SVG. */
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const logos = require('@iconify-json/logos/icons.json');
 const simple = require('@iconify-json/simple-icons/icons.json');
+const devicon = require('@iconify-json/devicon/icons.json');
+const devLicense = await readFile(new URL('./devicon-license.txt',import.meta.url),'utf8');
+const lobeLicense = await readFile(new URL('./lobe-license.txt',import.meta.url),'utf8');
 const data = [
   ['google.com', 'google-icon'],['mail.google.com','google-gmail-2020'],['calendar.google.com','google-calendar-2020'],
   ['drive.google.com','google-drive-2020'],['photos.google.com','google-photos-2020'],
@@ -45,7 +48,7 @@ const data = [
   ['explore.openai.com platform.openai.com developers.openai.com chat.openai.com help.openai.com','openai-icon'],
   ['claude.ai claude.com code.claude.com','claude-icon'],['anthropic.com console.anthropic.com','anthropic-icon'],
   ['huggingface.co','huggingface','#f1a112'],['openrouter.ai','openrouter-icon'],['grok.com','grok-icon'],
-  ['qwen.ai chat.qwen.ai tongyi.aliyun.com','qwen-icon'],['cursor.com cursor.sh','cursor-icon'],
+  ['qwen.ai chat.qwen.ai qianwen.com qianwen.aliyun.com tongyi.aliyun.com','qwen-icon'],['cursor.com cursor.sh','cursor-icon'],
   ['platform.deepseek.com api-docs.deepseek.com','deepseek-icon'],['pytorch.org docs.pytorch.org','pytorch-icon'],
   ['dash.cloudflare.com developers.cloudflare.com','cloudflare-icon'],['hub.docker.com docs.docker.com','docker-icon'],
   ['docs.gitlab.com','gitlab-icon'],['bitbucket.org','bitbucket'],['app.slack.com','slack-icon'],
@@ -74,27 +77,87 @@ const data = [
   ['epicgames.com store.epicgames.com','epicgames','#19242e'],['minecraft.net','minecraft','#518732'],
   ['curseforge.com','curseforge','#eb602c'],['modrinth.com','modrinth','#16ae62'],
   ['twitch.tv','twitch'],['amazon.com amazon.co.jp amazon.co.uk','amazon','#1d2d3d'],
-  ['speedtest.net','speedtest','#171841'],['archive.org web.archive.org','internetarchive','#303744']
+  ['speedtest.net','speedtest','#171841'],['archive.org web.archive.org','internetarchive','#303744'],
+  ['moodle.org moodle.com moodle.net','moodle'],['convertio.co','convertio','#ff2d21'],
+  ['kimi.com kimi.ai kimi.moonshot.cn','kimi-icon'],['moonshot.cn moonshot.ai','moonshot-ai-icon'],
+  ['arduino.cc docs.arduino.cc create.arduino.cc projecthub.arduino.cc','arduino'],
+  ['dev.epicgames.com','epicgames','#19242e'],['cn.overleaf.com','overleaf','#48a349'],
+  ['developers.google.com developers.google.cn web.developers.google.cn web.dev','google-developers-icon'],
+  ['sites.google.com ai.google.dev aistudio.google.com research.google','google-icon'],
+  ['tensorflow.org tensorflow.google.cn playground.tensorflow.org','tensorflow'],
+  ['intel.com intel.cn','intel','#0068b5'],
+  ['nvidia.com nvidia.cn developer.nvidia.com learn.nvidia.com','nvidia','#76b900'],
+  ['modelscope.cn modelscope.ai','modelscope','#624aff'],['anaconda.com anaconda.org','anaconda','#44a833'],
+  ['datacamp.com app.datacamp.com','datacamp','#05192d'],['readthedocs.org','readthedocs','#242424'],
+  ['hostinger.com hpanel.hostinger.com','hostinger','#673de6'],['netlify.com app.netlify.com','netlify-icon'],
+  ['bailian.console.aliyun.com','alibabacloud','#ff6200'],['work.weixin.qq.com developer.work.weixin.qq.com','wechat','#07c160'],
+  ['coze.cn coze.com code.coze.cn','coze','#4e40f1'],['opencode.ai','opencode-icon'],
+  ['fandom.com','fandom','#fa005a'],['minecraft.fandom.com','minecraft','#518732'],
+  ['openstreetmap.org','openstreetmap','#6baf53'],['gutenberg.org','gutenberg','#393c43'],
+  ['scribd.com','scribd-icon'],['pixabay.com','pixabay','#08a574'],['pexels.com','pexels','#05a081'],
+  ['creativecommons.org search.creativecommons.org','creativecommons','#222'],
+  ['greasyfork.org','greasyfork','#713c35'],['processon.com','processon','#1474ef'],
+  ['geeksforgeeks.org','geeksforgeeks','#288d46'],['clarivate.com jcr.clarivate.com','clarivate','#6026a1'],
+  ['padlet.com','padlet','#f65a70'],['mail.protonmail.com protonmail.com mail.proton.me','protonmail','#6d4aff'],
+  ['namemc.com','namemc','#171d28'],['tapas.io','tapas','#eea718'],['bandlab.com','bandlab','#ed2727'],
+  ['dify.ai cloud.dify.ai','dify'],['grafana.com grafana.org','grafana'],
+  ['latex-project.org latex.org','latex','#008080'],['wordpress.org wordpress.com','wordpress-icon'],
+  ['inoreader.com','inoreader','#1566ab'],['sublimetext.com','sublimetext-icon'],
+  ['classroom.google.com','googleclassroom','#0f9d58'],['keep.google.com','google-keep'],
+  ['forms.google.com','googleforms','#7248b9'],['prism.openai.com','openai-icon'],
+  ['weread.qq.com','weread','#1385fe'],['scikit-learn.org scikit-learn.org.cn','scikitlearn','#f89939'],
+  ['pandas.pydata.org','pandas-icon'],['mongodb.com learn.mongodb.com','mongodb-icon'],
+  ['w3schools.com','w3schools','#04aa6d'],['nasa.gov science.nasa.gov','nasa','#0955a7'],
+  ['latexstudio.net','latex','#008080']
 ];
 const dir = new URL('../extension/icons/sites/', import.meta.url);
 await mkdir(dir, { recursive:true });
 const lookup = {};
 for (const [hosts, name, color] of data) {
-  const set = color ? simple : logos;
-  const source = set.icons[name];
+  const set = name === 'moodle' ? devicon : color ? simple : logos;
+  const source = set.icons[name === 'kimi-icon' ? 'kimi-icon-clean' : name];
   if (!source || /<script|<foreignObject|\son\w+=|(?:href|src)=["'](?!#)/i.test(source.body)) {
     throw new Error('Missing or non-local logo ' + name);
   }
   const width = source.width || set.width || 16;
   const height = source.height || set.height || 16;
-  const body = source.body.replaceAll('currentColor', color || '#111923');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">${body}</svg>`;
+  const body = source.body.replaceAll('currentColor', color || '#111923').replaceAll('xlink:href=', 'href=');
+  const notice = set === devicon ? `<!-- Devicon: moodle\n${devLicense} -->` : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">${notice}${body}</svg>`;
   await writeFile(new URL(name+'.svg',dir),svg);
   for (const host of hosts.split(' ')) {
     if (lookup[host] && lookup[host] !== name) throw new Error('Ambiguous built-in icon for ' + host);
     lookup[host] = name;
   }
 }
+// The MIT notice travels with each vector, including in the offline demo.
+for (const [hosts,file] of [
+  ['cloud.tencent.com console.cloud.tencent.com tencentcloud.com','tencentcloud-color'],
+  ['hunyuan.tencent.com','hunyuan-color'],['yuanbao.tencent.com','yuanbao-color'],
+  ['minimax.io minimax.cn minimaxi.com agent.minimax.io agent.minimaxi.com chat.minimaxi.com platform.minimaxi.com','minimax-color'],
+  ['mimo.xiaomi.com platform.xiaomimimo.com xiaomimimo.com','xiaomimimo'],
+  ['volcengine.com console.volcengine.com promptpilot.volcengine.com','volcengine-color'],
+  ['comfy.org docs.comfy.org comfyui.org','comfyui-color'],['doc2x.noedgeai.com','doc2x-color'],
+  ['doubao.com','doubao-color'],['jimeng.jianying.com','jimeng-color'],
+  ['siliconflow.cn cloud.siliconflow.cn siliconflow.com','siliconcloud-color'],
+  ['ollama.com','ollama'],['trae.ai trae.cn','trae-color'],['qoder.com','qoder-color'],
+  ['n8n.io docs.n8n.io','n8n-color'],['chatglm.cn glm.ai','chatglm-color'],
+  ['bigmodel.cn open.bigmodel.cn zhipuai.cn','zhipu-color']
+]) {
+  const fileURL = new URL('../node_modules/@lobehub/icons-static-svg/icons/'+file+'.svg',import.meta.url);
+  const source = await readFile(fileURL,'utf8');
+  if (/<script|<foreignObject|<image|\son\w+=|(?:href|src)=["'](?!#)/i.test(source)) throw Error('Invalid logo '+file);
+  const svg = source.replaceAll('1em"','128"').replaceAll('currentColor','#191b20')
+    .replace('</svg>',()=>`<!-- LobeHub\n${lobeLicense} --></svg>`);
+  const name = 'lobe-'+file;
+  await writeFile(new URL(name+'.svg',dir),svg);
+  for (const host of hosts.split(' ')) {
+    if (lookup[host]) throw Error('Ambiguous logo for '+host);
+    lookup[host]=name;
+  }
+}
+// Hand-drawn scalable service marks live alongside the generated assets.
+for (const host of ['aliyundrive.com','alipan.com','drive.aliyun.com']) lookup[host] = 'alipan';
 await writeFile(new URL('../extension/js/sites.js',import.meta.url),
-  '// Generated from the local CC0 icon sets by tools/sites.mjs.\nexport const SITES = ' +
+  '// Generated by tools/sites.mjs. See docs/美术素材.md for attribution.\nexport const SITES = ' +
   JSON.stringify(lookup,null,2) + ';\n');

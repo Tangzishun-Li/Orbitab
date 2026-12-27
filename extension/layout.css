@@ -10,7 +10,7 @@
   --shadow:none; --float:0 4px 8px #1c1e241a,0 18px 40px #1c1e2429;
   --ui:"Times New Roman",Times,"Liberation Serif","LXGW WenKai Local","LXGW WenKai Web","Kaiti SC",STKaiti,KaiTi,"Songti SC",SimSun,serif;
   --mono:"JetBrains Mono",Consolas,"Courier New",monospace;
-  --rail:224px; --pad:clamp(24px,3.15vw,64px); --page:1720px;
+  --rail:clamp(232px,15.7vw,382px); --pad:clamp(24px,3.15vw,64px); --page:1720px;
   --landscape:url("art/aurora.webp"); --hero:url("art/sunny.webp"); --sky:#f6d870; --hero-ink:#282419;
   --glass:rgba(255,252,244,.94); --glass-line:#33261920;
   --console:#27252bf7; --prompt:#ffb49d; --screen:#fff7e9;
@@ -66,6 +66,11 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible 
   width:var(--rail); background:var(--side); border-right:1px solid var(--line); user-select:none }
 #veil,#expand,.no-side #sidebar { display:none }
 .no-side #expand { display:flex }
+:root.show-menu #sidebar { display:flex; box-shadow:var(--float) }
+@media (prefers-reduced-motion:no-preference) {
+  :root.show-menu #sidebar { animation:slide-in .17s ease-out }
+  @keyframes slide-in { from { transform:translateX(-104%) } to { transform:translateX(0) } }
+}
 .brand { display:flex; align-items:center; justify-content:space-between; margin:25px 16px 25px 24px }
 .brand-link { gap:10px }
 .brand-link strong { font:600 29px/1.15 var(--ui); letter-spacing:.02em }
@@ -107,7 +112,7 @@ footer { flex:none; padding:12px 14px 17px; border-top:1px solid var(--edge); ga
 .topline,.datetime,.utilities,.toolbar,.heading,.tools { display:flex; align-items:center; gap:12px }
 .topline { color:var(--hero-ink) }
 .datetime { align-items:baseline; gap:17px }
-#clock { font:normal 50px/1.08 var(--ui); letter-spacing:-.028em; font-variant-numeric:tabular-nums }
+#clock { font:500 clamp(54px,4.25vw,65px)/1.04 var(--ui); letter-spacing:-.028em; font-variant-numeric:tabular-nums }
 #date { font-weight:500; font-size:17px; white-space:nowrap }
 :root[data-design="blog"]:not(.landscape):not(.no-art) .topline { width:var(--search-width); padding-right:102px }
 :root[data-design="blog"]:not(.landscape):not(.no-art) .utilities { align-self:center }
@@ -204,6 +209,17 @@ kbd { display:inline-grid; place-items:center; color:var(--dim); border:1px soli
 .group-name .i { width:19px; height:19px }
 .crumb { color:var(--dim); font-weight:400; font-size:13px; max-width:44% }
 .group-count { color:var(--dim); font-size:14px }
+.group-added,.added-bar button { flex:none; font-size:14px; gap:5px; color:var(--type); white-space:nowrap }
+.group-added { padding:3px 5px 3px 11px; border-left:1px solid var(--line); border-radius:0 }
+.group-added .i,.added-bar .i { width:15px; height:15px }
+.group-added:hover,.added-bar button:hover { background:var(--hover); color:var(--focus) }
+.added-bar { display:flex; align-items:center; gap:12px; font-size:14px; width:fit-content; max-width:100%;
+  background:var(--frost,var(--card)); color:var(--type); border:1px solid var(--line); border-radius:6px;
+  padding:3px 10px 3px 3px; margin-bottom:13px; backdrop-filter:blur(6px) }
+.added-bar button { padding:4px 7px; border-right:1px solid var(--line) }
+.added-when,.added-where { color:var(--type); font-size:13px; line-height:1.35; font-variant-numeric:tabular-nums }
+.added-where { font-size:12px; color:var(--dim) }
+.grid .link:has(.added-when) { padding-block:18px 12px; gap:8px }
 .group-bar .caret { color:var(--dim); padding:3px }
 .group-bar .caret:hover { color:var(--focus); background:var(--hover) }
 .group-bar .caret .i { width:14px; height:14px }
@@ -235,6 +251,12 @@ kbd { display:inline-grid; place-items:center; color:var(--dim); border:1px soli
 :root[data-theme="ink-night"] .cover .favicon.loaded { padding:10px }
 :root[data-theme="ink-night"] .list .favicon.loaded,:root[data-theme="ink-night"] .stat-row .favicon.loaded { padding:3px }
 .favicon img { display:block; width:100%; height:100%; object-fit:contain }
+.favicon.loaded.small-source { border-radius:25%; background:color-mix(in srgb,var(--tile) 7%,var(--card));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tile) 12%,transparent) }
+.favicon.small-source img { width:min(26px,80%); height:min(26px,80%); border-radius:15% }
+:root .favicon.loaded.light-mark,:root[data-theme] .favicon.loaded.light-mark { background:color-mix(in srgb,var(--tile) 45%,#273048) }
+.favicon.symbol .i { width:57%; height:57%; stroke-width:1.7 }
+.favicon.symbol { background:color-mix(in srgb,var(--tile) 11%,var(--card)) }
 :root[data-theme="ink-night"] .favicon:not(.loaded) { color:color-mix(in srgb,var(--tile) 60%,white); background:color-mix(in srgb,var(--tile) 25%,var(--card)) }
 .t0 { --tile:#316bc8 !important } .t1 { --tile:#c86540 !important } .t2 { --tile:#138d81 !important }
 .t3 { --tile:#7557c0 !important } .t4 { --tile:#b83d64 !important } .t5 { --tile:#2581a9 !important }
@@ -299,7 +321,7 @@ kbd { display:inline-grid; place-items:center; color:var(--dim); border:1px soli
 #error { color:var(--warn); margin-top:16px; font-size:13px }
 .scroll-tail { height:1px; pointer-events:none; overflow-anchor:none }
 @media (min-width:1850px) {
-  :root { --rail:255px; --cell:148px; --tall:130px; --gap:16px }
+  :root { --cell:148px; --tall:130px; --gap:16px }
   .sky { background-position:center }
 }
 /* Keep the full-width sky on ultrawide screens, but avoid zooming the
@@ -317,7 +339,7 @@ kbd { display:inline-grid; place-items:center; color:var(--dim); border:1px soli
   :root { --gap:12px; --cell:clamp(109px,calc((100vw - 410px)/8),126px); --tall:112px }
 }
 @media (max-width:1180px) {
-  :root { --rail:202px; --pad:25px; --gap:12px; --cell:118px }
+  :root { --rail:clamp(210px,20vw,232px); --pad:25px; --gap:12px; --cell:116px }
   .side-scroll,footer { padding-inline:10px }
   .brand { margin-inline:19px 10px }
   .tools { gap:10px }
@@ -328,12 +350,12 @@ kbd { display:inline-grid; place-items:center; color:var(--dim); border:1px soli
   #main { margin:0 }
   #expand { display:flex }
   #sidebar { display:none; width:230px }
-  :root.show-menu #sidebar { display:flex }
   :root.show-menu #veil { display:block; position:fixed; z-index:4; inset:0; background:#0a0e166b; border-radius:0 }
+  :root.show-menu.peek #veil { display:none }
   .sky-inner { min-height:154px; padding-block:18px; gap:15px }
   #search::after { width:58px; height:58px }
   .heading h1 { font-size:23px }
-  #clock { font-size:37px }
+  #clock { font-size:clamp(39px,6vw,54px) }
   .list .row-info { grid-template-columns:55px 109px; width:auto }
   .list .folder-path { display:none }
 }
@@ -386,6 +408,8 @@ kbd { display:inline-grid; place-items:center; color:var(--dim); border:1px soli
   .group { margin-bottom:19px }
 }
 @media (max-width:425px) {
+  .group-added { padding-inline:7px 3px; font-size:13px }
+  .group-added .i { display:none }
   :root { --pad:12px; --cell:87px }
   .toolbar { gap:7px }
   .tools { gap:8px }

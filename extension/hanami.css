@@ -87,7 +87,8 @@
   background:radial-gradient(ellipse closest-side,var(--wash),transparent);
 }
 [data-design="hanami"] .hana-seal { text-shadow:none }
-[data-design="hanami"] #clock { font:400 62px/1 var(--ui); letter-spacing:-.024em; font-variant-numeric:tabular-nums }
+[data-design="hanami"] #clock { font:400 clamp(64px,5vw,80px)/.98 var(--ui); letter-spacing:-.028em;
+  font-variant-numeric:tabular-nums; color:var(--ink); -webkit-text-stroke:.012em }
 [data-design="hanami"] #date { margin-inline-start:1px; font-size:16px; letter-spacing:.06em; color:var(--ink) }
 [data-design="hanami"] .utilities { align-self:center; gap:8px }
 [data-design="hanami"] .utilities button,[data-design="hanami"] #expand {
@@ -145,6 +146,17 @@
 [data-design="hanami"] :is(.quick-num,.host,.row-info) { color:var(--type) }
 [data-design="hanami"] .list .card+.card { border-color:var(--rim) }
 [data-design="hanami"] .items.list { background:var(--frost) }
+[data-design="hanami"] .items.long-list .card:not(.nearby) { backdrop-filter:none }
+/* Skip layout and paint inside distant cards. Remember their measured height
+   when they leave the viewport so returning to a folder keeps its position. */
+.items.long-list.grid .card {
+  content-visibility:auto;
+  contain-intrinsic-block-size:auto var(--tall);
+}
+.items.long-list.grid .card:is(.selected,:focus-within) { content-visibility:visible }
+.items.long-list.grid .card:has(.added-when) {
+  contain-intrinsic-block-size:auto calc(var(--icon-size) + 102px);
+}
 [data-design="hanami"] :is(.list,.thumb) .card { overflow:hidden }
 [data-design="hanami"] .empty { max-width:570px; margin:32px auto }
 [data-design="hanami"] .empty p { color:var(--type) }
@@ -216,7 +228,7 @@
 }
 @media(max-height:800px) {
   [data-design="hanami"]:not(.no-art) .sky-inner { gap:14px; padding-block:22px 2px }
-  [data-design="hanami"] #clock { font-size:54px }
+  [data-design="hanami"] #clock { font-size:62px }
   [data-design="hanami"] .toolbar { padding:16px 0 13px }
 }
 @media(max-width:1180px) {
@@ -228,13 +240,13 @@
 @media(max-width:980px) {
   :root[data-design="hanami"]:not(.no-art) .sky-inner { padding-block:18px 3px; gap:12px }
   :root[data-design="hanami"] .heading h1 { font-size:22px }
-  [data-design="hanami"] #clock { font-size:47px }
+  [data-design="hanami"] #clock { font-size:60px }
   [data-design="hanami"] #sidebar { width:min(242px,calc(100vw - 28px)); background:var(--wash); backdrop-filter:blur(18px) }
   [data-design="hanami"] .hana-seal { font-size:12px; padding:4px 3px 2px }
   :root[data-design="hanami"].show-menu #veil { background:#0005 }
 }
 @media(max-width:810px) {
-  :root[data-design="hanami"] #clock { font-size:39px }
+  :root[data-design="hanami"] #clock { font-size:clamp(43px,7.1vw,56px) }
   :root[data-design="hanami"] #query { font-size:14px; padding-inline:9px }
   :root[data-design="hanami"] #engine { font-size:14px; padding-inline:6px; min-width:72px }
 }
@@ -261,7 +273,7 @@
   [data-design="hanami"] .hana-seal { display:none }
 }
 @media(max-width:425px) {
-  :root[data-design="hanami"] #clock { font-size:31px }
+  :root[data-design="hanami"] #clock { font-size:clamp(36px,10vw,42px) }
   :root[data-design="hanami"] #query { padding-inline:6px; font-size:14px; letter-spacing:0 }
 }
 @media(max-width:355px) {
@@ -295,3 +307,39 @@
   }
   [data-design="hanami"] .paper-controls { margin-top:12px; padding-top:7px }
 }
+
+/* The two entry points are the only shelf UI loaded in a plain new tab. */
+.shelf-actions { display:flex; gap:3px; flex-wrap:wrap; padding-block:9px 1px; margin-top:8px; border-top:1px solid var(--line) }
+.shelf-actions button { flex:1 0 85px; font-size:14px; height:37px; gap:6px; color:var(--type); white-space:nowrap }
+.shelf-actions button:hover,.shelf-actions button:focus-visible { color:var(--focus); background:var(--hover) }
+.shelf-actions .i { width:17px; height:17px }
+.icon-gallery { display:flex; flex-wrap:wrap; gap:12px; margin:10px 0 16px }
+.icon-gallery img { object-fit:contain }
+#iconFile { min-width:0; width:100%; max-width:100%; padding:8px; height:auto }
+#iconFile::file-selector-button { border:1px solid var(--line); padding:6px 9px; background:var(--card); color:var(--ink); font:inherit; margin-right:10px; cursor:pointer }
+@media(max-width:420px) { #dialog:has(#iconFile) .panel-actions { flex-wrap:wrap } }
+@media(max-height:550px) {
+  #sidebar .brand { margin-block:10px }
+  #sidebar footer { padding-block:4px }
+  #sidebar footer .side-link { min-height:34px }
+}
+/* All colours come from the host hash. Generated marks never imitate a
+   site's actual logo, and never require an external image or font. */
+.favicon.symbol:not(.loaded) {
+  position:relative; border-radius:28% 28% 28% 10%; color:color-mix(in srgb,var(--tile) 82%,#142026);
+  background:linear-gradient(148deg,color-mix(in srgb,var(--tile) 6%,white),color-mix(in srgb,var(--tile) 20%,white));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tile) 16%,transparent);
+}
+:root[data-theme="ink-night"] .favicon.symbol:not(.loaded) { color:color-mix(in srgb,var(--tile) 46%,white) }
+.favicon.monogram::before { content:attr(data-initials); font:600 calc(var(--icon-size)*.45)/1 "Times New Roman",serif; letter-spacing:-.035em }
+:is(.list,.stat-row) .favicon.monogram::before { font-size:15px }
+.cover .favicon.monogram::before { font-size:25px }
+:root.lightweight .hana-wall,:root.lightweight .sky::before,:root.lightweight #search::after { display:none!important; background:none!important }
+:root.lightweight .sky { background:var(--paper)!important; --hero-ink:var(--ink) }
+:root.lightweight .sky .datetime { color:var(--ink); text-shadow:none }
+:root.lightweight :is(#sidebar,#main,dialog),:root.lightweight :is(#sidebar,#main,dialog) *,
+:root.lightweight dialog::backdrop { backdrop-filter:none!important; transition:none!important; animation:none!important }
+:root.lightweight :is(.card,.link-copy,.heading,.group-name,.link-title,.side-link,.tree-row,.sort,.group-bar) {
+  text-shadow:none!important; box-shadow:none!important
+}
+:root.lightweight[data-design="hanami"] { --sheet:var(--card); --frost:var(--card); --lift:none; --halo:none }

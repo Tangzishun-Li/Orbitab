@@ -1,7 +1,7 @@
-import { DEFAULTS, ancestorsOf, cleanEntry, nodeSnapshot, sameNode, createLocal, updateMeta, validTags, statsFor, webURL } from './model.js';
+import { DEFAULTS, ENGINES, ancestorsOf, cleanEntry, nodeSnapshot, sameNode, createLocal, updateMeta, validTags, statsFor, webURL } from './model.js';
 import { writeBrowser } from './library.js';
 import { read, erase, notify } from './storage.js';
-import { $, $$, esc, icon, dateTime, panel, PAPER_RANGES, paperValues, paintPaper, close, toast, feedback, fail } from './ui.js';
+import { $, $$, esc, icon, dateTime, panel, PAPER_RANGES, paperValues, paintPaper, close, inPanel, toast, feedback, fail } from './ui.js';
 import { historyPanel, visitDetail } from './analytics.js';
 import { remotePanel } from './remote.js';
 import { setIconMode } from './images.js';
@@ -17,8 +17,9 @@ const fieldSelect = (id, label, options, selected) =>
 const toggle = (key, name, active, desc = '') => `<label class="setting">
   <span><strong>${name}</strong>${desc ? `<small>${desc}</small>` : ''}</span>
   <input type="checkbox" role="switch" id="${key}" ${active ? 'checked' : ''}></label>`;
-function listen(id, fn) {
-  $(id).onclick = async e => { try { await fn(e); } catch (error) { fail(error); } };
+function listen(target, fn) {
+  const button = typeof target === 'string' ? $(target) : target;
+  button.onclick = async e => { try { await fn(e); } catch (error) { fail(error,button); } };
 }
 function submit(handler) {
   $('#editForm').onsubmit = async e => {
@@ -26,7 +27,7 @@ function submit(handler) {
     const button = $('button[type="submit"]', e.currentTarget);
     if (button.disabled) return;
     button.disabled = true;
-    try { await handler(); } catch (err) { fail(err); }
+    try { await handler(button); } catch (err) { fail(err,button); }
     finally { button.disabled = false; }
   };
 }
@@ -64,7 +65,7 @@ export function editor(s, mode, item = null, draft = {}) {
     parent: $('#parent').value, destination });
   for (const btn of $$('[data-dest]')) btn.onclick = () =>
     editor(s, mode, item, { ...values(), destination: btn.dataset.dest, parent: null });
-  submit(async () => {
+  submit(async button => {
     const state = values();
     const entry = cleanEntry(state.title, state.url, isFolder);
     const f = s.model.folders.get(state.parent);
@@ -76,8 +77,10 @@ export function editor(s, mode, item = null, draft = {}) {
         }
         return createLocal(lib, entry, state.parent);
       });
-      close();
-      s.navigate(isFolder ? created.id : state.parent);
+      if (inPanel(button)) {
+        close();
+        s.navigate(isFolder ? created.id : state.parent);
+      }
       toast('已保存到墨案');
       return;
     }
@@ -102,13 +105,17 @@ function review(s, plan, back, done) {
   $('#back').onclick = back;
   listen('#commit', async e => {
     const button = e.currentTarget;
-    button.disabled = $('#back').disabled = true;
+    const previous = $('#back');
+    button.disabled = previous.disabled = true;
     let response;
     try { response = await writeBrowser({ ...plan, confirmed: true }); }
-    catch (error) { button.disabled = $('#back').disabled = false; throw error; }
-    close();
+    catch (error) { button.disabled = previous.disabled = false; throw error; }
+    const active = inPanel(button);
+    if (active) close();
     await s.refresh(true);
-    await done?.(response);
+    // A confirmed edit must still save its local notes. A completed creation
+    // should only navigate if the user was still reviewing it.
+    if (editing || (active && !$('#dialog').open)) await done?.(response);
     toast(response.warning || (editing ? '已修改这条收藏' : '已新增到浏览器收藏夹'));
   });
 }
@@ -130,15 +137,20 @@ export function detail(s, b, draft = {}) {
     ${buttons('保存')}
   </form>`);
   const remove = $('#removeImage');
+  const count = $('#showVisits');
+  read('totals', b.url).then(row => {
+    if (inPanel(count)) count.innerHTML = icon('chart') + '打开 ' + Number(row?.count||0) +
+      ' 次 · ' + dateTime(row?.last) + ' ' + icon('next');
+  }).catch(()=>{});
   read('captures', b.url).then(row => { remove.hidden = !row; }).catch(() => {});
   remove.onclick = async () => {
     await erase('captures', b.url);
     notify('covers');
     remove.hidden = true;
-    feedback('已移除本地缩略图。');
+    if (inPanel(remove)) feedback('已移除本地缩略图。');
   };
   $('#showVisits').onclick = () => visitDetail(s, b);
-  submit(async () => {
+  submit(async button => {
     const fields = { title: $('#name').value, url: $('#address').value, tags: $('#tags').value, notes: $('#notes').value };
     const meta = { notes: fields.notes.trim(), tags: validTags(fields.tags) };
     const changed = editable && (fields.title !== b.node.title || fields.url !== b.url);
@@ -157,7 +169,9 @@ export function detail(s, b, draft = {}) {
       review(s, { operation: 'edit', expected: nodeSnapshot(b.node), ancestors: ancestorsOf(b.folder), entry, location: b.folder.path.join(' / ') },
         () => detail(s, b, fields), store);
     } else {
-      await store(); close(); toast('已保存');
+      await store();
+      if (inPanel(button)) close();
+      toast('已保存');
     }
   });
 }
@@ -165,28 +179,47 @@ export function detail(s, b, draft = {}) {
 export function syncPanel(s) {
   const total = s.model.links.filter(b => b.source === 'browser').length;
   const mode = s.p.sync;
-  panel('双向同步', `
-    <div class="split-tabs"><button class="current" aria-pressed="true">浏览器收藏夹</button>
-      <button id="openRemote">远程备份</button></div>
-    <div class="sync-summary">${icon('sync')}<div><strong>${mode ? '已开启双向同步' : '当前只读'}</strong>
-      <p>已读取 ${total} 条浏览器收藏 · ${s.model.roots.filter(f => f.source === 'browser').length} 个根目录</p></div></div>
-    <div class="flow"><h3>浏览器 → 墨案</h3><p>自动显示收藏、文件夹和工作区的最新内容，跟随浏览器的顺序。</p></div>
-    <div class="flow"><h3>墨案 → 浏览器</h3>
-      <p>开启后可新增书签和文件夹，也可编辑单条收藏的标题、网址。每次写入都要单独确认。</p></div>
-    <div class="notice">${icon('lock')}<span>开启时不会写入。墨案不会批量覆盖、删除、移动或重排浏览器收藏。归档只在墨案生效。</span></div>
-    <div class="panel-actions"><button class="secondary" id="reloadTree">重新读取</button>
-      <button class="primary" id="toggleSync">${mode ? '恢复只读' : '开启双向同步'}</button></div>`);
-  listen('#reloadTree', async () => {
+  const option = (id, shape, title, note, state='') => `
+    <button class="sync-option" id="${id}" ${id === 'toggleSync' ? `aria-pressed="${mode}"` : ''}>
+      <span class="sync-icon">${icon(shape)}</span><span class="sync-copy"><strong>${title}</strong>
+      <small>${note}</small></span>${state ? `<span class="sync-action">${state}</span>` : icon('next')}</button>`;
+  panel('同步书签', `
+    ${chrome.runtime.id ? '' : '<p class="sync-demo">本地预览 · 只操作副本，不联网</p>'}
+    <div class="sync-label"><span>网上备份</span><span>${s.p.remote ? '已设置' : '手动连接'}</span></div>
+    <div class="sync-options">
+      ${option('openRemote','upload','同步到网上','新建一份加密备份，保留之前的备份。')}
+      ${option('pullRemote','download','从网上拉取下来','先预览，只把缺少的书签补到墨案。')}
+    </div>
+    <div class="sync-label"><span>浏览器收藏夹</span><span>${total} 条 · ${mode ? '双向同步中' : '当前只读'}</span></div>
+    <div class="sync-options">
+      ${option('reloadTree','browser','从浏览器中同步',mode ? '切回只读，重新读取收藏夹和工作区。' : '更新收藏夹和工作区，保持浏览器只读。',mode ? '改为只读' : '刷新')}
+      ${option('toggleSync','sync','从浏览器中双向同步',mode ? '关闭后仍能看到浏览器里的更新。' : '允许在墨案新增或编辑收藏，每次都要确认。',mode ? '关闭' : '开启')}
+    </div>
+    <p class="sync-safety">${icon('lock')}切换模式不会改动收藏，也不会批量覆盖或删除。</p>`,'sync-panel');
+  const run = fn => async e => {
+    const trigger = e.currentTarget;
+    const choices = $$('.sync-option');
+    if (trigger.disabled) return;
+    choices.forEach(b=>b.disabled = true);
+    try {
+      const [message, error] = await fn();
+      if (!inPanel(trigger)) return;
+      syncPanel(s);
+      feedback(message, error);
+      $('#'+trigger.id)?.focus({preventScroll:true});
+    } finally { choices.forEach(b=>b.disabled = false); }
+  };
+  listen('#reloadTree', run(async () => {
+    if (mode) await s.save({sync:false});
     await s.refresh();
-    syncPanel(s);
-    feedback($('#error').hidden ? '已从浏览器重新读取。' : '读取失败，请稍后再试。', !$('#error').hidden);
-  });
-  listen('#toggleSync', async () => {
+    return $('#error').hidden ? ['已刷新，浏览器收藏夹保持只读。'] : ['读取失败，已保留上次的内容。',true];
+  }));
+  listen('#toggleSync', run(async () => {
     await s.save({ sync: !mode });
-    syncPanel(s);
-    feedback(mode ? '已关闭写入，仍可实时查看浏览器收藏。' : '已开启。尚未写入任何收藏。');
-  });
-  $('#openRemote').onclick = () => remotePanel(s, () => syncPanel(s));
+    return [mode ? '已恢复只读。' : '已开启双向同步。浏览器收藏夹没有改动。'];
+  }));
+  $('#openRemote').onclick = () => remotePanel(s, () => syncPanel(s), 'push');
+  $('#pullRemote').onclick = () => remotePanel(s, () => syncPanel(s), 'pull');
 }
 
 function paperControls(p) {
@@ -232,7 +265,12 @@ export function settings(s) {
   const p = s.p;
   const mac = /Mac|iPad|iPhone/.test(navigator.platform);
   const hanami = p.design !== 'blog';
-  panel('设置', `<div class="style-switch">
+  const { version, homepage_url } = chrome.runtime.getManifest();
+  panel('设置', `<div class="settings-list search-preference">
+      <label class="setting" for="defaultEngine"><strong>默认搜索</strong>
+        <select id="defaultEngine">${ENGINES.map(([id, name]) =>
+          `<option value="${id}" ${p.engine === id ? 'selected' : ''}>${name}</option>`).join('')}</select></label>
+    </div><div class="style-switch">
       <span>界面风格</span>
       <div class="segment" role="group" aria-label="界面风格">
         <button data-look="hanami" aria-pressed="${hanami}">花见</button>
@@ -246,34 +284,51 @@ export function settings(s) {
     </div>
     ${hanami ? paperControls(p) : ''}
     <div class="settings-list">
-    ${hanami ? toggle('art', '显示时钟', p.hanaClock, '关闭时钟后，保留全页樱花和搜索框。') :
-      toggle('art', '横幅与时钟', p.art, '关闭后，顶部仅保留搜索和常用操作。')}
+    ${hanami ? toggle('art', '显示时钟', p.hanaClock) : toggle('art', '横幅与时钟', p.art)}
     ${hanami ? '' :
     `<label class="setting"><strong>横幅插画</strong><select id="backdrop">
       <option value="poster" ${p.backdrop !== 'landscape' ? 'selected' : ''}>猫猫海报</option>
       <option value="landscape" ${p.backdrop === 'landscape' ? 'selected' : ''}>山水</option>
     </select></label>`}
+    ${toggle('lightweight', '轻量显示', p.lightweight)}
+    ${toggle('autoSidebar', '自动展开侧栏', p.autoSidebar)}
     ${toggle('dense', '紧凑排列', p.density === 'compact')}
     ${toggle('large', '大号图标', p.scale === 'large')}
-    <label class="setting"><strong>图标来源</strong><select id="iconMode">
-      ${[['site','本地和原网站'],['local','仅使用本地'],['google','缺图时再查 Google']].map(([value,label]) =>
-      `<option value="${value}" ${value === p.iconMode ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
-    <div class="small-note">优先使用浏览器和内置图标。缺图时向对应网站请求图标，不带书签路径或 Cookie。选择 Google 后，仍缺图的网站域名会发给 Google。</div>
+    ${chrome.runtime.id ? `<label class="setting"><strong>图标来源</strong><select id="iconMode">
+      ${[['bundle','纯离线 · 内置与导入'],['local','再查浏览器缓存'],['site','缓存和原网站','向原网站请求图标'],['google','缺图时再查 Google','向原网站或 Google 发送域名']].map(([value,label,notice]) =>
+      `<option value="${value}"${notice ? ` title="${notice}"` : ''} ${value === p.iconMode ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+    <div class="small-note icon-notice" role="status"></div>
+    <button class="setting link-setting" id="importIcons">从收藏夹 HTML 导入图标${icon('next')}</button>` :
+    `<div class="setting setting-value"><strong>图标来源</strong><span>纯离线 ${icon('lock')}</span></div>`}
     ${toggle('newTab', '在新标签页打开书签', p.newTab)}
     <label class="setting"><strong>打开墨案时显示</strong><select id="home">
-      ${[['all','全部书签'],['star','常用书签'],['recent','最近打开'],['later','稍后再读']].map(([value,label]) =>
+      ${[['all','全部书签'],['star','常用书签'],['newest','最近添加'],['recent','最近打开'],['later','稍后再读']].map(([value,label]) =>
       `<option value="${value}" ${value === p.home ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
-    ${toggle('shortcuts', '页内快捷键', p.shortcuts, '按 / 或 ' + (mac ? '⌘ K' : 'Ctrl + K') + ' 聚焦搜索。数字 1–9 打开常用书签，没有星标时使用前 9 条。')}
-    <div class="small-note">从任意网页搜索书签 <kbd id="globalKey">${mac ? '⌘ ⇧ K' : 'Alt + Shift + K'}</kbd></div>
-    ${toggle('track', '记录从墨案打开的书签', p.track, '只保存在本机，关闭后保留已有统计。')}
+    ${toggle('shortcuts', '页内快捷键', p.shortcuts)}
+    <div class="setting setting-value"><strong>跨页搜索</strong><kbd id="globalKey">${mac ? '⌘ ⇧ K' : 'Alt + Shift + K'}</kbd></div>
+    ${toggle('track', '记录从墨案打开的书签', p.track, '仅存本机，关闭后保留记录。')}
     <button class="setting link-setting" id="historySettings">浏览器历史与统计补查${icon('next')}</button>
-    <button class="setting link-setting" id="syncSettings">同步与远程备份${icon('next')}</button>
+    <button class="setting link-setting" id="syncSettings">同步书签${icon('next')}</button>
     </div>
-    <p class="explain footnote">图标缓存 30 天。需要更新时，右键书签选择「刷新图标」。要设置真实缩略图，在目标网页右键浏览器工具栏的墨案图标。</p>`, 'preferences');
+    <section class="settings-about" aria-labelledby="aboutTitle">
+      <h3 id="aboutTitle">关于墨案 <span>${esc(version)}</span></h3>
+      <a id="projectLink" href="${esc(homepage_url)}" target="_blank" rel="noopener noreferrer"
+         title="Tangzishun-Li/Orbitab · 在新标签页打开">GitHub 仓库${icon('arrow')}</a>
+    </section>`, 'preferences');
   if (hanami) bindPaper(s);
+  const source = $('#iconMode');
+  const notice = $('.icon-notice');
+  function updateNotice() {
+    notice.textContent = source.selectedOptions[0]?.title || '';
+    notice.hidden = !notice.textContent;
+  }
+  if (source) {
+    updateNotice();
+    source.oninput = updateNotice;
+  }
   const globalKey = $('#globalKey');
   chrome.commands.getAll().then(commands => {
-    globalKey.textContent = commands.find(c => c.name === 'open-search')?.shortcut || '未绑定 · 在扩展快捷键中设置';
+    globalKey.textContent = commands.find(c => c.name === 'open-search')?.shortcut || '未绑定';
   }).catch(() => {});
   for (const btn of $$('[data-look],[data-skin]')) btn.onclick = async () => {
     const key = btn.dataset.look ? 'design' : 'theme';
@@ -291,19 +346,26 @@ export function settings(s) {
   };
   for (const el of $$('.settings-list input,.settings-list select')) el.onchange = async () => {
     const patch = hanami && el.id === 'art' ? { hanaClock: el.checked } :
+      el.id === 'defaultEngine' ? { engine: el.value } :
       el.id === 'dense' ? { density: el.checked ? 'compact' : 'relaxed' } :
       el.id === 'large' ? { scale: el.checked ? 'large' : 'normal' } :
       { [el.id]: el.tagName === 'SELECT' ? el.value : el.checked };
     if (el.id === 'track' && !el.checked) patch.history = false;
-    if (el.id === 'iconMode') setIconMode(el.value);
+    if (el.id === 'iconMode') { patch.iconChoice=true; setIconMode(el.value,p.importedIcons); }
     try {
       await s.save(patch);
       if (patch.history === false) await chrome.permissions.remove({ permissions: ['history'] });
     } catch (error) {
-      if (el.id === 'iconMode') { el.value = s.p.iconMode; setIconMode(s.p.iconMode); }
+      if (el.id === 'iconMode') { el.value = s.p.iconMode; updateNotice(); setIconMode(s.p.iconMode,s.p.importedIcons); }
+      if (el.id === 'defaultEngine') el.value = s.p.engine;
       fail(error);
     }
   };
+  if ($('#importIcons')) listen('#importIcons', async e=>{
+    const button=e.currentTarget;
+    const {iconImport}=await import('./offline-import.js');
+    if (inPanel(button)) iconImport(s,()=>settings(s));
+  });
   $('#historySettings').onclick = () => historyPanel(s);
   $('#syncSettings').onclick = () => syncPanel(s);
 }

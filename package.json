@@ -1,20 +1,23 @@
 {
   "name": "moan-bookmarks",
-  "version": "3.1.2",
+  "version": "3.3.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/browser.mjs && node tests/icon-first-use.mjs && node tests/icon-source.mjs && node tests/history.mjs && node tests/large.mjs && node tests/remote-ui.mjs && node tests/features.mjs && node tests/preview.mjs && node tests/appearance.mjs && node tests/hanami.mjs && node tests/panorama.mjs",
-    "test:edge": "node tests/edge.mjs && node tests/icon-source.mjs --edge",
+    "test:browser": "node tests/browser.mjs && node tests/icon-first-use.mjs && node tests/icon-source.mjs && node tests/history.mjs && node tests/large.mjs && node tests/remote-ui.mjs && node tests/features.mjs && node tests/preview.mjs && node tests/appearance.mjs && node tests/hanami.mjs && node tests/panorama.mjs && node tests/feedback.mjs && node tests/lifetime.mjs && node tests/collection-ui.mjs && node tests/icon-import.mjs && node tests/collection-life.mjs && node tests/refresh.mjs && node tests/collection-restart.mjs",
+    "test:edge": "node tests/edge.mjs && node tests/icon-source.mjs --edge && node tests/feedback.mjs --edge && node tests/large.mjs --edge && node tests/lifetime.mjs --edge && node tests/collection-ui.mjs --edge && node tests/icon-import.mjs --edge && node tests/collection-life.mjs --edge && node tests/refresh.mjs --edge && node tests/collection-restart.mjs --edge",
     "verify": "npm test && npm run build && npm run test:browser",
     "gallery": "node tests/gallery.mjs",
+    "bench:edge": "node tests/open-close.mjs --edge",
     "build": "node tools/build.mjs",
     "pack:source": "node tools/pack-source.mjs"
   },
   "devDependencies": {
+    "@iconify-json/devicon": "^1.2.95",
     "@iconify-json/logos": "^1.2.21",
     "@iconify-json/simple-icons": "^1.2.106",
+    "@lobehub/icons-static-svg": "^1.107.0",
     "esbuild": "^0.28.2",
     "fake-indexeddb": "^6.2.9",
     "fflate": "^0.8.4",

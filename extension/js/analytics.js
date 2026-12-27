@@ -1,8 +1,9 @@
-import { aggregate, allTotals, recentEvents, startDay, localDay, backfill } from './stats.js';
-import { $, $$, esc, icon, dateTime, empty, panel, feedback, fail, close, toast } from './ui.js';
+import { overview, recentEvents, startDay, backfill } from './stats.js';
+import { $, $$, esc, icon, dateTime, empty, panel, fail, close, inPanel, toast } from './ui.js';
 import { hostOf } from './model.js';
 import { favicon } from './views.js';
 import { bindImages } from './images.js';
+import { read } from './storage.js';
 
 const SOURCES = { moan:'墨案', history:'浏览器', both:'墨案 · 已核对' };
 const fmt = n => n.toLocaleString('zh-CN');
@@ -26,28 +27,48 @@ function chart(days, span) {
       .map(d => `<button data-day="${d.at}" title="${d.label} · ${fmt(d.value)} 次">${d.label}${span === 7 ? `<b>${fmt(d.value)} 次</b>` : ''}</button>`).join('')}</div></div>`;
 }
 
-function dailyDetail(s, day, rows) {
-  const date = new Date(day);
-  const title = `${date.getMonth()+1}月${date.getDate()}日 · 共 ${rows.length} 次`;
-  panel(title, rows.length ? '<div id="dayEvents"></div><button class="plain" id="showDay">显示更多</button>' :
-    '<p class="explain">当天没有打开记录。</p>');
-  if (!rows.length) return;
-  const target = $('#dayEvents'), more = $('#showDay');
-  let start = 0;
-  more.onclick = () => {
-    const batch = rows.slice(start, start + 40);
-    target.insertAdjacentHTML('beforeend', batch.map((r,i) =>
-      `<button class="day-event" data-event="${start+i}">
-        <time>${dateTime(r.at, true).slice(-8)}</time><span class="truncate">${esc(r.title || r.url)}</span>
-        <small>${SOURCES[r.source]}</small></button>`).join(''));
-    start += batch.length;
-    more.hidden = start >= rows.length;
+// Retain only a position, not the history of every visit already rendered.
+function loadEvents(target, more, options, size, append, initial) {
+  let before;
+  const show = (rows, hasMore) => {
+    if (rows.length) {
+      append(rows);
+      const {at,id} = rows.at(-1);
+      before = { at, id };
+    } else if (!before) target.innerHTML = '<p class="explain">还没有这个网址的打开记录。</p>';
+    more.hidden = !hasMore;
   };
+  const next = async () => {
+    if (more.disabled) return;
+    more.disabled = true;
+    try {
+      const rows = await recentEvents({ ...options, before, limit:size+1 });
+      if (target.isConnected) show(rows.slice(0,size), rows.length > size);
+    } finally { more.disabled = false; }
+  };
+  more.onclick = () => next().catch(fail);
+  if (initial) show(initial.rows, initial.hasMore);
+  else return next();
+}
+
+async function dailyDetail(s, day, count) {
+  const date = new Date(day);
+  const title = `${date.getMonth()+1}月${date.getDate()}日 · 共 ${count} 次`;
+  panel(title, count ? '<div id="dayEvents"></div><button class="plain" id="showDay" hidden>显示更多</button>' :
+    '<p class="explain">当天没有打开记录。</p>');
+  if (!count) return;
+  const target = $('#dayEvents'), more = $('#showDay');
   target.onclick = e => {
     const button = e.target.closest('[data-event]');
-    if (button) visitDetail(s, rows[Number(button.dataset.event)]).catch(fail);
+    if (button) visitDetail(s, { url:button.dataset.event, title:button.querySelector('span').textContent }).catch(fail);
   };
-  more.onclick();
+  const until = date.setDate(date.getDate()+1);
+  return loadEvents(target, more, {since:day,until}, 40, rows => {
+    target.insertAdjacentHTML('beforeend', rows.map(r =>
+      `<button class="day-event" data-event="${esc(r.url)}">
+        <time>${dateTime(r.at, true).slice(-8)}</time><span class="truncate">${esc(r.title || r.url)}</span>
+        <small>${SOURCES[r.source]}</small></button>`).join(''));
+  });
 }
 
 function eventRows(rows) {
@@ -62,15 +83,14 @@ export async function visitDetail(s, item) {
     <div class="panel-actions"><button class="secondary" data-do="close">关闭</button>
     <button class="primary" id="openFromStats">打开网页</button></div>`);
   const rows = $('#visitRows'), more = $('#moreVisits');
-  let limit = 50;
-  const draw = async () => {
-    const data = await recentEvents({ url: item.url, limit: limit+1 });
-    rows.innerHTML = data.length ? eventRows(data.slice(0, limit)) : '<p class="explain">还没有这个网址的打开记录。</p>';
-    more.hidden = data.length <= limit;
-  };
-  more.onclick = () => { limit += 50; draw().catch(fail); };
+  const badge = $('.detail-count');
+  read('totals',item.url).then(row=>{
+    if (inPanel(badge)) badge.innerHTML=icon('chart')+'累计 '+fmt(Number(row?.count||0))+' 次';
+  }).catch(()=>{});
   $('#openFromStats').onclick = () => { close(); s.open(item).catch(fail); };
-  await draw();
+  await loadEvents(rows, more, { url:item.url }, 50, batch => {
+    rows.insertAdjacentHTML('beforeend', eventRows(batch));
+  });
 }
 
 function pageRow(row, when = false) {
@@ -83,19 +103,26 @@ function pageRow(row, when = false) {
 
 export async function showStats(s) {
   const revision = s.revision, span = s.range;
-  // The user can enter this view before the debounced cross-tab refresh.
-  // Read current counts as well as events instead of flashing a stale zero.
-  const [latest, freshTotals] = await Promise.all([
-    recentEvents({ since: startDay(span), limit: Infinity }), allTotals()
-  ]);
-  if (s.revision !== revision) return;
-  s.totals = freshTotals;
-  const { pages, days, hours } = aggregate(latest);
+  const since = startDay(span);
+  const root = $('#content');
+  root.setAttribute('aria-busy','true');
+  root.innerHTML = '<p class="stats-note" role="status">正在汇总访问记录…</p>';
+  let report;
+  try { report = await overview(since, () => s.revision === revision); }
+  catch (err) {
+    if (s.revision !== revision) return;
+    root.innerHTML = empty('暂时无法读取访问记录', '请稍后重新打开访问统计。', '', 'chart');
+    throw err;
+  } finally {
+    if (s.revision === revision) root.setAttribute('aria-busy','false');
+  }
+  if (!report || s.revision !== revision) return;
+  s.totals = report.totals;
+  const { pages, days, hours, count, recent } = report;
   const peak = hours.indexOf(Math.max(...hours));
   const totals = [...s.totals.values()];
   const totalCount = totals.reduce((sum,row) => sum + row.count, 0);
   const ranked = [...pages.values()].sort((a,b) => b.count - a.count || b.last - a.last);
-  const root = $('#content');
   $('#subnav').innerHTML = `<div class="analytics-bar">
     <div class="segment">${[7, 30, 90].map(n => `<button data-span="${n}" aria-pressed="${n === span}">近 ${n} 天</button>`).join('')}</div>
     <button class="secondary" id="historySetup">${icon('clock')}补查浏览器历史</button></div>`;
@@ -105,40 +132,41 @@ export async function showStats(s) {
     s.p.history ? '统计从墨案打开的书签和已授权的浏览器书签访问。' : '自动记录从墨案打开的书签。' :
     '自动记录已暂停。'}同一网址的记录合并计算，点击网页可查看每次打开的时间。</p>
     <div class="stat-metrics">
-      ${[['累计打开',fmt(totalCount)],['近 ' + span + ' 天打开',fmt(latest.length)],['访问网页',fmt(pages.size)],['最常访问时段',latest.length ? peak + '–' + (peak+1) + ' 时' : '—']]
+      ${[['累计打开',fmt(totalCount)],['近 ' + span + ' 天打开',fmt(count)],['访问网页',fmt(pages.size)],['最常访问时段',count ? peak + '–' + (peak+1) + ' 时' : '—']]
       .map(([title, value]) => `<div><span>${title}</span><strong>${value}</strong></div>`).join('')}
     </div>
-    ${latest.length ? `<section class="stat-box"><h2>每日打开次数</h2>${chart(days, span)}</section>
+    ${count ? `<section class="stat-box"><h2>每日打开次数</h2>${chart(days, span)}</section>
     <div class="stat-cols"><section class="stat-box"><h2>常用网页</h2><div id="ranking"></div><button class="plain" id="showRank">显示更多</button></section>
     <section class="stat-box"><h2>最近打开</h2><div id="recent"></div><button class="plain" id="showRecent">显示更多</button></section></div>` :
     empty('这段时间还没有记录', totalCount ? '可以换一个时间范围，或补查仍保留的浏览器历史。' :
       '打开几条书签试试，也可以从浏览器补查最近 90 天。', '', 'chart')}`;
-  if (!latest.length) return;
+  if (!count) return;
   $('.bar-chart').onclick = event => {
     const cell = event.target.closest('[data-day]');
     if (!cell) return;
     const day = Number(cell.dataset.day);
-    dailyDetail(s, day, latest.filter(row => localDay(row.at) === day));
+    dailyDetail(s, day, days.get(day) || 0).catch(fail);
   };
-  function populate(rows, selector, next, when) {
-    const target = $(selector), button = $(next);
-    let count = 0;
-    const more = () => {
-      const batch = rows.slice(count, count + 10);
-      count += batch.length;
-      target.insertAdjacentHTML('beforeend', batch.map(row => pageRow(row, when)).join(''));
-      button.hidden = count >= rows.length;
-      bindImages(root);
-    };
-    button.onclick = more;
-    target.onclick = e => {
-      const row = e.target.closest('[data-url]');
-      if (row) visitDetail(s, pages.get(row.dataset.url)).catch(fail);
-    };
-    more();
+  function appendRows(target, rows, when) {
+    const fragment = document.createRange().createContextualFragment(rows.map(row => pageRow(row, when)).join(''));
+    bindImages(fragment);
+    target.append(fragment);
   }
-  populate(ranked, '#ranking', '#showRank', false);
-  populate(latest, '#recent', '#showRecent', true);
+  const ranking = $('#ranking'), nextRank = $('#showRank'), latest = $('#recent');
+  for (const target of [ranking,latest]) target.onclick = e => {
+    const row = e.target.closest('[data-url]');
+    if (row) visitDetail(s, pages.get(row.dataset.url)).catch(fail);
+  };
+  let shown = 0;
+  nextRank.onclick = () => {
+    const batch = ranked.slice(shown, shown+10);
+    appendRows(ranking, batch, false);
+    shown += batch.length;
+    nextRank.hidden = shown >= ranked.length;
+  };
+  nextRank.onclick();
+  loadEvents(latest, $('#showRecent'), {since}, 10, rows => appendRows(latest, rows, true),
+    { rows:recent, hasMore:count > recent.length });
 }
 
 export function historyPanel(s) {
@@ -152,11 +180,12 @@ export function historyPanel(s) {
     <p class="explain">只做一次补查时会在完成后释放本次申请的权限。访问记录不会进入远程备份。</p>`);
   const permission = { permissions: ['history'] };
   const recover = $('#recover'), watch = $('#watchHistory'), dialog = $('#dialog'), output = $('#feedback');
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  dialog.addEventListener('close', abort, { once: true });
+  let controller;
+  const abort = () => controller?.abort();
   recover.onclick = async () => {
     if (recover.dataset.busy) { abort(); return; }
+    controller = new AbortController();
+    dialog.addEventListener('close', abort, { once: true });
     recover.dataset.busy = 'true';
     recover.textContent = '停止补查';
     watch.disabled = true;
@@ -172,10 +201,11 @@ export function historyPanel(s) {
       output.textContent = `${report.cancelled ? '已停止' : '已完成'}，补入 ${report.added} 次访问。${report.failed ? report.failed + ' 个网址未能读取。' : ''}`;
     } catch (err) { output.textContent = err.message; }
     finally {
+      dialog.removeEventListener('close', abort);
       if (temporary && !s.p.history) await chrome.permissions.remove(permission).catch(() => {});
       delete recover.dataset.busy;
       recover.textContent = '再次补查';
-      recover.disabled = controller.signal.aborted;
+      controller = null;
       watch.disabled = false;
     }
   };
@@ -185,13 +215,15 @@ export function historyPanel(s) {
       if (s.p.history) {
         await s.save({ history: false });
         await chrome.permissions.remove(permission);
-        close(); toast('已关闭持续统计');
+        if (inPanel(watch)) close();
+        toast('已关闭持续统计');
       } else {
         if (!await chrome.permissions.request(permission)) throw new Error('没有获得权限，未开启。');
         await s.save({ track: true, history: true });
-        close(); toast('已开启书签访问统计');
+        if (inPanel(watch)) close();
+        toast('已开启书签访问统计');
       }
-    } catch (err) { feedback(err.message, true); }
+    } catch (err) { fail(err,watch); }
     finally { watch.disabled = recover.disabled = false; }
   };
 }

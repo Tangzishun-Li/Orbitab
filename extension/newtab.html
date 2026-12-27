@@ -36,6 +36,10 @@
     </div>
     <div class="side-scroll" id="sideScroll">
       <nav id="nav" aria-label="快捷访问"></nav>
+      <div class="shelf-actions" role="group" aria-label="收藏工具">
+        <button data-do="organize" aria-haspopup="dialog"><span data-icon="layers"></span>智能整理</button>
+        <button data-do="annual" aria-haspopup="dialog"><span data-icon="annual"></span>年度报告</button>
+      </div>
       <div class="folder-label">
         <span>文件夹</span>
         <button class="icon" data-do="new-folder" title="新建文件夹" aria-label="新建文件夹" data-icon="plus"></button>
@@ -51,14 +55,14 @@
     <header class="sky">
       <div class="sky-inner">
         <div class="topline">
-          <button class="icon" id="expand" data-do="sidebar" title="展开侧栏" aria-label="展开侧栏" data-icon="sidebar"></button>
+          <button class="icon" id="expand" data-do="sidebar" title="展开侧栏" aria-label="展开侧栏" aria-controls="sidebar" aria-expanded="false" data-icon="sidebar"></button>
           <div class="datetime">
-            <span class="hana-seal" lang="ja" aria-hidden="true">花見</span>
+            <span class="hana-seal" aria-hidden="true">墨案</span>
             <time id="clock"></time>
             <span id="date"></span>
           </div>
           <div class="utilities">
-            <button id="sync" data-do="sync" title="浏览器双向同步和远程备份"><span data-icon="sync"></span><span>双向同步</span><span id="syncState">只读</span></button>
+            <button id="sync" data-do="sync" title="同步书签" aria-haspopup="dialog"><span data-icon="sync"></span><span>同步</span><span id="syncState">只读</span></button>
             <button class="icon" id="theme" data-do="theme" data-icon="moon" title="切换至夜间" aria-label="切换至夜间"></button>
           </div>
         </div>

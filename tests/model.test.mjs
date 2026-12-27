@@ -76,8 +76,9 @@ test('local lookup checks page, plain path, home and same-origin alternatives on
 
 test('site requests omit paths and query strings, Google is opt-in, private hosts stay local',()=>{
   const url='https://www.host-sample.org/secret/notes?token=X#fragment';
-  assert.equal(DEFAULTS.iconMode,'site');
-  assert.deepEqual(targets(url,DEFAULTS.iconMode),[{source:'site',url:'https://www.host-sample.org/favicon.ico'}]);
+  assert.equal(DEFAULTS.iconMode,'bundle');
+  assert.deepEqual(targets(url,DEFAULTS.iconMode),[]);
+  assert.deepEqual(targets(url,'site'),[{source:'site',url:'https://www.host-sample.org/favicon.ico'}]);
   assert.deepEqual(targets(url,'local'),[]);
   assert.deepEqual(targets(url,'bogus'),[]);
   assert.deepEqual(targets(url,'google')[1],{source:'google',

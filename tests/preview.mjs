@@ -8,7 +8,7 @@ await sandbox(async ({context,page,errors}) => {
   context.on('request',req => { if (/^https?:/.test(req.url())) requests.push(req.url()); });
   await page.goto(pathToFileURL(path.join(root,'dist','墨案-离线预览.html')).href);
   await page.waitForSelector('.card');
-  assert.equal(await page.locator('.card').count(),41);
+  assert.equal(await page.locator('.card').count(),60);
   await page.waitForSelector('.favicon img');
   await page.waitForFunction(()=>document.querySelector('.favicon img').naturalWidth>0);
   await page.screenshot({path:path.join(root,'.qa','standalone.png')});
@@ -23,7 +23,13 @@ await sandbox(async ({context,page,errors}) => {
   await page.click('#nav [data-nav=all]');
   await page.click('#sync');
   await page.click('#openRemote');
-  assert.equal(await page.innerText('#panelTitle'),'离线预览');
+  assert.equal(await page.innerText('#panelTitle'),'同步到网上');
+  await page.click('#demoPush');
+  await page.click('#browserPanel');
+  await page.click('#pullRemote');
+  await page.click('[data-snapshot="0"]');
+  assert.equal(await page.innerText('#panelTitle'),'备份预览');
+  assert.equal(await page.isDisabled('#applyRemote'),true);
   await page.keyboard.press('Escape');
   await page.click('#sync');
   await page.click('#toggleSync');
@@ -37,9 +43,9 @@ await sandbox(async ({context,page,errors}) => {
   await page.waitForFunction(()=>document.querySelector('#content').textContent.includes('离线测试'));
   await page.reload();
   await page.waitForSelector('.card');
-  assert.equal(await page.locator('.card').count(),41);
+  assert.equal(await page.locator('.card').count(),60);
   assert.equal(await page.innerText('#syncState'),'只读');
   assert.deepEqual(requests,[]);
   assert.deepEqual(errors,[]);
-  console.log('Verified offline preview: 41 samples, simulated opens, stats, isolated edits, reset, no network');
+  console.log('Verified offline preview: 60 samples, simulated opens, stats, isolated edits, reset, no network');
 });

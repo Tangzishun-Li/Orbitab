@@ -59,8 +59,10 @@ await sandbox(async ({page,errors}) => {
   const data = ()=>page.evaluate(()=>testRemote);
   const tree = ()=>page.evaluate(async()=>(await chrome.bookmarks.getTree())[0].children.flatMap(f=>f.children).map(b=>[b.id,b.title,b.url]));
   const source = await tree();
-  const start = async()=>{
-    await page.click('#sync');await page.click('#openRemote');
+  const start = async(pull=false)=>{
+    await page.click('#sync');await page.click(pull ? '#pullRemote' : '#openRemote');
+    assert.equal(await page.isVisible('#remoteList'),pull);
+    assert.equal(await page.isVisible('#remotePush'),!pull);
     await page.fill('#phrase','test-password-only');
   };
   const confirm = async()=>{
@@ -81,7 +83,7 @@ await sandbox(async ({page,errors}) => {
   assert.ok(Object.values(saved.files).every(v=>v.startsWith('MOAN1.')&&!v.includes('https://')));
   assert.deepEqual(await tree(),source);
   await page.keyboard.press('Escape');
-  await start();
+  await start(true);
   await page.click('#remoteList');
   await page.waitForSelector('#remoteFiles button');
   assert.equal(await page.locator('#remoteFiles button').count(),2);
@@ -108,7 +110,7 @@ await sandbox(async ({page,errors}) => {
   assert.deepEqual(result.dav,[{method:'PUT',redirect:'error',createOnly:'*'}]);
   assert.deepEqual(result.grants.at(-1),{origins:['https://dav.invalid/*']});
   await page.keyboard.press('Escape');
-  await start();
+  await start(true);
   await page.fill('#credential','separate-app-password');
   await page.click('#remoteList');
   await page.waitForSelector('#remoteFiles button');

@@ -2,10 +2,14 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { access } from 'node:fs/promises';
+import path from 'node:path';
 
 const demo = new URL('../dist/墨案-离线预览.html',import.meta.url);
 await access(fileURLToPath(demo));
-const browser = await chromium.launch({ channel:process.argv.includes('--edge')?'msedge':'chromium', headless:true });
+const edge=process.argv.includes('--edge');
+const local=path.join(fileURLToPath(new URL('../.qa/browsers/',import.meta.url)),...chromium.executablePath().split(/[\\/]/).slice(-3));
+const executablePath=edge?undefined:await access(local).then(()=>local,()=>chromium.executablePath());
+const browser = await chromium.launch({ channel:edge?'msedge':'chromium', headless:true, executablePath });
 try {
   const page = await browser.newPage({ viewport:{width:1440,height:900},locale:'zh-CN',reducedMotion:'reduce' });
   const failures = [];
@@ -15,7 +19,7 @@ try {
   await page.goto(demo.href);
   await page.waitForSelector('.card');
   await page.evaluate(()=>document.fonts.ready);
-  assert.equal(await page.locator('.card').count(),41);
+  assert.equal(await page.locator('.card').count(),60);
   const sizes = [[1440,900,24],[1366,768,16],[1280,720,16],[1024,768,14],[390,844,11],[320,720,8]];
   for (const [width,height,count] of sizes) {
     await page.setViewportSize({width,height});

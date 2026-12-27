@@ -1,4 +1,4 @@
-import { $, esc, panel, close, toast, icon, dateTime } from './ui.js';
+import { $, esc, panel, close, inPanel, toast, icon, dateTime } from './ui.js';
 import { backup, seal, unseal, FILE, fileName, MAX_FILE, limited, missing, mergeLocal } from './vault.js';
 
 const hostName = 'app.moan.bookmarks';
@@ -76,26 +76,30 @@ async function dav(options, request) {
   return [...xml.getElementsByTagNameNS('*','href')].map(el => el.textContent.split('/').pop()).filter(n => FILE.test(n));
 }
 
-export function remotePanel(s, back) {
+export function remotePanel(s, back, action) {
+  const pull = action === 'pull';
+  const title = pull ? '从网上拉取下来' : '同步到网上';
+  const again = () => remotePanel(s, back, action);
+  // Only the standalone demo injects a simulated transport. No credentials there.
+  if (!chrome.runtime.id) return chrome.runtime.previewBackup({s, title, pull, back, again, preview});
   const preset = s.p.remote || {};
   const davMode = preset.type === 'dav';
-  panel('同步与备份', `<div class="split-tabs">
-    <button id="browserPanel">浏览器收藏夹</button><button class="current" aria-pressed="true">远程备份</button></div>
-    <p class="explain">仅手动连接。每次保存一个新的加密文件，取回时先预览。远程数据不会写入浏览器收藏夹。</p>
-    <div class="flow"><label class="field">连接方式<select id="remoteType">
+  panel(title, `<button id="browserPanel" class="remote-back">${icon('back')}返回同步选项</button>
+    <p class="explain">${pull ? '选择一份备份，输入备份时的口令。预览后再决定是否补入墨案。' : '把当前书签保存为一份新的加密备份。上传前可以核对数量和目标。'}</p>
+    <div class="flow"><label class="field">${pull ? '从哪里读取' : '保存到哪里'}<select id="remoteType">
       <option value="ssh">本机 SSH 助手</option><option value="dav" ${davMode ? 'selected' : ''}>WebDAV（HTTPS）</option>
     </select></label></div>
-    <div id="sshSetup" class="notice" ${davMode ? 'hidden' : ''}>${icon('laptop')}<span>使用已配置的本机助手连接。服务器地址和密钥只保留在本机，扩展只收发加密文件。</span></div>
+    <div id="sshSetup" class="notice" ${davMode ? 'hidden' : ''}>${icon('laptop')}<span>需要先在本机配置 SSH 助手。使用网盘的 WebDAV 服务时，请在上方切换。</span></div>
     <div id="davSetup" ${davMode ? '' : 'hidden'}>
       <label class="field">已创建的目录<input type="url" id="endpoint" placeholder="https://dav.example.com/bookmarks/" value="${esc(preset.endpoint)}"></label>
       <label class="field">用户名<input id="account" autocomplete="off" value="${esc(preset.user)}"></label>
       <label class="field">WebDAV 应用密码<input id="credential" type="password" autocomplete="off"></label>
     </div>
-    <div class="flow"><label class="field">备份口令<input id="phrase" type="password" autocomplete="new-password" placeholder="创建时至少 10 个字符"></label></div>
-    <p class="explain">口令不保存，忘记后无法解密。请单独妥善保管。</p>
+    <div class="flow"><label class="field">备份口令<input id="phrase" type="password" autocomplete="new-password" placeholder="${pull ? '选择文件前输入' : '请设置至少 10 个字符'}"></label></div>
+    <p class="explain">${pull ? '可以先查看列表。口令只用于在本机解密。' : '请单独保存口令。墨案不会保存它，忘记后无法解密。'}</p>
     <div class="remote-actions">
-      <button class="secondary" id="remoteList">查看远程文件</button>
-      <button class="primary" id="remotePush">创建加密备份</button>
+      <button class="primary" id="remoteList" ${pull ? '' : 'hidden'}>查看网上备份</button>
+      <button class="primary" id="remotePush" ${pull ? 'hidden' : ''}>核对备份</button>
     </div>
     <div id="remoteFiles"></div>
     <button id="disconnectRemote" class="plain" ${preset.type ? '' : 'hidden'}>忘记连接并撤销授权</button>`, 'remote');
@@ -146,13 +150,14 @@ export function remotePanel(s, back) {
       if (!removed) throw new Error('浏览器未能撤销授权，请在扩展管理页中查看。');
     }
     await s.save({ remote: null });
-    close();
+    if (inPanel(disconnect)) close();
     toast('已忘记扩展连接，服务器文件和本机 SSH 配置均保留。');
   });
   $('#remoteList').onclick = run(async () => {
     const opts = options();
     files.replaceChildren();
     await permission(opts);
+    if (!inPanel(out)) return;
     const names = [...new Set((await send(opts, { op: 'list' })).filter(n => FILE.test(n)))].sort().reverse();
     out.textContent = names.length ? '点击文件，在本机解密预览。' : '此目录中还没有墨案备份。';
     for (const name of names) {
@@ -163,7 +168,7 @@ export function remotePanel(s, back) {
         const pass = $('#phrase').value;
         if (!pass) throw new Error('请先填写备份口令。');
         const payload = await unseal(await send(opts, { op:'get', name }), pass);
-        if (out.isConnected) preview(s, payload, () => remotePanel(s, back));
+        if (inPanel(out)) preview(s, payload, again);
       });
       files.append(button);
     }
@@ -184,7 +189,7 @@ export function remotePanel(s, back) {
       <div class="panel-actions"><button class="secondary" id="remoteBack">返回</button>
       <button class="primary" id="confirmPush">加密并上传新文件</button></div>`);
     const btn = $('#confirmPush'), info = $('#feedback');
-    $('#remoteBack').onclick = () => remotePanel(s, back);
+    $('#remoteBack').onclick = again;
     btn.onclick = async () => {
       if ($('#verify').value !== pass) { info.textContent = '两次口令不一致。'; return; }
       btn.disabled = $('#remoteBack').disabled = true;
@@ -206,7 +211,7 @@ export function remotePanel(s, back) {
 
 function preview(s, payload, back) {
   const additions = missing(payload, s.model.links);
-  panel('备份预览', `<p class="explain">${dateTime(payload.time, true)} · 共 ${payload.entries.length} 条，当前可补入 ${additions.length} 条。已有网址保持不变。</p>
+  panel('备份预览', `${chrome.runtime.id ? '' : '<p class="sync-demo">本地模拟 · 只修改本页副本</p>'}<p class="explain">${dateTime(payload.time, true)} · 共 ${payload.entries.length} 条，当前可补入 ${additions.length} 条。已有网址保持不变。</p>
     <div class="remote-preview">${payload.entries.slice(0,120).map(b =>
     `<div><strong>${esc(b.title)}</strong><small>${esc(b.path.join(' / '))}</small><small>${esc(b.url)}</small></div>`).join('')}
     ${payload.entries.length > 120 ? '<p class="explain">只显示前 120 项。</p>' : ''}</div>
@@ -221,7 +226,8 @@ function preview(s, payload, back) {
       await s.refresh(true);
       if (!$('#error').hidden || !info.isConnected || !$('#dialog').open) throw new Error('无法核对最新收藏，请稍后重试。');
       const count = await s.saveData(lib => mergeLocal(lib, { ...payload, entries:additions }, s.model.links));
-      close(); s.navigate('local'); toast('已在本地补入 ' + count + ' 条。');
+      if (inPanel(button)) { close(); s.navigate('local'); }
+      toast('已在本地补入 ' + count + ' 条。');
     } catch (err) { info.textContent = err.message; button.disabled = false; }
   };
 }

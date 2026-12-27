@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { historyRows, record, clickRow, allTotals, aggregate, recentEvents, backfill, startDay } from '../extension/js/stats.js';
+import { historyRows, record, clickRow, allTotals, aggregate, recentEvents, backfill, startDay, overview } from '../extension/js/stats.js';
+import { transact } from '../extension/js/storage.js';
 const times = Date.now() - 50000;
 const site = { title:'模拟站点',url:'https://example.org/1' };
 function visits(item,offsets) {
@@ -56,4 +57,38 @@ test('backfill requests only active bookmark URLs, filters subframes, ignores ol
 test('local calendar days include midnight, not a rolling 24 hour window',()=>{
   const when = new Date(2026,11,13,18,30);
   assert.equal(startDay(7,+when),+new Date(2026,11,7));
+});
+
+test('bounded transaction, tied timestamps, half-open days and stable pages during new visits',async()=>{
+  const day = +new Date(2040,4,2), next = +new Date(2040,4,3);
+  const url = 'https://tie.invalid/article';
+  const rows = Array.from({length:1630},(_,i)=>({
+    id:'seed:'+String(i).padStart(4,'0'),url,title:'T'+i,source:'history',
+    at:i<510 ? day+i : i<1080 ? day+510 : day+i
+  }));
+  const seed = entries=>transact(['events'],'readwrite',({events})=>{
+    for(const row of entries) events.put(row);
+  });
+  await seed([...rows,{...rows[0],id:'previous',at:day-1},{...rows[0],id:'tomorrow',at:next}]);
+  const report = await overview(day);
+  const expected = aggregate([...rows,{...rows[0],id:'tomorrow',at:next}]);
+  assert.equal(report.count,1631);
+  assert.deepEqual(report.pages,expected.pages);
+  assert.deepEqual(report.days,expected.days);
+  assert.deepEqual(report.hours,expected.hours);
+  assert.deepEqual(report.recent,await recentEvents({since:day,limit:10}));
+  assert.equal(report.days.get(day),1630);
+  let checks=0;
+  assert.equal(await overview(day,()=>++checks<5),null,'ignore superseded reads between batches');
+  const options = {url,since:day,until:next,limit:73};
+  let batch = await recentEvents(options);
+  await seed([{...rows[0],id:'newer',at:next-1}]);
+  const ids=[];
+  while(batch.length){
+    ids.push(...batch.map(e=>e.id));
+    assert.ok(ids.length<=rows.length);
+    batch=await recentEvents({...options,before:batch.at(-1)});
+  }
+  assert.deepEqual(ids,rows.map(r=>r.id).reverse());
+  assert.deepEqual(await recentEvents({since:next,until:next}),[]);
 });

@@ -18,6 +18,37 @@ dialog.preferences .panel-head h2::before { height:2.15em; margin-top:-21px; ver
 dialog.preferences .panel-head .icon { width:44px; height:44px }
 dialog.preferences .theme-option { background:var(--card) }
 dialog.remote { width:min(532px,calc(100vw - 28px)) }
+dialog.sync-panel { width:min(510px,calc(100vw - 28px)) }
+.sync-label,.sync-safety,.sync-option,.sync-icon { display:flex; align-items:center }
+.sync-label { justify-content:space-between; margin:18px 1px 8px; font-size:14px; color:var(--dim) }
+.sync-label span:first-child { color:var(--type); font-weight:600; letter-spacing:.06em }
+.sync-options { border:1px solid var(--line); border-radius:10px; overflow:hidden }
+.sync-options .sync-option { width:100%; border-radius:0; text-align:left; gap:12px; padding:14px; justify-content:flex-start }
+.sync-option+.sync-option { border-top:1px solid var(--edge) }
+.sync-option:hover,.sync-option:focus-visible { background:var(--soft) }
+.sync-option:focus-visible { outline-offset:-3px }
+.sync-option:disabled { opacity:.65 }
+.sync-icon { flex:none; border-radius:9px; width:36px; height:36px; justify-content:center; background:var(--soft); color:var(--brand) }
+.sync-icon .i { width:21px; height:21px }
+.sync-option:hover .sync-icon,.sync-option[aria-pressed=true] .sync-icon { background:var(--brand); color:var(--on-brand) }
+.sync-option>.i { width:16px; height:16px; color:var(--dim) }
+.sync-copy { flex:1; line-height:1.45 }
+.sync-copy strong { font-weight:600; font-size:16px }
+.sync-copy small { display:block; margin-top:3px; font-size:13px; color:var(--dim) }
+.sync-action { font-size:14px; flex:none; color:var(--brand) }
+.sync-safety { margin:16px 0 0; color:var(--dim); gap:7px; font-size:13px }
+.sync-safety .i { width:15px; height:15px }
+.sync-demo { font-size:14px; padding:8px 12px; background:var(--soft); color:var(--type); border-radius:6px }
+.remote-back { display:flex; gap:5px; color:var(--dim); font-size:14px; margin-bottom:12px }
+.remote-back:hover { color:var(--focus) }
+@media(max-width:480px) {
+  .sync-options .sync-option { padding:12px 9px; gap:8px; align-items:flex-start }
+  .sync-icon { width:26px; height:26px; border-radius:6px }
+  .sync-icon .i { width:17px; height:17px }
+  .sync-copy strong { font-size:15px }
+  .sync-action { margin-top:2px; font-size:13px }
+}
+@media(max-width:370px) { .sync-icon { display:none } }
 #dialogBody { padding:0 26px 23px }
 .panel-head { z-index:1; position:sticky; top:0; padding:20px 0 13px; display:flex; align-items:center;
   justify-content:space-between; background:var(--card); margin-bottom:4px }
@@ -65,10 +96,25 @@ dialog.remote { width:min(532px,calc(100vw - 28px)) }
 .theme-option span+span { display:flex; align-items:center; justify-content:space-between; padding:9px 6px 3px; font-size:15px; font-weight:550 }
 .theme-option .i { width:16px; height:16px }
 .settings-list { margin-bottom:12px }
+.search-preference .setting { padding-top:2px; margin-bottom:18px }
+.search-preference select { flex:none }
+@media(max-width:425px){
+  .search-preference .setting { align-items:flex-start; flex-direction:column; gap:7px }
+  .search-preference .setting select { width:100%; max-width:none }
+}
 .setting { display:flex; align-items:center; gap:18px; justify-content:space-between; font-size:16px;
   padding:12px 0; border-bottom:1px solid var(--edge); width:100%; cursor:pointer }
 .setting small { display:block; font-size:14px; margin-top:3px; color:var(--dim); line-height:1.7 }
 .setting strong { font-weight:500 }
+.setting-value { cursor:default }
+.setting-value span,.settings-about,.settings-about a { display:flex; align-items:center; gap:6px }
+.setting-value span,.settings-about h3 span { color:var(--dim); font-size:14px; font-weight:400 }
+.setting-value .i,.settings-about .i { width:15px; height:15px }
+.settings-about { flex-wrap:wrap; justify-content:space-between; padding:2px 0 6px }
+.settings-about h3 { margin:0; font-size:16px; font-weight:500 }
+.settings-about h3 span { margin-left:4px; font-variant-numeric:tabular-nums }
+.settings-about a { color:var(--focus); min-height:40px; font-size:15px; white-space:nowrap }
+.settings-about a:hover { text-decoration:underline; text-underline-offset:4px }
 .setting select { width:auto; max-width:52%; font-size:15px; padding:6px 8px; background:var(--soft) }
 .setting input[role="switch"] { appearance:none; position:relative; flex:none; width:38px; height:22px; margin:0; cursor:pointer;
   border-radius:16px; background:color-mix(in srgb,var(--dim) 48%,transparent); transition:background .15s }

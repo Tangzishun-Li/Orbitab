@@ -14,13 +14,13 @@ const digest = data=>createHash('sha256').update(data).digest('hex');
 const files = {};
 const include = [
   'LICENSE','README.md','.gitignore','.gitattributes','package.json','package-lock.json',
-  'docs/使用手册.md','docs/验证记录.md','docs/美术素材.md',
-  ...['grid','night','stats','list','sync','small','settings','thumb','wide','glass'].map(n=>'docs/screenshots/'+n+'.jpg'),
+  'docs/使用手册.md','docs/验证记录.md','docs/美术素材.md','docs/性能实测.md',
+  ...['grid','night','stats','list','sync','small','settings','thumb','wide','glass','organize','annual'].map(n=>'docs/screenshots/'+n+'.jpg'),
   'bridge/README.md','bridge/ssh.example.json','bridge/host.py','bridge/install.py','bridge/remote_store.py',
-  'tools/build.mjs','tools/sites.mjs','tools/demo-api.js','tools/demo-entry.js','tools/pack-source.mjs',
-  'tests/bridge_test.py','tests/appearance.mjs','tests/hanami.mjs','tests/panorama.mjs',
+  'tools/build.mjs','tools/sites.mjs','tools/devicon-license.txt','tools/lobe-license.txt','tools/demo-api.js','tools/demo-entry.js','tools/demo-tree.mjs','tools/pack-source.mjs','tools/summarize.mjs',
+  'tests/bridge_test.py','tests/appearance.mjs','tests/hanami.mjs','tests/panorama.mjs','tests/lifetime.mjs','tests/feedback.mjs',
   ...['banner','browser','edge','features','gallery','history','icon-first-use','icon-source','large','model.test','preview','remote-ui',
-    'remote.test','sample','session','stats.test'].map(n=>'tests/'+n+'.mjs')
+    'remote.test','sample','session','stats.test','collection.test','collection-ui','icon-import','collection-life','collection-restart','refresh','quick-tabs','open-close'].map(n=>'tests/'+n+'.mjs')
 ];
 for (const [key,data] of Object.entries(release)) {
   if (key.includes('..') || path.isAbsolute(key)) throw Error('Invalid release entry');

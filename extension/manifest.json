@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "name": "墨案",
-  "version": "3.1.2",
-  "version_name": "3.1.2 · 花见全景预览",
-  "description": "在新标签页浏览收藏夹、工作区和常用书签。支持图标缓存、访问统计、逐条双向同步与可选加密备份。",
+  "version": "3.3.0",
+  "version_name": "3.3.0 · 收藏整理与年度报告",
+  "homepage_url": "https://github.com/Tangzishun-Li/Orbitab",
+  "description": "在新标签页浏览收藏。按需打开智能整理和年度报告，支持本地撤销、离线图标和轻量显示。",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu8pCv5qDSRmTYxty/w0vDzqocrqm5F9HIgrvvz0gQNOTwyiGTIcaSpmKSbOE7O5sjOIotkPj099JhVM6mAccku/XGF+GgHBUTiqC+qysN8kOAUlH7iF2R92du8jDBq3RntsB2WOdHJFnCgFtpkf0BlCX5SoVdlCYrn+Mk9GbTIeFJBGMFtocxn0wJy+T76oy5UImHf1oZNCNkVFzdCJqpoebJP8k552Qsuq1W/S0QareM2tC76C81TNoyWVDlqVmnlpEN1NWbfl8l3w68QSNlSEx9HdG3OcmuXGUpg96uQvR7iA+lM7N7HTn7UG6EY7by63r5qyAz/pcu3isi3uYFQIDAQAB",
   "minimum_chrome_version": "116",
   "chrome_url_overrides": {

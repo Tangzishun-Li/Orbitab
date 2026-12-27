@@ -39,10 +39,10 @@ export async function pollValue(page, check, arg, timeout = 6000) {
 }
 
 // No attach/connect calls. Never discover or use a real browser user-data-dir.
-export async function sandbox(fn, {grantHistory = false, afterRestart, tlsFixture} = {}) {
+export async function sandbox(fn, {grantHistory = false, afterRestart, tlsFixture, release = folder} = {}) {
   const profile = await mkdtemp(path.join(tmpdir(), 'moan-synthetic-'));
   try {
-    const source = grantHistory ? path.join(profile,'test-only') : folder;
+    const source = grantHistory ? path.join(profile,'test-only') : release;
     if (grantHistory) {
       const copy = structuredClone(manifest);
       copy.optional_permissions = copy.optional_permissions.filter(p=>p!=='history');

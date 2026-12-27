@@ -1,6 +1,7 @@
 // A tiny synchronous theme hint prevents a white flash on dark new tabs.
 try {
   const root = document.documentElement;
+  if (localStorage.getItem('moan-light') === 'on') root.classList.add('lightweight');
   if (localStorage.getItem('moan-design') === 'blog') root.dataset.design = 'blog';
   if (localStorage.getItem('moan-theme') === 'ink-night') root.dataset.theme = 'ink-night';
   if (root.dataset.design === 'blog' && localStorage.getItem('moan-backdrop') === 'landscape') root.classList.add('landscape');

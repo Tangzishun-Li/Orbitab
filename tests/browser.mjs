@@ -53,6 +53,8 @@ try {
     const original = await readTree(page);
     assert.equal(original[0].children.flatMap(r => r.children).length,0);
     assert.equal(await page.textContent('#syncState'),'只读');
+    await page.evaluate(()=>chrome.storage.local.set({preferences:{iconMode:'local',iconChoice:true}}));
+    await page.reload();
     const demo = await context.newPage();
     await demo.goto(home);
     await demo.bringToFront();
@@ -152,6 +154,7 @@ try {
     await page.waitForSelector('.stat-row');
     assert.equal(await page.locator('.stat-metrics strong').first().innerText(),'4');
     await page.locator('.chart-labels button').last().click();
+    await page.locator('.day-event').first().waitFor();
     assert.equal(await page.locator('.day-event').count(),4);
     await page.keyboard.press('Escape');
     await page.locator('.stat-row').first().click();

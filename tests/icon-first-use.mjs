@@ -31,6 +31,8 @@ async function snapshot(page) {
 }
 try {
   await sandbox(async({page,context,errors})=>{
+    await page.evaluate(()=>chrome.storage.local.set({preferences:{iconMode:'local',iconChoice:true}}));
+    await page.reload();
     await page.evaluate(async url=>{
       const bar = (await chrome.bookmarks.getTree())[0].children[0];
       await chrome.bookmarks.create({parentId:bar.id,title:'Fresh site',url});

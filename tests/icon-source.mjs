@@ -85,6 +85,7 @@ try { await sandbox(async({page,context,errors})=>{
   },localOnly);
   assert.deepEqual(transition,[true,'local']);
   assert.deepEqual(requests,[]);
+  await mode(page,'site'); // explicit opt-in; the default never probes websites
   await page.evaluate(async({good,stored,oldImage})=>{
     const {put}=await import('./js/storage.js');
     const now=Date.now();

@@ -20,6 +20,8 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port+'/sample';
 try {
   await sandbox(async({context,page,errors})=>{
+    await page.evaluate(()=>chrome.storage.local.set({preferences:{iconMode:'local',iconChoice:true}}));
+    await page.reload();
     icon=Buffer.from(await page.evaluate(()=>{
       const c=document.createElement('canvas');c.width=64;c.height=64;
       const brush=c.getContext('2d');

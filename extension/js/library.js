@@ -3,14 +3,18 @@ import { DEFAULTS, cleanEntry, sameNode, updateMeta } from './model.js';
 const db = () => chrome.storage.local;
 export async function prefs() {
   const { preferences } = await db().get('preferences');
-  return { ...DEFAULTS, ...preferences };
+  const p = { ...DEFAULTS, ...preferences };
+  // Older installations persisted their icon defaults when saving a theme.
+  // Require an explicit choice in 3.3 before probing any other icon source.
+  if (!p.iconChoice) p.iconMode = 'bundle';
+  return p;
 }
 export async function library() {
   return (await db().get('library')).library || {};
 }
 
 // All extension tabs share one lock. No saved browser tree, diff queue or startup replay.
-function serialize(fn) { return navigator.locks.request('moan-writes', fn); }
+export function serialize(fn) { return navigator.locks.request('moan-writes', fn); }
 export function configure(patch) {
   return serialize(async () => {
     const preferences = { ...await prefs(), ...patch };
